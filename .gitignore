@@ -1,0 +1,10 @@
+# 每轮渲染的存档和模拟缓存，体积大，可重新生成
+scenes/rounds/
+scenes/cache/
+*.exr
+*.blend
+*.blend1
+__pycache__/
+.venv/
+v/
+.DS_Store

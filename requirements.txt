@@ -1,0 +1,6 @@
+bpy
+numpy
+scipy
+pillow
+OpenEXR
+scikit-image  # 只有 scenes/head.py 用到
