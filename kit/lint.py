@@ -3,51 +3,121 @@
 
 """mechanical checks that catch the usual 'looks fake' causes before anyone looks at a picture"""
 
-import bpy, numpy as np
+import bpy
+import numpy as np
 
 
-def visible(name, n=160):
+def _render_objects(layer):
+    if layer.exclude or layer.collection.hide_render:
+        return
+    for obj in layer.collection.objects:
+        if not obj.hide_render and obj.visible_camera:
+            yield obj.name
+    for child in layer.children:
+        yield from _render_objects(child)
+
+
+def _first_surface(sc, dg, origin, direction, distance, name, render_objects):
+    # Viewport ray casts also hit render-hidden geometry. Walk past it and
+    # transparent helpers (glass, drops, steam) within the camera clip range.
+    start = origin
+    for _ in range(64):
+        remaining = distance - (start - origin).length
+        if remaining <= 0:
+            break
+        ok, point, _, _, obj, _ = sc.ray_cast(dg, start, direction, distance=remaining)
+        if not ok:
+            break
+        if obj.name in render_objects and (
+            obj.name == name or not obj.name.startswith("_")
+        ):
+            return obj.name, point
+        start = point + direction * max(1e-6, (point - origin).length * 1e-7)
+    return None, None
+
+
+def _frame_share(name, render_objects):
+    """Check close-ups where visible surfaces are underrepresented by vertices."""
+    sc = bpy.context.scene
+    cam = sc.camera
+    if not cam or cam.data.type != "PERSP":
+        return 0.0
+    dg = bpy.context.evaluated_depsgraph_get()
+    tr, br, bl, tl = cam.data.view_frame(scene=sc)
+    rotation = cam.matrix_world.to_3x3().normalized()
+    hits = 0
+    grid = 8
+    for i in range(grid):
+        x = (i + 0.5) / grid
+        upper, lower = tl.lerp(tr, x), bl.lerp(br, x)
+        for j in range(grid):
+            local = upper.lerp(lower, (j + 0.5) / grid)
+            ray = rotation @ (local / -local.z)
+            start = cam.matrix_world.translation + ray * cam.data.clip_start
+            distance = (cam.data.clip_end - cam.data.clip_start) * ray.length
+            first, _ = _first_surface(
+                sc, dg, start, ray.normalized(), distance, name, render_objects
+            )
+            hits += first == name
+    return hits / grid**2
+
+
+def visible(name, n=160, *, render_objects=None):
     """share of an object's sampled points that the camera really sees (0 = modelled but hidden)"""
-    from mathutils import Vector
     from bpy_extras.object_utils import world_to_camera_view as w2c
 
     sc = bpy.context.scene
-    o = bpy.data.objects.get(name)
+    o = sc.objects.get(name)
     cam = sc.camera
     if not o:
         return None
+    if render_objects is None:
+        render_objects = set(_render_objects(bpy.context.view_layer.layer_collection))
+    if name not in render_objects or o.type != "MESH" or not cam or n <= 0:
+        return 0.0
     dg = bpy.context.evaluated_depsgraph_get()
+    o = o.evaluated_get(dg)
     V = o.data.vertices
+    if not V:
+        return 0.0
     r = np.random.default_rng(0)
     k = 0
     org = cam.matrix_world.translation
-    for i in r.choice(len(V), min(n, len(V)), replace=False):
-        p = o.matrix_world @ V[int(i)].co
+    points = [V[int(i)].co for i in r.choice(len(V), min(n, len(V)), replace=False)]
+    # A low-poly object may fill the crop with all front corners off-screen.
+    # Use the remaining sample budget for the interiors of its faces.
+    if len(points) < n:
+        for face in o.data.polygons:
+            if len(points) == n:
+                break
+            points.append(face.center)
+            for i in face.vertices:
+                if len(points) == n:
+                    break
+                points.append(face.center.lerp(V[i].co, 0.5))
+    for point in points:
+        p = o.matrix_world @ point
         u = w2c(sc, cam, p)
-        if not (0 < u.x < 1 and 0 < u.y < 1 and u.z > 0):
+        if not (
+            0 < u.x < 1
+            and 0 < u.y < 1
+            and cam.data.clip_start <= u.z <= cam.data.clip_end
+        ):
             continue
         d = p - org
         L = d.length
-        o0 = org
         dn = d.normalized()
-        for _q in range(
-            12
-        ):  # names starting with _ are glass, drops, steam: look through them
-            ok, h, _, _, ob, _ = sc.ray_cast(
-                dg, o0, dn, distance=L * 1.01 - (o0 - org).length
-            )
-            if ok and ob and ob.name.startswith("_") and ob.name != name:
-                o0 = h + dn * 1e-5
-            else:
-                break
-        k += (not ok) or (h - org).length > L * (1 - 0.004)
-    return k / min(n, len(V))
+        o0 = org + d * (cam.data.clip_start / u.z)
+        _, hit = _first_surface(sc, dg, o0, dn, (p - o0).length, name, render_objects)
+        if hit is None or (hit - org).length > L * (1 - 0.004):
+            k += 1
+    return k / len(points)
 
 
 def run(sizes=None, ignore=(), contact=None, must_see=()):
     W = []
     dg = bpy.context.evaluated_depsgraph_get()
-    used = {}
+    used = set()
     for o in bpy.context.scene.objects:
         if (
             o.type != "MESH"
@@ -61,7 +131,8 @@ def run(sizes=None, ignore=(), contact=None, must_see=()):
         except RuntimeError:
             continue
         for m in o.data.materials:
-            used.setdefault(m.name, []).append(o.name) if m else None
+            if m:
+                used.add(m.name)
         if not len(o.data.materials) and len(me.polygons):
             W.append(("no-material", o.name, "no material at all"))
         n = len(me.edges)
@@ -100,7 +171,7 @@ def run(sizes=None, ignore=(), contact=None, must_see=()):
                         )
                     )
         e.to_mesh_clear()
-    for n, os_ in used.items():
+    for n in sorted(used):
         nt = bpy.data.materials[n].node_tree
         for p in [x for x in nt.nodes if x.type == "BSDF_PRINCIPLED"] if nt else []:
             f = [k for k in ("Base Color", "Roughness") if not p.inputs[k].is_linked]
@@ -169,6 +240,9 @@ def run(sizes=None, ignore=(), contact=None, must_see=()):
         if not o:
             W.append(("contact", n, "object not found"))
             continue
+        if o.type != "MESH" or not o.data.vertices:
+            W.append(("contact", n, "no mesh vertices"))
+            continue
         a = np.empty(len(o.data.vertices) * 3, np.float32)
         o.data.vertices.foreach_get("co", a)
         M = np.array(o.matrix_world)
@@ -182,8 +256,18 @@ def run(sizes=None, ignore=(), contact=None, must_see=()):
                     f"{'floats' if g > 0 else 'sinks'} {abs(g) * 1000:.1f} mm",
                 )
             )
+    if must_see:
+        render_objects = set(_render_objects(bpy.context.view_layer.layer_collection))
     for n in must_see:
-        v = visible(n)
+        v = visible(n, render_objects=render_objects)
+        # A macro shot can show almost nothing but one part of a larger mesh.
+        if (
+            v is not None
+            and v < 0.12
+            and n in render_objects
+            and _frame_share(n, render_objects) >= 0.12
+        ):
+            continue
         if v is None or v < 0.12:
             W.append(
                 (

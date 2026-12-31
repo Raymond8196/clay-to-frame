@@ -3,15 +3,18 @@
 
 """Small CPU renders in temporary directories. No existing rounds are touched."""
 
+import hashlib
 import json
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 from PIL import Image
+
+from kit.archive import scene_lock
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -22,15 +25,21 @@ class PipelineTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
 
-    def run_script(self, script, *args):
+    def run_script(self, script, *args, error=None):
         result = subprocess.run(
             [sys.executable, ROOT / script, *args],
             cwd=self.root,
             capture_output=True,
+            check=False,
             text=True,
             timeout=120,
         )
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        output = result.stdout + result.stderr
+        if error is None:
+            self.assertEqual(result.returncode, 0, output)
+        else:
+            self.assertNotEqual(result.returncode, 0, output)
+            self.assertIn(error, output)
 
     def test_archive_and_page(self):
         scene = self.root / "template.py"
@@ -58,6 +67,7 @@ class PipelineTests(unittest.TestCase):
         page = (self.root / "out/index.html").read_text()
         self.assertIn("陶杯 &lt;test&gt;", page)
         self.assertIn("img/template-101.jpg", page)
+        self.assertIn("160 × 90 · 2 spp · 0.0 EV · CPU", page)
         with Image.open(self.root / "out/img/template-101.jpg") as im:
             im.verify()
 
@@ -79,3 +89,81 @@ def build():
         self.assertEqual([w[1] for w in record["lint"] if w[0] == "hidden"], ["side"])
         with Image.open(archive / record["file"]) as image:
             self.assertEqual(image.size, (64, 128))
+
+    def test_snapshot_and_render_parameters(self):
+        scene = self.root / "edit.py"
+        scene.write_text("""from pathlib import Path
+import bpy, inspect
+CAMS = {"front": dict(loc=(0,-1,0), target=(0,0,0))}
+DEVELOP = dict(ev=0.1, grain=0.0)
+def build():
+    Path(__file__).write_text("# edited during render")
+    assert "def build" in inspect.getsource(build)
+    bpy.ops.mesh.primitive_cube_add(size=0.1)
+""")
+        original = scene.read_bytes()
+        self.run_script("run.py", scene, "stage=final", "w=96", "spp=3", "ev=-0.75")
+        archive = self.root / "rounds/edit"
+        (record,) = json.loads((archive / "rounds.json").read_text())
+        self.assertNotEqual(scene.read_bytes(), original)
+        self.assertEqual(
+            (archive / record["file"]).with_suffix(".py").read_bytes(), original
+        )
+        self.assertEqual(record["source_sha256"], hashlib.sha256(original).hexdigest())
+        self.assertRegex(record["kit_sha256"], r"^[0-9a-f]{64}$")
+        self.assertTrue(record["blender_version"])
+        self.assertEqual((record["w"], record["h"], record["spp"]), (96, 54, 3))
+        self.assertEqual(record["develop"], {"ev": -0.75, "grain": 0})
+        self.assertEqual(record["ev"], -0.75)
+        self.assertEqual(record["device"], "CPU")
+        self.assertEqual(record["backend"], "CPU")
+        self.assertTrue(record["devices"])
+        self.assertIn("mean", record["exposure"])
+
+    def test_preflight_and_lock_prevent_build(self):
+        scene = self.root / "locked.py"
+        scene.write_text("""from pathlib import Path
+CAMS = {"hero": dict(loc=(0,-1,0), target=(0,0,0))}
+def build():
+    Path("built").touch()
+""")
+        archive = self.root / "rounds/locked"
+        with scene_lock(archive):
+            self.run_script("run.py", scene, "w=64", "spp=1", error="already running")
+            with scene_lock(self.root / "rounds/other"):
+                pass
+        for option, error in [
+            ("stage=bad", "Unknown stage"),
+            ("cam=bad", "Invalid camera"),
+            ("gpu=bad", "Unsupported Cycles backend"),
+            ("w=1", "outside Blender range"),
+        ]:
+            with self.subTest(option=option):
+                self.run_script("run.py", scene, option, "spp=1", error=error)
+        self.assertFalse((self.root / "built").exists())
+        self.assertFalse((archive / "last.exr").exists())
+        self.assertFalse((archive / "rounds.json").exists())
+        with scene_lock(archive):
+            pass
+
+    def test_clay_hide_and_camera_specific_checks(self):
+        scene = self.root / "glass.py"
+        scene.write_text("""import bpy
+CAMS = {key: dict(loc=(0,-2,0), target=(0,0,0), lens=36) for key in ("hero","macro")}
+MUST_SEE = {"hero": ("not_in_macro",), "macro": ("target","cover")}
+CLAY_HIDE = ("cover",)
+def build():
+    for name, y, size in (("target", 0, 0.16), ("cover",-1,0.6)):
+        bpy.ops.mesh.primitive_cube_add(size=size, location=(0,y,0))
+        bpy.context.object.name = name
+""")
+        for stage, expected in (("look", ["target"]), ("clay", ["cover"])):
+            self.run_script(
+                "run.py", scene, "cam=macro", "stage=" + stage, "w=80", "spp=1"
+            )
+            latest = json.loads((self.root / "rounds/glass/rounds.json").read_text())[
+                -1
+            ]
+            self.assertEqual(
+                [w[1] for w in latest["lint"] if w[0] == "hidden"], expected
+            )

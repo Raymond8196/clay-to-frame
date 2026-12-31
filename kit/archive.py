@@ -3,7 +3,33 @@
 
 """Round numbers are shared across all stages and cameras of a scene."""
 
+import os
+from contextlib import contextmanager
 from pathlib import Path
+
+
+@contextmanager
+def scene_lock(directory: Path):
+    """Hold the same OS lock from scene loading through publication of rounds.json.
+
+    Keep the file in place so a second process cannot lock a different inode.
+    Closing the descriptor (including process exit) releases the lock.
+    """
+    directory.mkdir(parents=True, exist_ok=True)
+    with (directory / ".render.lock").open("a+b") as lock:
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except (BlockingIOError, PermissionError) as exc:
+            raise BlockingIOError(f"Render already running for {directory}") from exc
+        yield
 
 
 def next_round(directory: Path, records: list[dict]) -> int:
