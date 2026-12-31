@@ -4,6 +4,7 @@
 """Build an offline contact sheet and a comparison player for each camera."""
 
 import argparse
+import hashlib
 import json
 import re
 from collections import defaultdict
@@ -11,7 +12,7 @@ from html import escape
 from pathlib import Path
 from string import Template
 from tempfile import TemporaryDirectory
-from urllib.parse import quote, unquote
+from urllib.parse import quote
 
 from PIL import Image
 
@@ -57,55 +58,104 @@ TEXT = {
 }
 
 
-def _previous_assets(index):
-    # Read the links from the last successful build, including pre-upgrade
-    # galleries. Unlinked files in a shared output directory belong to the user.
-    if not index.is_file():
-        return set()
-    html = index.read_text(encoding="utf-8")
-    if (
-        '<meta name="generator" content="ClayToFrame">' not in html
-        and "<title>ClayToFrame · Render journal</title>" not in html
-    ):
-        return set()
-    assets = set()
-    for folder, pattern in (
-        ("img", r'<img src="img/([^"/]+-[0-9]+\.jpg)"'),
-        ("source", r'<a href="source/([^"/]+-[0-9]+\.py\.txt)"'),
-    ):
-        for url in re.findall(pattern, html):
-            name = unquote(url)
-            if Path(name).name == name:
-                assets.add(Path(folder) / name)
-    return assets
+INVENTORY = ".claytoframe.json"
+ASSET = re.compile(r"(?:img/[^/\\]+-[0-9]+\.jpg|source/[^/\\]+-[0-9]+\.py\.txt)")
+
+
+def _digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def _conflict(path):
+    raise ValueError(f"Cannot safely replace {path}. Choose a new output directory.")
+
+
+def _inventory(out):
+    """Only a verified inventory can authorize replacements, never HTML links."""
+    path = out / INVENTORY
+    if not path.exists():
+        return {}, False
+    if not path.is_file():
+        _conflict(path)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        files = data["files"]
+        if (
+            data["version"] != 1
+            or not isinstance(data["owns_source"], bool)
+            or not isinstance(files, dict)
+            or "index.html" not in files
+        ):
+            _conflict(path)
+        for name, digest in files.items():
+            if (name != "index.html" and not ASSET.fullmatch(name)) or not re.fullmatch(
+                "[0-9a-f]{64}", digest
+            ):
+                _conflict(path)
+    except (KeyError, TypeError, UnicodeError, json.JSONDecodeError):
+        _conflict(path)
+    return files, data["owns_source"]
 
 
 def build(src: Path, out: Path, include_source=False, lang="en"):
-    """Publish a complete build, pruning only files from our previous gallery."""
-    out.mkdir(parents=True, exist_ok=True)
-    for name in ("img", "source", "index.html"):
-        if (out / name).is_symlink():
-            raise ValueError(f"Gallery output cannot be a symlink: {out / name}")
-
+    """Check every replacement and deletion before publishing any staged file."""
+    for path in (out, out / "img", out / "source", out / "index.html", out / INVENTORY):
+        if path.is_symlink():
+            raise ValueError(
+                f"Gallery output cannot be a symlink: {path}. Choose a new output directory."
+            )
     if not src.is_dir():
         raise FileNotFoundError(f"Missing rounds directory: {src}")
-    index = out / "index.html"
-    previous = _previous_assets(index)
+    out.mkdir(parents=True, exist_ok=True)
+    for folder in (out / "img", out / "source"):
+        if folder.exists() and not folder.is_dir():
+            _conflict(folder)
     with TemporaryDirectory(dir=out) as tmp:
         stage = Path(tmp)
         _generate(src, stage, include_source, lang)
-        for folder in ("img", "source"):
-            for asset in (stage / folder).glob("*"):
-                relative = asset.relative_to(stage)
-                (out / folder).mkdir(exist_ok=True)
-                asset.replace(out / relative)
-                previous.discard(relative)
-        for relative in previous:
-            (out / relative).unlink(missing_ok=True)
-        source_dir = out / "source"
-        if source_dir.is_dir() and not any(source_dir.iterdir()):
-            source_dir.rmdir()
-        (stage / "index.html").replace(index)
+        current = {
+            f.relative_to(stage).as_posix(): _digest(f)
+            for f in stage.rglob("*")
+            if f.is_file()
+        }
+        previous, owns_source = _inventory(out)
+        for name in current.keys() | previous.keys():
+            path = out / name
+            if path.is_symlink() or (
+                path.exists()
+                and (
+                    name not in previous
+                    or not path.is_file()
+                    or _digest(path) != previous[name]
+                )
+            ):
+                _conflict(path)
+
+        source = out / "source"
+        export_source = (stage / "source").is_dir()
+        inventory = {
+            "version": 1,
+            "files": current,
+            "owns_source": export_source and (owns_source or not source.exists()),
+        }
+        (stage / INVENTORY).write_text(
+            json.dumps(inventory, indent=2), encoding="utf-8"
+        )
+        for name in current.keys() - {"index.html"}:
+            (out / name).parent.mkdir(exist_ok=True)
+            (stage / name).replace(out / name)
+        for name in previous.keys() - current.keys():
+            (out / name).unlink(missing_ok=True)
+        if (
+            owns_source
+            and not export_source
+            and source.is_dir()
+            and not any(source.iterdir())
+        ):
+            source.rmdir()
+        for name in ("index.html", INVENTORY):
+            (stage / name).replace(out / name)
 
 
 def _generate(src, out, include_source, lang):
@@ -190,5 +240,8 @@ if __name__ == "__main__":
     )
     parser.add_argument("--lang", choices=TEXT, default="en")
     args = parser.parse_args()
-    build(args.src, args.out, args.include_source, args.lang)
+    try:
+        build(args.src, args.out, args.include_source, args.lang)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     print("wrote", args.out / "index.html")
