@@ -8,3 +8,6 @@ __pycache__/
 .venv/
 v/
 .DS_Store
+
+# Generated review gallery
+/out/

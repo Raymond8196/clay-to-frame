@@ -1,6 +1,7 @@
-bpy
-numpy
-scipy
-pillow
-OpenEXR
-scikit-image  # 只有 scenes/head.py 用到
+# Tested with CPython 3.13 on Linux (CPU).
+bpy==5.3.1
+numpy==2.6.0
+scipy==1.18.1
+Pillow==13.0.0
+OpenEXR==3.5.5
+scikit-image==0.26.0  # scenes/head.py only

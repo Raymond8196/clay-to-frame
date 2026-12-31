@@ -1,5 +1,7 @@
 # ClayToFrame
 
+中文 · [English](README.en.md)
+
 **从灰模到成片，用 Python 和 Blender 从零搭建写实场景。**
 
 ClayToFrame 用无头 Blender（`bpy`）生成几何和材质，不依赖现成模型或外部贴图。每轮渲染后，打开图片找出最不自然的细节，修改脚本，再用同一机位对比。
@@ -15,19 +17,45 @@ ClayToFrame 用无头 Blender（`bpy`）生成几何和材质，不依赖现成�
 ```bash
 git clone https://github.com/Raymond8196/clay-to-frame.git
 cd clay-to-frame
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+python3.13 -m venv .venv && source .venv/bin/activate
+python -m pip install -r requirements.txt
 
-python run.py scenes/template.py stage=clay                      # 灰模
+python run.py scenes/template.py stage=clay w=320 spp=4          # 快速灰模预览
 python run.py scenes/template.py stage=look note="第一次上材质"   # 上材质
 python run.py scenes/template.py stage=final                     # 成品
 python page.py scenes/rounds out                                 # 生成过程稿网页
 ```
 
+打开 `out/index.html` 查看过程稿。每轮的 PNG、脚本副本和 `rounds.json` 保存在 `scenes/rounds/template/`。同一场景请按顺序渲染，各轮共用 `last.exr`，它只保留最近一次的原始图像。
+
 测试环境是 Linux、Python 3.13、bpy 5.3.1、纯 CPU。每个 bpy 版本只支持特定的 Python 版本，装不上时先核对这一点。
 有显卡可以加 `gpu=metal`、`gpu=optix` 或 `gpu=cuda`，这个选项还没有实测过。
 
 常用参数：`cam=机位名`、`w=宽度`、`spp=采样数`、`ev=曝光`、`blend=文件名.blend`（另存工程，可在 Blender 里打开）。
+
+## 作为 AI 技能使用
+
+先完成上面的克隆和依赖安装。在仓库根目录执行对应命令，将整个仓库链接到个人技能目录。已有同名技能时先检查原链接。
+
+```bash
+# Codex
+mkdir -p "$HOME/.agents/skills"
+ln -s "$PWD" "$HOME/.agents/skills/clay-to-frame"
+
+# Claude Code
+mkdir -p "$HOME/.claude/skills"
+ln -s "$PWD" "$HOME/.claude/skills/clay-to-frame"
+```
+
+在目标项目里开启新会话。Codex 用 `$clay-to-frame`，Claude Code 用 `/clay-to-frame`。例如：
+
+> $clay-to-frame 用纯程序化材质做一只蓝釉陶杯。先渲染灰模，再从同一机位看釉面。把场景脚本和每轮图片保存在当前项目里。
+
+只运行 Python 脚本无需安装技能。安装路径见 [Codex 文档](https://developers.openai.com/codex/skills/) 和 [Claude Code 文档](https://code.claude.com/docs/en/skills)。
+
+## 运行测试
+
+在已激活的虚拟环境中运行 `python -m unittest discover -s tests -v`。测试会在临时目录里用 CPU 渲染陶杯与竖幅场景，检查存档编号、镜头可见性和过程稿网页。
 
 ## 工作原理
 
