@@ -474,3 +474,184 @@ def cached(name, fn, *key):
         temporary.replace(path)
     print(f"SIM {name} {time.monotonic() - start:.0f}s")
     return result
+
+
+def plate(name, loops, h, mat, bev=0.00003, z=0.0, res=3):
+    """flat part cut from sheet: loops=[outer, hole, hole...] as (n,2) arrays. Rims and holes both get a chamfer"""
+    c = bpy.data.curves.new(name, "CURVE")
+    c.dimensions = "2D"
+    c.fill_mode = "BOTH"
+    c.extrude = h / 2 - bev
+    c.bevel_depth = bev
+    c.bevel_resolution = res
+    c.offset = -bev
+    for L in loops:
+        L = np.asarray(L, float)
+        s = c.splines.new("POLY")
+        s.points.add(len(L) - 1)
+        s.points.foreach_set(
+            "co",
+            np.concatenate([L, np.zeros((len(L), 1)), np.ones((len(L), 1))], 1)
+            .astype(np.float32)
+            .ravel(),
+        )
+        s.use_cyclic_u = True
+    o = bpy.data.objects.new(name, c)
+    link(o)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+    bpy.data.objects.remove(o)
+    me.name = name
+    V = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", V)
+    V = V.reshape(-1, 3)
+    V[:, 2] += h / 2 + z
+    me.vertices.foreach_set("co", V.ravel())
+    me.materials.clear()
+    me.materials.append(mat)
+    # Large faces are cut into slivers; smooth shading would draw a line along each one.
+    nz = np.empty(len(me.polygons) * 3, np.float32)
+    me.polygons.foreach_get("normal", nz)
+    me.polygons.foreach_set("use_smooth", np.abs(nz.reshape(-1, 3)[:, 2]) < 0.9995)
+    o = link(bpy.data.objects.new(name, me))
+    w = o.modifiers.new("weld", "WELD")
+    w.merge_threshold = 1e-7
+    return o
+
+
+def circle(r, n=96, c=(0, 0)):
+    a = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    return np.stack([c[0] + r * np.cos(a), c[1] + r * np.sin(a)], 1)
+
+
+def arc(r, a0, a1, n=40, c=(0, 0)):
+    a = np.radians(np.linspace(a0, a1, n))
+    return np.stack([c[0] + r * np.cos(a), c[1] + r * np.sin(a)], 1)
+
+
+def gear(n, r, depth, shape="clock", per=14):
+    """tooth outline. clock: rounded cycloid teeth; wolf: hooked ratchet teeth; escape: long thin club teeth"""
+    u = np.linspace(0, 1, per, endpoint=False)
+    P = []
+    for i in range(n):
+        for x in u:
+            if shape == "clock":
+                t = abs(x * 2 - 1)
+                q = (
+                    ss(0.62, 0.50, t) * 0.55
+                    + 0.45 * np.sqrt(max(0, 1 - (t / 0.52) ** 2))
+                    if t < 0.62
+                    else 0
+                )
+                ang = x
+            elif shape == "wolf":
+                q = x**1.15 if x < 0.86 else (1 - x) / 0.14
+                ang = x + 0.10 * q
+            else:
+                q = np.interp(
+                    x, [0, 0.40, 0.52, 0.80, 0.86, 1], [0, 0.04, 0.35, 1.0, 0.96, 0]
+                )
+                ang = x + 0.05 * q
+            a = 2 * math.pi * (i + ang) / n
+            P.append(
+                (
+                    (r - depth * (1 - q)) * math.cos(a),
+                    (r - depth * (1 - q)) * math.sin(a),
+                )
+            )
+    return np.array(P)
+
+
+def windows(k, r1, r2, w, rc=0.2, rot=0.0):
+    """k openings between spokes of constant width w, corners rounded with rc"""
+    O = []
+    for i in range(k):
+        a0 = rot + 2 * math.pi * i / k
+        a1 = a0 + 2 * math.pi / k
+        g = lambda r: math.asin(min(0.9, w / 2 / r))
+        A = np.linspace(a0 + g(r2), a1 - g(r2), 26)
+        B = np.linspace(a1 - g(r1), a0 + g(r1), 16)
+        P = [
+            (r2 * math.cos(a), r2 * math.sin(a), rc if j in (0, 25) else 0)
+            for j, a in enumerate(A)
+        ] + [
+            (r1 * math.cos(a), r1 * math.sin(a), rc if j in (0, 15) else 0)
+            for j, a in enumerate(B)
+        ]
+        q = outline_open(P)
+        O.append(q)
+    return O
+
+
+def outline_open(P, seg=6):
+    """like outline(), but corner fillets may eat several short edges (for polygons with sampled arcs)"""
+    P = [tuple(p) for p in P]
+    X = np.array([p[:2] for p in P])
+    R = np.array([p[2] for p in P])
+    n = len(P)
+    d = np.linalg.norm(np.roll(X, -1, 0) - X, axis=1)
+    s = np.concatenate([[0], np.cumsum(d)])
+    T = s[-1]
+    XX = np.concatenate([X, X[:1]])
+    at = lambda t: np.array(
+        [np.interp(t % T, s, XX[:, 0]), np.interp(t % T, s, XX[:, 1])]
+    )
+    cor = [(s[i], R[i]) for i in range(n) if R[i] > 0]
+    o = []
+    for i in range(n):
+        if R[i] > 0:
+            a, b = at(s[i] - R[i]), at(s[i] + R[i])
+            o += [
+                (1 - u) ** 2 * a + 2 * u * (1 - u) * X[i] + u * u * b
+                for u in np.linspace(0, 1, seg + 1)
+            ]
+        elif not any(min((s[i] - c) % T, (c - s[i]) % T) < r for c, r in cor):
+            o.append(X[i])
+    return np.array(o)
+
+
+def cjk():
+    """a font with Chinese glyphs, wherever this machine keeps one"""
+    import glob, os
+
+    for p in (
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+        "/usr/share/fonts/**/NotoSansCJK*.ttc",
+        "/usr/share/fonts/**/NotoSansSC*.[ot]tf",
+        "/System/Library/Fonts/Hiragino Sans GB.ttc",
+        "/System/Library/Fonts/STHeiti Medium.ttc",
+        "C:/Windows/Fonts/msyhbd.ttc",
+        "C:/Windows/Fonts/simhei.ttf",
+    ):
+        for f in sorted(glob.glob(p, recursive=True)):
+            try:
+                return bpy.data.fonts.load(f, check_existing=True)
+            except RuntimeError:
+                pass
+    print("NOTE no Chinese font found; signs will show boxes")
+    return None
+
+
+def sign(s, size, mat, h=0.004, neon=0.0, line=1.0, font=None):
+    """lettering standing up, facing -y. neon=tube radius draws glowing outlines instead of solid letters"""
+    c = bpy.data.curves.new("sign", "FONT")
+    c.body = s
+    c.size = size
+    c.align_x = "CENTER"
+    c.align_y = "CENTER"
+    c.space_line = line
+    f = font or cjk()
+    if f:
+        c.font = f
+    if neon:
+        c.fill_mode = "NONE"
+        c.bevel_depth = neon
+        c.bevel_resolution = 2
+        c.resolution_u = 5
+    else:
+        c.extrude = h
+        c.bevel_depth = min(h * 0.3, 0.0015)
+    c.materials.append(mat)
+    o = link(bpy.data.objects.new("t_sign", c))
+    o.rotation_euler = (math.pi / 2, 0, 0)
+    return o
