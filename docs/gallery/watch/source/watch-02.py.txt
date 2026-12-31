@@ -1,0 +1,83 @@
+"""back of an opened hand-wound watch: striped bridges, jewels, blued screws, running balance. A generic calibre, no brand"""
+import math, numpy as np, bpy
+from kit.geo import *
+from kit import mat, rig
+from kit.mat import NT
+mm=.001
+SIZES={'mainplate':(.0290,.0290,.0012),'ratchet':(.0094,.0094,.0004),'balance_rim':(.0092,.0092,.0005)}
+MUST_SEE=('ratchet','balance_rim','hairspring','fourth_wheel','crown_wheel')
+CAMS={'hero':dict(loc=(.012,-.054,.066),target=(.0004,-.0008,.001),lens=100,fstop=30.,focus=(.0030,-.0030,.003)),'balance':dict(loc=(.0165,-.034,.026),target=(.0050,-.0052,.0022),lens=100,fstop=26.,focus=(.0052,-.0058,.0034)),'ratchet':dict(loc=(-.016,-.024,.026),target=(-.0040,.0045,.0024),lens=100,fstop=26.,focus=(-.0045,.0030,.0028))}
+DEVELOP=dict(ev=.0,bloom=.35);LINT_IGNORE=('_','t_');BOUNCES=10
+O=(5.6,-5.4);B=(-5.2,4.8);CW=(B[0]+7.05*math.cos(math.radians(56)),B[1]+7.05*math.sin(math.radians(56)));W4=(-2.3,-6.4);ESC=(1.55,-8.0);W3=(7.4,3.3)
+def rhodium(name,ang=28,w=2.1):
+    """Geneva stripes on the flats, mirror polish on the chamfers"""
+    m,t,o=mat.new(name);co=t.obj();q=t.xyz(t.scale(co,(1,1,1),(0,0,math.radians(ang))));u=t.m('MULTIPLY',q[0],1/(w*mm));x=t.m('SUBTRACT',t.m('MULTIPLY',t.m('FRACT',u),2.),1.);h=t.m('MULTIPLY',x,x);v=t.m('ADD',t.m('MULTIPLY',q[1],1/(w*mm)),t.m('MULTIPLY',h,.55))
+    br=t.noise(t('CombineXYZ',{0:t.m('MULTIPLY',u,1.2),1:t.m('MULTIPLY',v,55.),2:t.m('FLOOR',u)}).outputs[0],1.,4,.75);nz=t('SeparateXYZ',{0:t('NewGeometry').outputs['True Normal']}).outputs[2];flat=t.rng(nz,.985,.997)
+    b=t.bump(h,t.mul(flat,1.),.00011);b=t.bump(br,t.mul(flat,.30),.000008,b);d=t.rng(t.noise(co,900,6,.7),.55,.72,0,.35);c=t.mix(d,(.74,.735,.72),(.46,.45,.43));sm=t.rng(t.noise(co,260,6,.7,1.),.5,.7,0,.10);r=t.m('ADD',t.mix(flat,(.09,)*3,(.21,)*3),sm);mat.fin(t,o,c,r,b,Metallic=1.);return m
+def perlage(name,s=.95):
+    """overlapping circular graining"""
+    m,t,o=mat.new(name);co=t.obj();q=t.scale(co,(1/(s*mm),1/(s*mm*.86),0));v=t('TexVoronoi',{'Vector':q,'Scale':1.,'Randomness':.06},feature='F1',voronoi_dimensions='2D');dv=v.outputs[0];ring=t.noise(t('CombineXYZ',{0:t.m('MULTIPLY',dv,26.),1:t.mul(v.outputs[1],9.),2:0.}).outputs[0],1.,3,.7);cone=t.m('MULTIPLY',dv,dv)
+    b=t.bump(cone,1.,.00006);b=t.bump(ring,.5,.000014,b);c=t.mix(t.rng(t.noise(co,500,6,.7),.45,.7),(.70,.69,.67),(.42,.41,.39));mat.fin(t,o,c,t.rng(ring,.3,.7,.20,.34),b,Metallic=1.);return m
+def sunray(name,col,n=70.,spiral=0.,rough=.20):
+    """radial or spiral brushing: gives the turning highlight of a snailed wheel"""
+    m,t,o=mat.new(name);q=t.xyz(t.obj());r=t.m('SQRT',t.m('ADD',t.mul(q[0],q[0]),t.mul(q[1],q[1])));a=t.m('ADD',t.m('ARCTAN2',q[1],q[0]),t.m('MULTIPLY',r,spiral/mm));f=t.noise(t('CombineXYZ',{0:t.m('MULTIPLY',t.m('COSINE',a),n),1:t.m('MULTIPLY',t.m('SINE',a),n),2:t.m('MULTIPLY',r,300.)}).outputs[0],1.,3,.7);nz=t('SeparateXYZ',{0:t('NewGeometry').outputs['True Normal']}).outputs[2];flat=t.rng(nz,.98,.997)
+    c=t.mix(t.rng(t.noise(t.obj(),800,6,.7),.5,.72,0,.4),col,tuple(x*.55 for x in col));mat.fin(t,o,c,t.m('ADD',t.mix(flat,(.10,)*3,(rough,)*3),t.rng(f,.3,.7,-.04,.05)),t.bump(f,t.mul(flat,.35),.00002),Metallic=1.);return m
+def screw(M,x,y,z,r=.62,ang=0,h=.28):
+    """blued, domed, slotted, sitting in its polished sink"""
+    p=lathe('screw',[(1e-6,h*mm+.00005,0),(r*.6*mm,h*mm+.00004,.0002),(r*mm,h*mm,.00006),(r*mm,-.0002,0)],M['blue'],seg=64);c=rbox('cut',(r*2.4*mm,r*.24*mm,.00034),M['blue'],.00001,1);c.location=(0,0,h*mm+.00006);m=p.modifiers.new('b','BOOLEAN');m.object=c;m.solver='EXACT';m.operation='DIFFERENCE';c.hide_render=True;c.name='_cut';c.parent=p;dg=bpy.context.evaluated_depsgraph_get();me=bpy.data.meshes.new_from_object(p.evaluated_get(dg));p.modifiers.clear();p.data=me;bpy.data.objects.remove(c)
+    b=p.modifiers.new('bv','BEVEL');b.width=.000012;b.segments=2;b.limit_method='ANGLE';b.angle_limit=.6;me.polygons.foreach_set('use_smooth',np.ones(len(me.polygons),bool));p.modifiers.new('wn','WEIGHTED_NORMAL');put(p,(x*mm,y*mm,z*mm),(0,0,ang))
+    put(lathe('sink',[((r+.02)*mm,-.0001,0),((r+.03)*mm,.00001,.00001),((r+.17)*mm,.000020,.00001),((r+.19)*mm,-.00002,0)],M['polish'],seg=72),(x*mm,y*mm,z*mm));return p
+def jewel(M,x,y,z,r=.62):
+    """ruby hole-stone in a gold chaton, pivot in the middle"""
+    put(lathe('chaton',[(r*mm,-.0002,0),(r*mm,.00003,.00001),((r+.22)*mm,.00005,.00002),((r+.25)*mm,-.00004,0)],M['gold'],seg=72),(x*mm,y*mm,z*mm));put(lathe('ruby',[(.10*mm,-.0001,0),(.10*mm,-.00002,.00001),(.36*mm*r/.62,.000005,.0001),(r*mm*.99,.00003,.00002),(r*mm*.995,-.0002,0)],M['ruby'],seg=72),(x*mm,y*mm,z*mm));put(lathe('pivot',[(1e-6,.00002,0),(.055*mm,.000015,.00001),(.075*mm,-.0002,0)],M['polish'],seg=24),(x*mm,y*mm,z*mm));put(lathe('ruby_bed',[(1e-6,-.00021),(r*mm*.99,-.00021)],M['bed'],seg=24),(x*mm,y*mm,z*mm))
+def materials():
+    M=dict(stripe=rhodium('rhodium'),stripe2=rhodium('rhodium_cock',28),perl=perlage('perlage'),gold=mat.metal('gold_polished',(.86,.60,.28),.10,s=.05,dirt=.3),polish=mat.metal('steel_polished',(.66,.65,.63),.07,s=.05,dirt=.3),blue=mat.metal('steel_blued',(.012,.040,.26),.10,s=.05,dirt=.25),wheel=sunray('brass_gilt',(.80,.55,.24),40.,rough=.24),snail=sunray('steel_snailed',(.62,.61,.59),36.,.55,.20),steel=mat.metal('steel_brushed',(.58,.57,.55),.24,(9000,300,300),s=.1),bal=sunray('glucydur',(.82,.60,.34),25.,rough=.14),dark=mat.plain('shadow_gap',(.012,.011,.010),.6))
+    m,t,o=mat.new('ruby');co=t.obj();mat.fin(t,o,t.mix(t.rng(t.noise(co,1800,4),.3,.7),(.80,.018,.055),(.92,.045,.10)),t.rng(t.noise(co,1500,4),.4,.7,.0,.05),**{'Transmission Weight':.85,'IOR':1.76});M['ruby']=m;M['bed']=mat.plain('ruby_bed',(.55,.02,.045),.4)
+    g,t,o=mat.new('engrave_gold');mat.fin(t,o,t.tone(t.mix(0.,(.62,.40,.14),(0,0,0)),.6,t.obj(),3000),t.rng(t.noise(t.obj(),3000),.3,.7,.3,.45),Metallic=1.);M['ink']=g;return M
+def build():
+    M=materials();R=14.;f=lambda P:np.asarray(P)*mm
+    # --- base plate and what is seen through the gaps
+    lathe('mainplate',[(1e-6,-.0012),(14.45*mm,-.0012,.0001),(14.45*mm,0,.00006),(1e-6,0)],M['perl'],seg=256)
+    def wheel(n,x,y,z,teeth,r,k=5,rot=0.,m='wheel',h=.16,w=.42,hub=.7):
+        o=plate(n,[f(gear(teeth,r,r*2.9/teeth)),*[f(q) for q in windows(k,hub+.35,r*.80,w,.28,rot)]],h*mm,M[m],.000012);put(o,(x*mm,y*mm,z*mm),(0,0,rot*57));put(lathe('arbor',[(1e-6,.0011),(.16*mm,.00108,.00003),(.17*mm,.0007),(.36*mm,.0007,.00003),(.36*mm,-.0004,0)],M['polish'],seg=40),(x*mm,y*mm,z*mm));return o
+    wheel('center_wheel',0,0,.62,80,5.1,5,.3);wheel('third_wheel',*W3,.95,75,4.0,5,.1);wheel('fourth_wheel',*W4,.62,70,3.55,5,.55);wheel('escape_wheel',*ESC,.98,15,1.95,4,.2,'polish',.11,.26,.42)
+    # --- bridges
+    def screwholes(L): return [f(circle(.66,48,c)) for c in L]
+    def ch(L,r=.86): return [f(circle(r,64,c)) for c in L]
+    P=[(*p,0) for p in arc(13.55,58,206,70)];P[0]=(*P[0][:2],.5);P[-1]=(*P[-1][:2],.5);barrel=outline_open(P+[(-7.4,-3.7,.9),(-3.9,-3.2,.9),(-1.7,-1.75,.8),(1.35,-1.35,1.1),(1.75,1.2,1.1),(3.3,5.2,1.6)],10)
+    s1=[(-11.6,-3.6),(-2.6,1.0+9.3-1.2) if 0 else (4.55,10.6),(-12.0,5.0)];plate('barrel_bridge',[f(barrel),*ch([(0,0)]),*ch([(-11.3,-4.1),(4.7,10.4)],.80)],1.5*mm,M['stripe'],.00016,.9*mm,4)
+    P=[(*p,0) for p in arc(13.55,54,3,40)];P[0]=(*P[0][:2],.5);P[-1]=(*P[-1][:2],.5);train=outline_open(P+[(10.6,-.25,.7),(8.0,.75,.9),(4.6,.55,1.0),(2.55,1.75,.9),(4.15,5.0,1.6)],10);plate('train_bridge',[f(train),*ch([W3]),*ch([(12.0,3.3),(8.6,9.2)],.80),*ch([(5.0,2.6)],.80)],1.5*mm,M['stripe2'],.00016,.9*mm,4)
+    P=[(*p,0) for p in arc(13.55,252,236,14)];P[0]=(*P[0][:2],.4);P[-1]=(*P[-1][:2],.4);fin=outline_open(P+[(-5.2,-8.6,1.2),(-3.15,-5.7,.8),(-1.55,-5.6,.7),(-1.45,-7.3,.8),(-3.4,-9.4,1.2)],10);plate('fourth_cock',[f(fin),*ch([W4]),*ch([(-5.35,-11.2)],.80)],1.1*mm,M['stripe2'],.00014,1.3*mm,4)
+    for o_,(x,y) in((1,(-10.9,1.5)),(2,(3.0,9.5)),(3,(11.2,5.0)),(4,(-5.4,-11.5))): put(lathe('pillar',[(1e-6,.0014),(1.3*mm,.0014,.0001),(1.3*mm,0)],M['polish'],seg=40),(x*mm*.98,y*mm*.98,0))
+    for (x,y,z,a) in((-11.3,-4.1,2.4,20),(4.7,10.4,2.4,75),(12.0,3.3,2.4,140),(8.6,9.2,2.4,33),(-5.35,-11.2,2.4,105)): put(lathe('sinkwall',[(.80*mm,0,0),(.66*mm,-.00016,.00004),(.62*mm,-.0006,0)],M['polish'],seg=64),(x*mm,y*mm,z*mm));screw(M,x,y,z-.22,.60,a)
+    for (x,y,z) in((0,0,2.4),(*W3,2.4),(*W4,2.4),(5.0,2.6,2.4)): put(lathe('sinkwall',[(.87*mm,0,0),(.84*mm,-.00008,.00002),(.80*mm,-.0005,0)],M['polish'],seg=64),(x*mm,y*mm,z*mm));jewel(M,x,y,z-.07,.50)
+    # --- winding wheels
+    put(plate('ratchet',[f(gear(58,4.70,.42,'wolf')),f(circle(1.05))],.38*mm,M['snail'],.00004),(B[0]*mm,B[1]*mm,2.46*mm),(0,0,4));screw(M,*B,2.62,1.32,62,.34);put(plate('crown_wheel',[f(gear(30,2.52,.40,'wolf')),f(circle(.92))],.38*mm,M['snail'],.00004),(CW[0]*mm,CW[1]*mm,2.46*mm),(0,0,-3),);screw(M,*CW,2.58,.98,-28,.32)
+    ck=outline_open([(-.6,-.5,.25),(1.15,-.62,.4),(2.35,.02,.10),(1.9,.32,.1),(1.0,.55,.4),(-.6,.55,.35)],8);cx,cy=B[0]-3.9,B[1]-5.2;put(plate('click',[f(ck)],.34*mm,M['polish'],.00005),(cx*mm,cy*mm,2.46*mm),(0,0,62));screw(M,cx,cy,2.72,.46,15,.22);a=np.linspace(0,1,50);tube('click_spring',f(np.stack([cx-.75+3.6*a,cy-.75-.55*np.sin(a*2.6),0*a+2.62],1)),.075*mm,M['polish'],10)
+    # --- balance, spring, cock
+    bx,by=O;ring=[f(circle(4.6,200)),*[f(q) for q in windows(3,1.0,3.98,.50,.35,.75)]];put(plate('balance_rim',ring,.42*mm,M['bal'],.00005),(bx*mm,by*mm,1.75*mm),(0,0,17))
+    for i in range(12): a=math.radians(17+15+i*30);p=lathe('timing_screw',[(1e-6,.00042),(.22*mm,.00040,.00005),(.24*mm,.00012,.00003),(.13*mm,.00010),(.13*mm,-.0002)],M['gold'],seg=32);put(p,((bx+4.62*math.cos(a))*mm,(by+4.62*math.sin(a))*mm,1.96*mm),(90,0,math.degrees(a)+90))
+    put(lathe('staff',[(1e-6,.0018),(.09*mm,.0018),(.10*mm,.0010),(.42*mm,.0010,.00004),(.42*mm,.0002,0)],M['polish'],seg=48),(bx*mm,by*mm,1.7*mm))
+    n=2600;th=np.linspace(0,2*math.pi*11.5,n);r=.62+2.05*(th/th[-1]);r[-160:]+=.38*ss(0,1,np.linspace(0,1,160));C=np.stack([r*np.cos(th),r*np.sin(th)],1);T=np.gradient(C,axis=0);T/=np.linalg.norm(T,axis=1,keepdims=True);N_=np.stack([-T[:,1],T[:,0]],1);hw,hh=.019,.085;V=np.stack([np.concatenate([C+N_*a_,np.full((n,1),b_)],1) for a_,b_ in((-hw,-hh),(hw,-hh),(hw,hh),(-hw,hh))],1).reshape(-1,3);put(mesh('hairspring',V*mm,gridf(4,n,wrap=True),M['blue'],smooth=False),(bx*mm,by*mm,2.62*mm))
+    P=[(*p,0) for p in arc(13.55,-61,-43,20)];P[0]=(*P[0][:2],.4);P[-1]=(*P[-1][:2],.4);ca=[(bx+1.75*math.cos(a),by+1.75*math.sin(a),0) for a in np.radians(np.linspace(20,250,40))];cock=outline_open(P+[(10.3,-6.9,1.4),(8.0,-4.75,.9)]+ca[::1]+[(5.6,-7.6,.9),(7.0,-10.0,1.4)],10)
+    plate('balance_cock',[f(cock),f(circle(.98,64,O)),*ch([(9.3,-9.0)],.92)],.95*mm,M['stripe2'],.00016,3.0*mm,4);plate('cock_foot',[f(np.concatenate([arc(13.5,-63,-43,20),arc(10.9,-46,-60,12)]))],3.0*mm,M['polish'],.00005);put(lathe('sinkwall',[(.92*mm,0,0),(.74*mm,-.0002,.00004),(.70*mm,-.0008,0)],M['polish'],seg=64),(9.3*mm,-9.0*mm,3.95*mm));screw(M,9.3,-9.0,3.68,.68,-20,.30)
+    put(lathe('shock_ring',[(.60*mm,-.0002,0),(.60*mm,.00010,.00003),(.98*mm,.00013,.00004),(.98*mm,-.0003,0)],M['gold'],seg=80),(bx*mm,by*mm,3.95*mm));put(lathe('ruby_cap',[(1e-6,.00011),(.30*mm,.00008,.0002),(.58*mm,-.00002,.00003),(.58*mm,-.0002)],M['ruby'],seg=72),(bx*mm,by*mm,3.95*mm));put(lathe('ruby_bed',[(1e-6,-.0002),(.58*mm,-.0002)],M['bed'],seg=24),(bx*mm,by*mm,3.95*mm))
+    a=np.linspace(.5,2*math.pi-.5,60);tube('shock_spring',f(np.stack([bx+.47*np.cos(a)*(1-.35*np.cos(a*1.5)**2),by+.47*np.sin(a)*(1-.35*np.cos(a*1.5)**2),0*a+4.07],1)),.030*mm,M['gold'],8)
+    reg=np.radians(118);d=np.array([math.cos(reg),math.sin(reg)]);q=np.array([-d[1],d[0]]);idx=np.array([bx,by])+np.array([d*1.0+q*.26,d*3.5+q*.07,d*3.75,d*3.5-q*.07,d*1.0-q*.26]);plate('index_arm',[f(np.concatenate([idx,arc(1.42,math.degrees(reg)-12,math.degrees(reg)-348,50,O)])),f(circle(1.02,64,O))],.16*mm,M['polish'],.00004,3.97*mm);put(lathe('stud',[(1e-6,.0003),(.26*mm,.0003,.00004),(.26*mm,-.0013)],M['polish'],seg=32),((bx+2.95*math.cos(th[-1]))*mm,(by+2.95*math.sin(th[-1]))*mm,3.0*mm))
+    # --- engraving
+    def eng(s,x,y,z,size,a=0): put(text(s,size*mm,M['ink'],.000004),(x*mm,y*mm,z*mm+.000006),(0,0,a))
+    eng('SEVENTEEN  JEWELS',-7.0,-2.05,2.4,.66,-4);eng('17',10.2,6.6,2.4,.8,28);eng('ADJUSTED  3  POSITIONS',7.05,1.75,2.4,.40,4) if 0 else None;eng('No. 0412',7.6,6.6,2.4,.62,28);eng('+    −',10.05,-7.0,3.95,.62,-52) if 0 else None
+    # --- case, bench
+    c=mat.metal('case_steel',(.60,.59,.57),.16,s=.3,dirt=.4);lathe('case',[(14.6*mm,-.0010,0),(14.6*mm,.0030,.0001),(14.95*mm,.0032,.0001),(15.0*mm,.0044,.0001),(16.4*mm,.0044,.0002),(16.9*mm,.0040,.0003),(18.6*mm,.0008,.0010),(18.9*mm,-.0022,.0008),(17.6*mm,-.0050,.0006),(1e-6,-.0050)],c,seg=320,knurl=None);lathe('gap',[(14.4*mm,-.0008),(14.7*mm,-.0008)],M['dark'],seg=64)
+    for i in range(6): a=math.radians(20+60*i);p=rbox('case_notch',(1.5*mm,.9*mm,.0006),M['dark'],.0001);put(p,(16.75*mm*math.cos(a),16.75*mm*math.sin(a),.00395),(0,0,math.degrees(a)))
+    L=mat.leather('strap',(.10,.042,.018),.55)
+    for s in(1,-1): put(rbox('strap',(.0185,.052,.0030),L,.0009),(0,s*.0445,-.0032),(s*-7,0,0));put(tube('spring_bar',[(-.0105,s*.0197,-.0018),(.0105,s*.0197,-.0018)],.0008,c,20));[put(rbox('lug',(.0024,.0085,.0042),c,.0008),(x*.0108,s*.0187,-.0014),(s*-14,0,0)) for x in(-1,1)]
+    put(rbox('bench',(.7,.5,.02),mat.wood('walnut',(.045,.022,.011),(.15,.080,.040),.40,s=.6),.002),(0,.08,-.0172))
+    tw=mat.metal('tweezer',(.55,.54,.52),.22,(400,4000,4000),s=.4)
+    for s in(1,-1): u=np.linspace(0,1,30);w=.0004+.0042*u**.7;V=[];Q=np.stack([-.030-.075*u,-.004+.050*u+s*(.0006+.0055*np.sin(u*2.8)),-.0045+0*u+.006*np.sin(u*2.6)],1);tube('tweezer',Q,w*.45,tw,4)
+    put(lathe('loose_screw',[(1e-6,.0006),(.0009,.00058,.0001),(.0009,.0002,.00005),(.00045,.0002),(.00045,-.0016),(1e-6,-.0018)],M['blue'],seg=48),(.0245,-.0105,-.0063),(90,0,35));dust();light()
+def dust():
+    rng=np.random.default_rng(2);m=mat.plain('dust',(.6,.57,.52),.9);p=mesh('_speck',sphere_points(12)*.000011,np.array([[i,(i+3)%12,(i+5)%12] for i in range(12)]),m,linked=True);n=260;a=rng.uniform(0,6.28,n);r=13*np.sqrt(rng.random(n));P=np.stack([r*np.cos(a)*mm,r*np.sin(a)*mm,np.full(n,.00242)],1);P=P[(P[:,1]>-.001)];scatter('_dust',P,rng.uniform(0,6,(len(P),3)),rng.uniform(.4,1.6,(len(P),1))*np.ones((1,3)),[p])
+def light():
+    def bg(t,x,y,z,d): c=t.mix(t.rng(z,.0,.9),(.05,.045,.04),(.16,.17,.19));return t.mix(t.rng(t.noise(d,3.5,4,.6),.42,.62),(.012,.011,.010),c),1.
+    rig.world(bg);rig.area((-.10,.16,.17),(0,0,0),(.13,.10),1.5,(1,.97,.93));rig.area((.17,.03,.10),(0,0,0),(.03,.14),.42,(.86,.93,1));rig.area((-.13,-.12,.13),(0,0,0),(.05,.05),.18,(1,.90,.78));rig.area((.02,.10,.26),(0,0,0),(.09,.03),.5,(1,1,1))
