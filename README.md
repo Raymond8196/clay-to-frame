@@ -44,13 +44,15 @@ python run.py scenes/rf.py stage=look w=640 spp=8
 python page.py scenes/rounds out
 ```
 
-Open `out/index.html` to compare rounds. Each render adds a PNG, a script snapshot and a record in `scenes/rounds/rf/rounds.json`. Run one render at a time per scene. Only the latest raw image is kept in `last.exr`.
+Open `out/index.html` to compare rounds. Each render archives a PNG and the exact scene script it ran. A per-scene lock rejects a second render of the same scene while allowing other scenes to run. Only the latest raw image is kept in `last.exr`.
 
-Use `cam=macro` for the lens close-up, `cam=film` for the canister, `w=640` for width, `spp=16` for samples, `ev=0.5` for exposure or `blend=rf.blend` to save an editable project. The latest Daybreak and Courtyard renders used `gpu=optix` on Linux with an RTX 3070. The `gpu=metal` and `gpu=cuda` options remain untested.
+`scenes/rounds/rf/rounds.json` records resolution, sample limit, exposure compensation (`ev`), development settings, devices, Blender version and source hashes. The `exposure` field contains image statistics. Keep the matching toolkit and dependencies to replay a scene. The snapshot contains only the entry script. The `kit_sha256` field identifies the Python sources in `kit/` and `run.py`.
+
+Use `cam=macro` for the lens close-up, `cam=film` for the canister, `w=640` for width, `spp=16` for samples, `ev=0.5` for exposure or `blend=rf.blend` to save an editable project. The latest Daybreak and Courtyard renders used `gpu=optix` on Linux with an RTX 3070. A small `gpu=metal` render has also been tested on macOS with Blender 5.3.1. CUDA is untested. An explicit GPU request enables only compatible devices on that backend and fails before scene construction if none are available. Omit `gpu` for CPU rendering.
 
 ### Inspect the finished model in four passes
 
-These commands use the finished scene. To recreate the original progression, use the [round-by-round scripts](docs/gallery/rf/README.md). Inspect the image and revise the script between commands. The CLI renders your edits. A human or a vision-capable agent decides what to change. Review the archived scripts for private data before sharing a gallery built with `--include-source`.
+These commands use the finished scene. To recreate the original progression, use the [round-by-round scripts](docs/gallery/rf/README.md). Inspect the image and revise the script between commands. The CLI renders your edits. A human or a vision-capable agent decides what to change. Rebuilding a gallery removes previously linked images and scripts that are no longer exported. Use a dedicated output directory and review its contents before sharing, especially after using `--include-source`.
 
 ```bash
 python run.py scenes/rf.py stage=clay w=640 spp=8
@@ -84,11 +86,14 @@ Copy `scenes/template.py` for a new scene. Define real dimensions, contact point
 
 | Module | Purpose |
 |---|---|
-| `run.py`, `kit/archive.py` | Load the scene, run checks, render and number each round |
+| `run.py`, `kit/options.py`, `kit/archive.py` | Validate options, load the scene, run checks, render and archive each round |
+| `kit/props/` | Share the coffee, book and glasses between the café and rain scenes |
 | `kit/geo.py`, `kit/mat.py` | Build geometry and vary color, roughness and surface relief |
 | `kit/rig.py`, `kit/lint.py` | Set up lights and cameras, check dimensions, contact, visibility and materials |
 | `kit/post.py`, `page.py` | Develop the EXR with bloom, vignette, grain and AgX, then publish a local gallery |
 | [Field notes](references/pitfalls.md) | Failure modes and fixes from the example scenes, in Chinese |
+
+Use a tuple in `MUST_SEE` for all views, or give each camera its own targets, such as `{"hero": ("mug", "handle"), "macro": ("mug",)}`. Unlisted cameras use the optional `"*"` fallback or skip this check. Visibility estimates account for clay overrides, render visibility and camera-ray visibility. Inspect the rendered image to confirm the result.
 
 ## Earlier studies
 

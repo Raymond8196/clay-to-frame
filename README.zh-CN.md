@@ -42,16 +42,18 @@ python run.py scenes/rf.py stage=look w=640 spp=8
 python page.py scenes/rounds out                                 # 生成过程稿网页
 ```
 
-打开 `out/index.html` 查看过程稿。每轮的 PNG、脚本副本和 `rounds.json` 保存在 `scenes/rounds/rf/`。同一场景请按顺序渲染，各轮共用 `last.exr`，它只保留最近一次的原始图像。
+打开 `out/index.html` 查看过程稿。每轮的 PNG、实际执行的场景脚本副本和 `rounds.json` 保存在 `scenes/rounds/rf/`。`last.exr` 只保留最近一轮的原始图像。每个场景有独立的渲染锁，同一场景重复启动会提示已有任务运行。不同场景可以同时渲染。
+
+`rounds.json` 记录实际宽高、采样上限、曝光补偿 `ev`、显影配置、渲染设备、Blender 版本和源码摘要。`exposure` 是成图的亮度统计。复查旧图时请保留对应版本的工具库和外部依赖。场景快照只包含入口脚本，`kit_sha256` 可用于核对 `run.py` 和 `kit/` 中 Python 文件的版本。
 
 测试环境为 Linux、Python 3.13、bpy 5.3.1，默认使用 CPU。每个 bpy 版本只支持特定的 Python 版本，装不上时先核对这一点。
-雪山和庭院的最新成片使用 RTX 3070 和 `gpu=optix` 渲染。`gpu=metal`、`gpu=cuda` 尚未实测。
+雪山和庭院的最新成片使用 RTX 3070 和 `gpu=optix` 渲染。已在 macOS 的 Blender 5.3.1 上用 `gpu=metal` 测试小图，`gpu=cuda` 尚未实测。指定 GPU 后只启用该后端的可用设备，找不到时会在建模前报错。省略 `gpu` 可使用 CPU。
 
 常用参数：`cam=机位名`、`w=宽度`、`spp=采样数`、`ev=曝光`、`blend=文件名.blend`（另存工程，可在 Blender 里打开）。
 
 ### 用四次渲染检查最终模型
 
-下面使用最终版场景。要复现原始建模过程，请用[各轮源码](docs/gallery/rf/README.zh-CN.md)。每一步都先打开渲染图，针对看到的问题编辑脚本。命令本身不会自动改模型。用 `--include-source` 可在网页中附上脚本，分享前先检查其中是否有隐私信息。
+下面使用最终版场景。要复现原始建模过程，请用[各轮源码](docs/gallery/rf/README.zh-CN.md)。每一步都先打开渲染图，针对看到的问题编辑脚本。命令本身不会自动改模型。用 `--include-source` 可在网页中附上脚本。重新生成会清理上次网页引用、本次未导出的图片和源码。建议使用单独的输出目录，分享前检查目录内的所有文件。
 
 ```bash
 python run.py scenes/rf.py stage=clay w=640 spp=8
@@ -83,7 +85,7 @@ ln -s "$PWD" "$HOME/.claude/skills/clay-to-frame"
 
 ## 运行测试
 
-在已激活的虚拟环境中运行 `python -m unittest discover -s tests -v`。测试会在临时目录里用 CPU 渲染陶杯与竖幅场景，检查存档编号、镜头可见性和过程稿网页。
+在已激活的虚拟环境中运行 `python -m unittest discover -s tests -v`。测试覆盖挤出法线、模拟缓存、设备选择、场景锁、源码快照、分机位可见性和图库重建。集成测试在临时目录里用 CPU 渲染小图。
 
 ## 工作原理
 
@@ -97,7 +99,8 @@ ln -s "$PWD" "$HOME/.claude/skills/clay-to-frame"
 
 | 文件 | 作用 |
 |---|---|
-| `run.py` | 总入口：载入场景、检查、渲染、存档 |
+| `run.py`、`kit/options.py`、`kit/archive.py` | 校验参数、载入场景、检查、渲染、存档 |
+| `kit/props/` | 咖啡厅和雨景共用的咖啡、书和眼镜 |
 | `kit/geo.py` | 形体：车削、挤出、圆角盒、扫掠、海量散布、噪声 |
 | `kit/mat.py` | 材质：颜色、粗糙度、凹凸都带变化 |
 | `kit/rig.py` | 相机、灯光、环境 |
@@ -107,6 +110,8 @@ ln -s "$PWD" "$HOME/.claude/skills/clay-to-frame"
 | `references/` | 踩过的坑，以及各类物体能不能从零做 |
 | `scenes/` | 场景脚本，新场景从 `template.py` 复制 |
 | `examples/castle/` | 框架成形之前写的城堡，独立运行 |
+
+`MUST_SEE` 可按机位指定需要检查的部件，例如 `{"hero": ("mug", "handle"), "macro": ("mug",)}`。未列出的机位采用 `"*"` 的配置，未设默认值时跳过这项检查。旧式元组仍适用于所有机位。可见性检查会考虑灰模隐藏、渲染开关和相机可见性，依靠几何采样估算，仍需打开成图确认。
 
 ## 早期实验
 

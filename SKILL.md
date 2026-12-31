@@ -14,7 +14,7 @@ description: 用无头 Blender（bpy）从零生成几何和材质，通过看�
    下文命令以技能根目录为例。跨项目使用时，用技能目录中解释器、`run.py` 和 `page.py` 的绝对路径，把模板复制到用户项目的 `scenes/` 中，传入项目内的场景和存档路径。
 2. 判断物体类型，看 `references/by-type.md`。**真人、动物、写实人脸不要从零写**，直接说明要用扫描或人体底模。
 3. 写下真实尺寸（米）和零件清单。能找到参考照片就先看照片；找不到就写明"没有对照照片"。
-4. 复制 `scenes/template.py`，填 `SIZES`、`CAMS`、`CONTACT`、`MUST_SEE`；有玻璃挡在前面时再加 `CLAY_HIDE`。
+4. 复制 `scenes/template.py`，填 `SIZES`、`CAMS`、`CONTACT`、`MUST_SEE`；有玻璃挡在前面时再加 `CLAY_HIDE`。特写机位只检查预期入镜的部件，例如 `MUST_SEE = {"hero": ("mug", "handle"), "macro": ("mug",)}`。
 5. 可以复用别的场景里的物件：`from scenes import cafe as C`，再调用 `C.coffee()`、`C.book()`。
 
 ## 四步循环
@@ -26,14 +26,14 @@ description: 用无头 Blender（bpy）从零生成几何和材质，通过看�
 | 近景 | `python run.py scenes/x.py stage=look cam=macro` | 近处最容易露馅，一定要看 |
 | 成品 | `python run.py scenes/x.py stage=final` | 噪点、曝光 |
 
-每次都带 `note="这轮改了什么"`。图、脚本副本、检查结果会自动存进 `scenes/rounds/<场景>/`，不会互相覆盖。`python page.py scenes/rounds 输出目录` 生成过程稿网页。
+每次都带 `note="这轮改了什么"`。图、脚本副本、检查结果会自动存进 `scenes/rounds/<场景>/`，同一场景的任务按顺序运行，不同场景可以并行。`python page.py scenes/rounds 输出目录` 生成过程稿网页。
 
 **每一轮必须做的事：**
 
-1. 打开刚渲的图，真的看。不要凭代码推断画面。
+1. 打开刚渲的图，和同一机位此前最好的版本对照。核对 `rounds.json` 里的 `w`、`h`、`spp`、`ev`，区分参数变化和模型变化。记录保留哪一轮及理由。
 2. 写出最假的 1 到 4 处，具体到部位（"岩层像波纹"，不是"不够真实"）。
 3. 对照 `references/pitfalls.md` 找原因。
-4. 只改这几处，再渲染。通常 3 到 5 轮收敛。
+4. 只改这几处，再渲染。若效果退步，先对比本轮与最佳轮的脚本副本，从最佳轮另存一份工作脚本继续，保留当前编辑和历史记录。
 5. 连续两轮都是同一处结构不对，就停下来：这类物体需要现成资产，不是再调参数。
 
 看不清的细节就裁切放大，或加一个更近的机位。怀疑悬空、穿插、被遮挡时，用数字查，不要猜。
@@ -55,6 +55,7 @@ description: 用无头 Blender（bpy）从零生成几何和材质，通过看�
 ## 工具箱
 
 - `kit/geo.py`：`lathe` 车削（带圆角和滚花）、`extrude`、`rbox`、`tube`、`text`、`ring_text`、`scatter` 海量实例、`cells`/`fbm` 噪声、`cached` 缓存模拟结果。
+- `kit/props/` 提供咖啡、书和眼镜，咖啡厅与雨景共用。
 - `kit/mat.py`：`metal`、`painted`（棱边磨露底）、`leather`、`wood`、`glass`、`clear`（会透光的玻璃和水）、`plain`，以及写新材质用的 `NT`。
 - `kit/rig.py`：相机、面光、太阳、程序化环境。有 HDRI 时优先用 HDRI。
 - `kit/post.py`：辉光、暗角、颗粒、AgX。
