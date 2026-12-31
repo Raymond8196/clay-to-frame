@@ -1,0 +1,418 @@
+[
+  {
+    "n": 1,
+    "file": "01_clay_hero.png",
+    "stage": "clay",
+    "cam": "hero",
+    "note": "从空场景搭出圆肩机身、单镜筒、顶盖与一卷胶片，先比对机身占比和镜头位置。",
+    "lint": [],
+    "exposure": {
+      "mean": 0.691,
+      "white": 0.0,
+      "black": 0.0,
+      "contrast": 0.443
+    },
+    "seconds": 2,
+    "build": 0,
+    "verts": 13984,
+    "w": 832,
+    "h": 468,
+    "spp": 8,
+    "title": "初始灰模"
+  },
+  {
+    "n": 2,
+    "file": "02_clay_hero.png",
+    "stage": "clay",
+    "cam": "hero",
+    "note": "首轮镜筒过长，底部偏低。缩短镜筒，微调构图，加三窗、计时拨杆、热靴、卷片拨盘、镜片和片轴。",
+    "lint": [],
+    "exposure": {
+      "mean": 0.707,
+      "white": 0.0,
+      "black": 0.0,
+      "contrast": 0.4
+    },
+    "seconds": 2,
+    "build": 0,
+    "verts": 365320,
+    "w": 832,
+    "h": 468,
+    "spp": 8,
+    "title": "确定机身比例"
+  },
+  {
+    "n": 3,
+    "file": "03_clay_hero.png",
+    "stage": "clay",
+    "cam": "hero",
+    "note": "第二轮镜头略短，两侧空。向前延长 5 mm，按曲线扫出肩带和缝线，加入木板接缝及带齿孔的胶片片头。",
+    "lint": [
+      [
+        "sharp-edge",
+        "leader",
+        "7.1x its own size in unbevelled edges"
+      ]
+    ],
+    "exposure": {
+      "mean": 0.7,
+      "white": 0.0,
+      "black": 0.0,
+      "contrast": 0.4
+    },
+    "seconds": 4,
+    "build": 1,
+    "verts": 398924,
+    "w": 960,
+    "h": 540,
+    "spp": 8,
+    "title": "加上肩带和片头"
+  },
+  {
+    "n": 4,
+    "file": "04_look_hero.png",
+    "stage": "look",
+    "cam": "hero",
+    "note": "锁定构图。让背带贴着桌面，分别上黑漆、黄铜、银色金属、皮革、玻璃和胡桃木材质。",
+    "lint": [
+      [
+        "sharp-edge",
+        "leader",
+        "7.1x its own size in unbevelled edges"
+      ]
+    ],
+    "exposure": {
+      "mean": 0.375,
+      "white": 0.0001,
+      "black": 0.007,
+      "contrast": 0.576
+    },
+    "seconds": 5,
+    "build": 1,
+    "verts": 400508,
+    "w": 960,
+    "h": 540,
+    "spp": 12,
+    "title": "第一次上材质"
+  },
+  {
+    "n": 5,
+    "file": "05_look_hero.png",
+    "stage": "look",
+    "cam": "hero",
+    "note": "前一轮胶卷像空罐，三扇窗没有区别。给片筒包上弧形标签，刻镜头与快门数字，加肋纹测光窗、红色指示点和螺丝槽。",
+    "lint": [
+      [
+        "sharp-edge",
+        "leader",
+        "7.1x its own size in unbevelled edges"
+      ]
+    ],
+    "exposure": {
+      "mean": 0.39,
+      "white": 0.0002,
+      "black": 0.0069,
+      "contrast": 0.573
+    },
+    "seconds": 8,
+    "build": 1,
+    "verts": 420472,
+    "w": 1120,
+    "h": 630,
+    "spp": 16,
+    "title": "镜头刻字与胶卷标签"
+  },
+  {
+    "n": 6,
+    "file": "06_look_film.png",
+    "stage": "look",
+    "cam": "film",
+    "note": "推近检查 135 胶卷。主机位上标签首字缺损，片头出现横向亮纹，先确认问题再修改。",
+    "lint": [
+      [
+        "sharp-edge",
+        "leader",
+        "7.1x its own size in unbevelled edges"
+      ],
+      [
+        "hidden",
+        "wrap",
+        "only 4% of it can be seen from this camera"
+      ],
+      [
+        "hidden",
+        "objective",
+        "only 0% of it can be seen from this camera"
+      ],
+      [
+        "hidden",
+        "cartridge",
+        "only 8% of it can be seen from this camera"
+      ]
+    ],
+    "exposure": {
+      "mean": 0.409,
+      "white": 0.0,
+      "black": 0.007,
+      "contrast": 0.725
+    },
+    "seconds": 4,
+    "build": 1,
+    "verts": 420472,
+    "w": 832,
+    "h": 468,
+    "spp": 12,
+    "title": "近看胶卷缺字"
+  },
+  {
+    "n": 7,
+    "file": "07_look_film.png",
+    "stage": "look",
+    "cam": "film",
+    "note": "片筒上的长直笔画穿入弧面。细分字体网格后重新包覆，给胶片平面改用平直法线，去掉齿孔引起的假高光。",
+    "lint": [
+      [
+        "sharp-edge",
+        "leader",
+        "7.1x its own size in unbevelled edges"
+      ],
+      [
+        "hidden",
+        "wrap",
+        "only 4% of it can be seen from this camera"
+      ],
+      [
+        "hidden",
+        "objective",
+        "only 0% of it can be seen from this camera"
+      ],
+      [
+        "hidden",
+        "cartridge",
+        "only 8% of it can be seen from this camera"
+      ]
+    ],
+    "exposure": {
+      "mean": 0.406,
+      "white": 0.0,
+      "black": 0.008,
+      "contrast": 0.741
+    },
+    "seconds": 5,
+    "build": 1,
+    "verts": 426768,
+    "w": 832,
+    "h": 468,
+    "spp": 16,
+    "title": "修正曲面上的文字"
+  },
+  {
+    "n": 8,
+    "file": "08_look_macro.png",
+    "stage": "look",
+    "cam": "macro",
+    "note": "胶卷缺字和片头假反光已消除。移到镜头前，检查玻璃反光、光圈环、刻度和对焦环边缘。",
+    "lint": [
+      [
+        "sharp-edge",
+        "leader",
+        "7.1x its own size in unbevelled edges"
+      ],
+      [
+        "hidden",
+        "wrap",
+        "only 3% of it can be seen from this camera"
+      ],
+      [
+        "hidden",
+        "cartridge",
+        "only 0% of it can be seen from this camera"
+      ]
+    ],
+    "exposure": {
+      "mean": 0.182,
+      "white": 0.0005,
+      "black": 0.0757,
+      "contrast": 0.475
+    },
+    "seconds": 8,
+    "build": 1,
+    "verts": 426768,
+    "w": 960,
+    "h": 540,
+    "spp": 16,
+    "title": "检查镜片高光"
+  },
+  {
+    "n": 9,
+    "file": "09_look_macro.png",
+    "stage": "look",
+    "cam": "macro",
+    "note": "主镜片只有一小块方形亮斑。加入低位窗光、淡蓝镀膜与细挡圈，缩紧镜头正面字距，给序列号留出间隔。",
+    "lint": [
+      [
+        "sharp-edge",
+        "leader",
+        "7.1x its own size in unbevelled edges"
+      ],
+      [
+        "hidden",
+        "wrap",
+        "only 3% of it can be seen from this camera"
+      ],
+      [
+        "hidden",
+        "cartridge",
+        "only 0% of it can be seen from this camera"
+      ]
+    ],
+    "exposure": {
+      "mean": 0.278,
+      "white": 0.002,
+      "black": 0.0369,
+      "contrast": 0.639
+    },
+    "seconds": 8,
+    "build": 1,
+    "verts": 444048,
+    "w": 960,
+    "h": 540,
+    "spp": 16,
+    "title": "测试镀膜和窗光"
+  },
+  {
+    "n": 10,
+    "file": "10_look_hero.png",
+    "stage": "look",
+    "cam": "hero",
+    "note": "第九轮镀膜反光偏紫，压圈变灰。降低膜层折射率和窗光强度，压暗木桌与皮革，回到主机位验证整体。",
+    "lint": [
+      [
+        "sharp-edge",
+        "leader",
+        "7.1x its own size in unbevelled edges"
+      ]
+    ],
+    "exposure": {
+      "mean": 0.386,
+      "white": 0.0001,
+      "black": 0.0064,
+      "contrast": 0.541
+    },
+    "seconds": 9,
+    "build": 1,
+    "verts": 444048,
+    "w": 1152,
+    "h": 648,
+    "spp": 16,
+    "title": "校正紫色反光"
+  },
+  {
+    "n": 11,
+    "file": "11_look_hero.png",
+    "stage": "look",
+    "cam": "hero",
+    "note": "对照原图，镜头偏低，顶盖发灰，木桌缺乏明暗层次。抬高镜头中心 2.25 mm，前移玻璃，减弱正面补光，补上挂耳和距离刻线。",
+    "lint": [
+      [
+        "sharp-edge",
+        "leader",
+        "7.1x its own size in unbevelled edges"
+      ]
+    ],
+    "exposure": {
+      "mean": 0.352,
+      "white": 0.0001,
+      "black": 0.0125,
+      "contrast": 0.561
+    },
+    "seconds": 12,
+    "build": 1,
+    "verts": 466408,
+    "w": 1280,
+    "h": 720,
+    "spp": 20,
+    "title": "调整镜头位置"
+  },
+  {
+    "n": 12,
+    "file": "12_look_hero.png",
+    "stage": "look",
+    "cam": "hero",
+    "note": "把桌板接缝移到镜头前方，肩带左侧更平缓。加宽镜片映出的窗光，收窄主光以恢复桌面投影。",
+    "lint": [
+      [
+        "sharp-edge",
+        "leader",
+        "7.1x its own size in unbevelled edges"
+      ]
+    ],
+    "exposure": {
+      "mean": 0.36,
+      "white": 0.0003,
+      "black": 0.011,
+      "contrast": 0.537
+    },
+    "seconds": 12,
+    "build": 1,
+    "verts": 466232,
+    "w": 1280,
+    "h": 720,
+    "spp": 20,
+    "title": "测试更宽的窗光"
+  },
+  {
+    "n": 13,
+    "file": "13_look_hero.png",
+    "stage": "look",
+    "cam": "hero",
+    "note": "第十二轮补光让黑漆顶盖泛白。保留木板接缝和肩带弧度，调高暖光并从 0.64 W 降至 0.22 W，降低窗光和曝光。",
+    "lint": [
+      [
+        "sharp-edge",
+        "leader",
+        "7.1x its own size in unbevelled edges"
+      ]
+    ],
+    "exposure": {
+      "mean": 0.338,
+      "white": 0.0002,
+      "black": 0.0159,
+      "contrast": 0.537
+    },
+    "seconds": 12,
+    "build": 1,
+    "verts": 466232,
+    "w": 1280,
+    "h": 720,
+    "spp": 20,
+    "title": "压低顶盖反光"
+  },
+  {
+    "n": 14,
+    "file": "14_final_hero.png",
+    "stage": "final",
+    "cam": "hero",
+    "note": "保留第十三轮光线、结构和构图。同一主机位输出 1920 × 1080、128 采样上限的 PNG，另存可编辑工程。",
+    "lint": [
+      [
+        "sharp-edge",
+        "leader",
+        "7.1x its own size in unbevelled edges"
+      ]
+    ],
+    "exposure": {
+      "mean": 0.338,
+      "white": 0.0002,
+      "black": 0.0176,
+      "contrast": 0.541
+    },
+    "seconds": 97,
+    "build": 1,
+    "verts": 466232,
+    "w": 1920,
+    "h": 1080,
+    "spp": 128,
+    "title": "最终成片"
+  }
+]

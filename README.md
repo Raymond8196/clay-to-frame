@@ -1,20 +1,34 @@
 # ClayToFrame
 
-English · [简体中文](README.zh-CN.md) · [30-second demo](docs/gallery/demo.mp4) · [Render journal](docs/gallery/twin/README.md)
+English · [简体中文](README.zh-CN.md) · [44-second demo](docs/gallery/demo.mp4) · [All 14 renders and scripts](docs/gallery/rf/README.md)
 
-**Build a scene in Python, then let a vision-capable agent inspect and refine each Blender render.** The examples generate geometry and materials in code without downloaded models or texture maps.
+**Build Blender scenes in Python and refine them one render at a time.** Each pass saves the image, script and checks so you or a vision-capable agent can decide what to change. The examples need no downloaded models or texture maps.
 
-![The same rangefinder in clay and with finished materials](docs/gallery/social-preview.jpg)
+[![RF-35 black enamel rangefinder, film and stitched strap](docs/gallery/rf/img/14.jpg)](docs/gallery/rf/README.md)
 
-## A twin-lens camera from scratch
+## RF-35 in 14 renders
 
-The first render pointed both lenses upward. By round five the lens lettering was in the script but invisible in the image. [Follow all ten rounds](docs/gallery/twin/README.md) to see the fixes, including the exact scripts.
+Round 6 revealed a missing stroke on the film label. The lettering cut through the curved canister. Subdividing the glyphs before wrapping them fixed it in round 7. The [render journal](docs/gallery/rf/README.md) also shows how the lens turned violet and why the black top plate washed out.
 
-| 01 · Wrong axis | 03 · Lens barrels | 06 · Coated glass | 10 · Final |
+| 01 · Clay | 04 · Materials | 07 · Repaired type | 09 · Coating |
 |---|---|---|---|
-| ![1](docs/gallery/twin/img/twin-01.jpg) | ![3](docs/gallery/twin/img/twin-03.jpg) | ![6](docs/gallery/twin/img/twin-06.jpg) | ![10](docs/gallery/twin/img/twin-10.jpg) |
+| [![01](docs/gallery/rf/img/01.jpg)](docs/gallery/rf/img/01.jpg) | [![04](docs/gallery/rf/img/04.jpg)](docs/gallery/rf/img/04.jpg) | [![07](docs/gallery/rf/img/07.jpg)](docs/gallery/rf/img/07.jpg) | [![09](docs/gallery/rf/img/09.jpg)](docs/gallery/rf/img/09.jpg) |
 
-Open [docs/index.html](docs/index.html) locally for the portfolio, comparison slider and replay. The rangefinder in the video is a separate lighting study.
+Open [docs/index.html](docs/index.html) locally for the film and [interactive comparison](docs/gallery/rf/index.html). Drag the divider or step through the original renders.
+
+## Six more scenes
+
+Open an image at full size or follow the script link to build it. Each preview was rendered at 1600 × 900. The number beside each script is the sample limit.
+
+| | |
+|---|---|
+| [![Airlock 07 · Brushed steel](docs/gallery/airlock.jpg)](docs/gallery/airlock.jpg)<br>**Airlock 07 · Brushed steel** · [`airlock.py`](scenes/airlock.py) · 48 spp | [![Dahlia · Translucent petals](docs/gallery/dahlia.jpg)](docs/gallery/dahlia.jpg)<br>**Dahlia · Translucent petals** · [`dahlia.py`](scenes/dahlia.py) · 64 spp |
+| [![Daybreak · Snow and rock](docs/gallery/alpine.jpg)](docs/gallery/alpine.jpg)<br>**Daybreak · Snow and rock** · [`alpine.py`](scenes/alpine.py) · 40 spp | [![Amber · Fluted glass](docs/gallery/amber.jpg)](docs/gallery/amber.jpg)<br>**Amber · Fluted glass** · [`amber.py`](scenes/amber.py) · 64 spp |
+| [![Orbit · 292 metal fins](docs/gallery/orbit.jpg)](docs/gallery/orbit.jpg)<br>**Orbit · 292 metal fins** · [`orbit.py`](scenes/orbit.py) · 64 spp | [![Noon · Lime plaster and water](docs/gallery/courtyard.jpg)](docs/gallery/courtyard.jpg)<br>**Noon · Lime plaster and water** · [`courtyard.py`](scenes/courtyard.py) · 40 spp |
+
+```bash
+python run.py scenes/airlock.py stage=final w=1600 spp=48
+```
 
 ## Quick start
 
@@ -26,23 +40,23 @@ cd clay-to-frame
 python3.13 -m venv .venv && source .venv/bin/activate
 python -m pip install -r requirements.txt
 
-python run.py scenes/template.py stage=look w=640 spp=8
+python run.py scenes/rf.py stage=look w=640 spp=8
 python page.py scenes/rounds out
 ```
 
-Open `out/index.html` to compare rounds. Each render adds a PNG, a script snapshot and a record in `scenes/rounds/template/rounds.json`. Run one render at a time per scene. Only the latest raw image is kept in `last.exr`.
+Open `out/index.html` to compare rounds. Each render adds a PNG, a script snapshot and a record in `scenes/rounds/rf/rounds.json`. Run one render at a time per scene. Only the latest raw image is kept in `last.exr`.
 
-Use `cam=macro` for the mug close-up, `w=640` for width, `spp=16` for samples, `ev=0.5` for exposure or `blend=mug.blend` to save an editable project. GPU options (`gpu=metal`, `gpu=optix`, `gpu=cuda`) are untested.
+Use `cam=macro` for the lens close-up, `cam=film` for the canister, `w=640` for width, `spp=16` for samples, `ev=0.5` for exposure or `blend=rf.blend` to save an editable project. GPU options (`gpu=metal`, `gpu=optix`, `gpu=cuda`) are untested.
 
-### Render a full sequence
+### Inspect the finished model in four passes
 
-Inspect the image and revise the script between commands. The CLI renders your edits. A human or a vision-capable agent decides what to change. Review the archived scripts for private data before sharing a gallery built with `--include-source`.
+These commands use the finished scene. To recreate the original progression, use the [round-by-round scripts](docs/gallery/rf/README.md). Inspect the image and revise the script between commands. The CLI renders your edits. A human or a vision-capable agent decides what to change. Review the archived scripts for private data before sharing a gallery built with `--include-source`.
 
 ```bash
-python run.py scenes/twin.py stage=clay w=640 spp=8
-python run.py scenes/twin.py stage=look w=768 spp=16
-python run.py scenes/twin.py stage=look cam=detail w=704 spp=24
-python run.py scenes/twin.py stage=final w=1280 spp=80 blend=twin.blend
+python run.py scenes/rf.py stage=clay w=640 spp=8
+python run.py scenes/rf.py stage=look w=768 spp=16
+python run.py scenes/rf.py stage=look cam=macro w=704 spp=24
+python run.py scenes/rf.py stage=final w=1920 spp=128 blend=rf.blend
 python page.py scenes/rounds out --include-source
 ```
 
@@ -76,7 +90,7 @@ Copy `scenes/template.py` for a new scene. Define real dimensions, contact point
 | `kit/post.py`, `page.py` | Develop the EXR with bloom, vignette, grain and AgX, then publish a local gallery |
 | [Field notes](references/pitfalls.md) | Failure modes and fixes from the example scenes, in Chinese |
 
-## Examples
+## Earlier studies
 
 An early castle experiment, from a simple blockout to a rebuilt scene.
 

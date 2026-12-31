@@ -1,20 +1,34 @@
 # ClayToFrame
 
-[English](README.md) · 中文 · [30 秒演示](docs/gallery/demo.mp4) · [逐轮实验](docs/gallery/twin/README.md)
+[English](README.md) · 简体中文 · [44 秒中文演示](docs/gallery/demo.zh-CN.mp4) · [14 轮图文记录与源码](docs/gallery/rf/README.zh-CN.md)
 
-**用 Python 搭建场景，让能看图的 AI 在 Blender 中逐轮检查和改进画面。** 示例的几何与材质均由代码生成，无需下载模型或外部贴图。
+**用 Python 搭建 Blender 场景，逐轮看图修改。** 每次渲染都会留下图片、源码和检查记录，人或能看图的 AI 可以据此决定下一轮改什么。示例无需下载模型或贴图。
 
-![灰模与最终渲染对比](docs/gallery/social-preview.jpg)
+[![RF-35 黑漆旁轴相机、胶卷与缝线肩带](docs/gallery/rf/img/14.jpg)](docs/gallery/rf/README.zh-CN.md)
 
-## 从零做一台双反相机
+## RF-35 旁轴相机的 14 轮渲染
 
-第一轮误用了角度单位，两个镜筒都朝上。第五轮写好了铭文，却被镜筒遮住。打开[十轮实验记录](docs/gallery/twin/README.md)，对照每轮脚本、图片与修改理由。
+第 6 轮拉近看，胶卷标签缺了一笔。原来，笔画穿进了弧形片筒。第 7 轮先细分字形再包覆，数字就完整了。镜片偏紫、顶盖泛白也都留在[实验记录](docs/gallery/rf/README.zh-CN.md)里。
 
-| 01 · 方向错误 | 03 · 镜筒结构 | 06 · 镀膜与刻字 | 10 · 成片 |
+| 01 · 灰模 | 04 · 材质 | 07 · 修复缺字 | 09 · 镀膜 |
 |---|---|---|---|
-| ![1](docs/gallery/twin/img/twin-01.jpg) | ![3](docs/gallery/twin/img/twin-03.jpg) | ![6](docs/gallery/twin/img/twin-06.jpg) | ![10](docs/gallery/twin/img/twin-10.jpg) |
+| [![01](docs/gallery/rf/img/01.jpg)](docs/gallery/rf/img/01.jpg) | [![04](docs/gallery/rf/img/04.jpg)](docs/gallery/rf/img/04.jpg) | [![07](docs/gallery/rf/img/07.jpg)](docs/gallery/rf/img/07.jpg) | [![09](docs/gallery/rf/img/09.jpg)](docs/gallery/rf/img/09.jpg) |
 
-本地打开 [docs/index.html](docs/index.html) 查看作品、拖动对比线并回放各轮。演示视频中的旁轴相机是另一次补光实验。
+下载仓库后，在本地打开 [docs/index.zh-CN.html](docs/index.zh-CN.html) 查看作品集和[交互回放](docs/gallery/rf/index.zh-CN.html)，拖动分隔线对比任意两轮。
+
+## 六个新场景
+
+点图片看大图，点文件名看源码。六张预览均以 1600 × 900 渲染，脚本旁标注了采样上限。
+
+| | |
+|---|---|
+| [![七号气闸 · 拉丝钢与冷暖灯带](docs/gallery/airlock.jpg)](docs/gallery/airlock.jpg)<br>**七号气闸 · 拉丝钢与冷暖灯带** · [`airlock.py`](scenes/airlock.py) · 48 spp | [![雨后大丽花 · 透光花瓣与露珠](docs/gallery/dahlia.jpg)](docs/gallery/dahlia.jpg)<br>**雨后大丽花 · 透光花瓣与露珠** · [`dahlia.py`](scenes/dahlia.py) · 64 spp |
+| [![破晓 · 雪线与岩层](docs/gallery/alpine.jpg)](docs/gallery/alpine.jpg)<br>**破晓 · 雪线与岩层** · [`alpine.py`](scenes/alpine.py) · 40 spp | [![琥珀 · 棱纹玻璃与香水](docs/gallery/amber.jpg)](docs/gallery/amber.jpg)<br>**琥珀 · 棱纹玻璃与香水** · [`amber.py`](scenes/amber.py) · 64 spp |
+| [![轨道 · 292 片金属薄片](docs/gallery/orbit.jpg)](docs/gallery/orbit.jpg)<br>**轨道 · 292 片金属薄片** · [`orbit.py`](scenes/orbit.py) · 64 spp | [![正午 · 灰泥拱廊与水波](docs/gallery/courtyard.jpg)](docs/gallery/courtyard.jpg)<br>**正午 · 灰泥拱廊与水波** · [`courtyard.py`](scenes/courtyard.py) · 40 spp |
+
+```bash
+python run.py scenes/airlock.py stage=final w=1600 spp=48
+```
 
 ## 快速开始
 
@@ -24,26 +38,26 @@ cd clay-to-frame
 python3.13 -m venv .venv && source .venv/bin/activate
 python -m pip install -r requirements.txt
 
-python run.py scenes/template.py stage=look w=640 spp=8
+python run.py scenes/rf.py stage=look w=640 spp=8
 python page.py scenes/rounds out                                 # 生成过程稿网页
 ```
 
-打开 `out/index.html` 查看过程稿。每轮的 PNG、脚本副本和 `rounds.json` 保存在 `scenes/rounds/template/`。同一场景请按顺序渲染，各轮共用 `last.exr`，它只保留最近一次的原始图像。
+打开 `out/index.html` 查看过程稿。每轮的 PNG、脚本副本和 `rounds.json` 保存在 `scenes/rounds/rf/`。同一场景请按顺序渲染，各轮共用 `last.exr`，它只保留最近一次的原始图像。
 
 测试环境是 Linux、Python 3.13、bpy 5.3.1、纯 CPU。每个 bpy 版本只支持特定的 Python 版本，装不上时先核对这一点。
 有显卡可以加 `gpu=metal`、`gpu=optix` 或 `gpu=cuda`，这个选项还没有实测过。
 
 常用参数：`cam=机位名`、`w=宽度`、`spp=采样数`、`ev=曝光`、`blend=文件名.blend`（另存工程，可在 Blender 里打开）。
 
-### 渲染完整流程
+### 用四次渲染检查最终模型
 
-每一步都先打开渲染图，针对看到的问题编辑脚本。命令本身不会自动改模型。用 `--include-source` 可在网页中附上脚本，分享前先检查其中是否有隐私信息。
+下面使用最终版场景。要复现原始建模过程，请用[各轮源码](docs/gallery/rf/README.zh-CN.md)。每一步都先打开渲染图，针对看到的问题编辑脚本。命令本身不会自动改模型。用 `--include-source` 可在网页中附上脚本，分享前先检查其中是否有隐私信息。
 
 ```bash
-python run.py scenes/twin.py stage=clay w=640 spp=8
-python run.py scenes/twin.py stage=look w=768 spp=16
-python run.py scenes/twin.py stage=look cam=detail w=704 spp=24
-python run.py scenes/twin.py stage=final w=1280 spp=80 blend=twin.blend
+python run.py scenes/rf.py stage=clay w=640 spp=8
+python run.py scenes/rf.py stage=look w=768 spp=16
+python run.py scenes/rf.py stage=look cam=macro w=704 spp=24
+python run.py scenes/rf.py stage=final w=1920 spp=128 blend=rf.blend
 python page.py scenes/rounds out --include-source
 ```
 
@@ -94,7 +108,7 @@ ln -s "$PWD" "$HOME/.claude/skills/clay-to-frame"
 | `scenes/` | 场景脚本，新场景从 `template.py` 复制 |
 | `examples/castle/` | 框架成形之前写的城堡，独立运行 |
 
-## 样例
+## 早期实验
 
 旧版城堡实验，左为基础形体，右为后续重建。
 

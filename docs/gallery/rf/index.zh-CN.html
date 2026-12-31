@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RF–35 · 旁轴相机重建手记</title>
+<style>
+*{box-sizing:border-box}body{background:#171715;color:#ede7d9;max-width:1260px;padding:0 4vw 26px;margin:auto;font:16px/1.5 Arial,"Noto Sans CJK SC",sans-serif}
+header,nav,aside,footer,.info{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}header,footer{padding:19px 0;border-bottom:1px solid #49443d;font:14px monospace;letter-spacing:1px}b,a{color:#ffcc79}
+h1{font-size:clamp(23px,3.1vw,42px);margin:0;letter-spacing:-1px}nav{padding:18px 0}
+button,select{background:#252420;color:inherit;border:1px solid #615b4f;padding:8px 13px;border-radius:4px;cursor:pointer;font:inherit}button:hover,button.active{border-color:#ffcc79;color:#ffcc79}#play{background:#ffcc79;font-weight:bold;color:#171715;border:0}
+#stage{display:grid;position:relative;--pos:44%;background:#252420}
+#stage img{grid-area:1/1;display:block;width:100%;aspect-ratio:16/9;object-fit:contain}
+#first{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
+#stage:focus-within{outline:2px solid #ffcc79}#bar{position:absolute;left:var(--pos);height:100%;width:2px;background:#ffcc79;pointer-events:none}
+#bar:after{content:"↔";position:absolute;top:50%;transform:translate(-50%,-50%);color:#191915;background:#ffcc79;padding:6px 11px;border-radius:100%;font-size:18px}
+.tag{position:absolute;top:15px;background:#12100cc9;color:white;font:14px monospace;letter-spacing:1px;padding:6px 10px;border-radius:2px}
+#la{left:14px}#lb{right:14px}
+aside{padding:13px 0;font-size:14px}select{max-width:100%}#strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+#strip button{text-align:left;padding:4px;border:1px solid transparent;font:13px monospace;overflow:hidden}#strip button.active{border-color:#ffcc79}#strip img{width:100%;display:block;margin-bottom:4px}h2{font-size:21px;margin:0}
+.info{margin:12px 0 6px}p{margin:5px 0 18px;color:#cec5b8}.sub,footer{font:13px/1.7 monospace;color:#b2aa9b}footer{margin:20px 0;border-top:1px solid #49443d;border-bottom:0;letter-spacing:0}a{text-underline-offset:4px}
+@media(max-width:740px){#strip{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.tag{font-size:11px;padding:3px;top:6px}#la{left:5px}#lb{right:5px}aside{gap:6px}button,select{padding:6px 8px;font-size:13px}header{font-size:11px}h2{font-size:18px}p{font-size:14px}}
+</style>
+<header><a href="../../index.zh-CN.html">← CLAYTOFRAME</a><a href="index.html">English</a><span>RF–35 &nbsp;/&nbsp; 14 轮渲染</span></header>
+<nav><h1>旁轴相机重建手记</h1><button id="play">▶ 播放 14 轮</button></nav>
+<div id="stage"><img id="last" alt="所选轮次"><img id="first" alt="左侧对照"><div id="bar"></div><span class="tag" id="la"></span><span class="tag" id="lb"></span><input id="slide" type="range" min="0" max="100" value="44" aria-label="移动对比线"></div>
+<aside><label>左图 <select id="ref"></select></label><button id="original">对照原图</button><button id="single">查看整张</button><a id="src" download>下载本轮源码</a></aside>
+<div class="info"><h2></h2><span class="sub" id="stats"></span></div><p id="note"></p>
+<div id="strip"></div>
+<footer>拖动分隔线对比。点击下方缩略图切换轮次，左右方向键可逐张查看。<br>第 06–07 轮为胶卷特写，第 08–09 轮为镜头特写。计时包括场景构建及渲染，不含观察和修改。<br>原图仅作视觉参考。模型和材质重新用 Python 搭建，页面展示 JPEG 预览。</footer>
+<script>
+const frames=[{"image": "img/00.jpg"}, {"n": 1, "file": "01_clay_hero.png", "stage": "clay", "cam": "hero", "note": "从空场景搭出圆肩机身、单镜筒、顶盖与一卷胶片，先比对机身占比和镜头位置。", "lint": [], "exposure": {"mean": 0.691, "white": 0.0, "black": 0.0, "contrast": 0.443}, "seconds": 2, "build": 0, "verts": 13984, "w": 832, "h": 468, "spp": 8, "title": "初始灰模", "image": "img/01.jpg", "src": "source/01_clay_hero.py"}, {"n": 2, "file": "02_clay_hero.png", "stage": "clay", "cam": "hero", "note": "首轮镜筒过长，底部偏低。缩短镜筒，微调构图，加三窗、计时拨杆、热靴、卷片拨盘、镜片和片轴。", "lint": [], "exposure": {"mean": 0.707, "white": 0.0, "black": 0.0, "contrast": 0.4}, "seconds": 2, "build": 0, "verts": 365320, "w": 832, "h": 468, "spp": 8, "title": "确定机身比例", "image": "img/02.jpg", "src": "source/02_clay_hero.py"}, {"n": 3, "file": "03_clay_hero.png", "stage": "clay", "cam": "hero", "note": "第二轮镜头略短，两侧空。向前延长 5 mm，按曲线扫出肩带和缝线，加入木板接缝及带齿孔的胶片片头。", "lint": [["sharp-edge", "leader", "7.1x its own size in unbevelled edges"]], "exposure": {"mean": 0.7, "white": 0.0, "black": 0.0, "contrast": 0.4}, "seconds": 4, "build": 1, "verts": 398924, "w": 960, "h": 540, "spp": 8, "title": "加上肩带和片头", "image": "img/03.jpg", "src": "source/03_clay_hero.py"}, {"n": 4, "file": "04_look_hero.png", "stage": "look", "cam": "hero", "note": "锁定构图。让背带贴着桌面，分别上黑漆、黄铜、银色金属、皮革、玻璃和胡桃木材质。", "lint": [["sharp-edge", "leader", "7.1x its own size in unbevelled edges"]], "exposure": {"mean": 0.375, "white": 0.0001, "black": 0.007, "contrast": 0.576}, "seconds": 5, "build": 1, "verts": 400508, "w": 960, "h": 540, "spp": 12, "title": "第一次上材质", "image": "img/04.jpg", "src": "source/04_look_hero.py"}, {"n": 5, "file": "05_look_hero.png", "stage": "look", "cam": "hero", "note": "前一轮胶卷像空罐，三扇窗没有区别。给片筒包上弧形标签，刻镜头与快门数字，加肋纹测光窗、红色指示点和螺丝槽。", "lint": [["sharp-edge", "leader", "7.1x its own size in unbevelled edges"]], "exposure": {"mean": 0.39, "white": 0.0002, "black": 0.0069, "contrast": 0.573}, "seconds": 8, "build": 1, "verts": 420472, "w": 1120, "h": 630, "spp": 16, "title": "镜头刻字与胶卷标签", "image": "img/05.jpg", "src": "source/05_look_hero.py"}, {"n": 6, "file": "06_look_film.png", "stage": "look", "cam": "film", "note": "推近检查 135 胶卷。主机位上标签首字缺损，片头出现横向亮纹，先确认问题再修改。", "lint": [["sharp-edge", "leader", "7.1x its own size in unbevelled edges"], ["hidden", "wrap", "only 4% of it can be seen from this camera"], ["hidden", "objective", "only 0% of it can be seen from this camera"], ["hidden", "cartridge", "only 8% of it can be seen from this camera"]], "exposure": {"mean": 0.409, "white": 0.0, "black": 0.007, "contrast": 0.725}, "seconds": 4, "build": 1, "verts": 420472, "w": 832, "h": 468, "spp": 12, "title": "近看胶卷缺字", "image": "img/06.jpg", "src": "source/06_look_film.py"}, {"n": 7, "file": "07_look_film.png", "stage": "look", "cam": "film", "note": "片筒上的长直笔画穿入弧面。细分字体网格后重新包覆，给胶片平面改用平直法线，去掉齿孔引起的假高光。", "lint": [["sharp-edge", "leader", "7.1x its own size in unbevelled edges"], ["hidden", "wrap", "only 4% of it can be seen from this camera"], ["hidden", "objective", "only 0% of it can be seen from this camera"], ["hidden", "cartridge", "only 8% of it can be seen from this camera"]], "exposure": {"mean": 0.406, "white": 0.0, "black": 0.008, "contrast": 0.741}, "seconds": 5, "build": 1, "verts": 426768, "w": 832, "h": 468, "spp": 16, "title": "修正曲面上的文字", "image": "img/07.jpg", "src": "source/07_look_film.py"}, {"n": 8, "file": "08_look_macro.png", "stage": "look", "cam": "macro", "note": "胶卷缺字和片头假反光已消除。移到镜头前，检查玻璃反光、光圈环、刻度和对焦环边缘。", "lint": [["sharp-edge", "leader", "7.1x its own size in unbevelled edges"], ["hidden", "wrap", "only 3% of it can be seen from this camera"], ["hidden", "cartridge", "only 0% of it can be seen from this camera"]], "exposure": {"mean": 0.182, "white": 0.0005, "black": 0.0757, "contrast": 0.475}, "seconds": 8, "build": 1, "verts": 426768, "w": 960, "h": 540, "spp": 16, "title": "检查镜片高光", "image": "img/08.jpg", "src": "source/08_look_macro.py"}, {"n": 9, "file": "09_look_macro.png", "stage": "look", "cam": "macro", "note": "主镜片只有一小块方形亮斑。加入低位窗光、淡蓝镀膜与细挡圈，缩紧镜头正面字距，给序列号留出间隔。", "lint": [["sharp-edge", "leader", "7.1x its own size in unbevelled edges"], ["hidden", "wrap", "only 3% of it can be seen from this camera"], ["hidden", "cartridge", "only 0% of it can be seen from this camera"]], "exposure": {"mean": 0.278, "white": 0.002, "black": 0.0369, "contrast": 0.639}, "seconds": 8, "build": 1, "verts": 444048, "w": 960, "h": 540, "spp": 16, "title": "测试镀膜和窗光", "image": "img/09.jpg", "src": "source/09_look_macro.py"}, {"n": 10, "file": "10_look_hero.png", "stage": "look", "cam": "hero", "note": "第九轮镀膜反光偏紫，压圈变灰。降低膜层折射率和窗光强度，压暗木桌与皮革，回到主机位验证整体。", "lint": [["sharp-edge", "leader", "7.1x its own size in unbevelled edges"]], "exposure": {"mean": 0.386, "white": 0.0001, "black": 0.0064, "contrast": 0.541}, "seconds": 9, "build": 1, "verts": 444048, "w": 1152, "h": 648, "spp": 16, "title": "校正紫色反光", "image": "img/10.jpg", "src": "source/10_look_hero.py"}, {"n": 11, "file": "11_look_hero.png", "stage": "look", "cam": "hero", "note": "对照原图，镜头偏低，顶盖发灰，木桌缺乏明暗层次。抬高镜头中心 2.25 mm，前移玻璃，减弱正面补光，补上挂耳和距离刻线。", "lint": [["sharp-edge", "leader", "7.1x its own size in unbevelled edges"]], "exposure": {"mean": 0.352, "white": 0.0001, "black": 0.0125, "contrast": 0.561}, "seconds": 12, "build": 1, "verts": 466408, "w": 1280, "h": 720, "spp": 20, "title": "调整镜头位置", "image": "img/11.jpg", "src": "source/11_look_hero.py"}, {"n": 12, "file": "12_look_hero.png", "stage": "look", "cam": "hero", "note": "把桌板接缝移到镜头前方，肩带左侧更平缓。加宽镜片映出的窗光，收窄主光以恢复桌面投影。", "lint": [["sharp-edge", "leader", "7.1x its own size in unbevelled edges"]], "exposure": {"mean": 0.36, "white": 0.0003, "black": 0.011, "contrast": 0.537}, "seconds": 12, "build": 1, "verts": 466232, "w": 1280, "h": 720, "spp": 20, "title": "测试更宽的窗光", "image": "img/12.jpg", "src": "source/12_look_hero.py"}, {"n": 13, "file": "13_look_hero.png", "stage": "look", "cam": "hero", "note": "第十二轮补光让黑漆顶盖泛白。保留木板接缝和肩带弧度，调高暖光并从 0.64 W 降至 0.22 W，降低窗光和曝光。", "lint": [["sharp-edge", "leader", "7.1x its own size in unbevelled edges"]], "exposure": {"mean": 0.338, "white": 0.0002, "black": 0.0159, "contrast": 0.537}, "seconds": 12, "build": 1, "verts": 466232, "w": 1280, "h": 720, "spp": 20, "title": "压低顶盖反光", "image": "img/13.jpg", "src": "source/13_look_hero.py"}, {"n": 14, "file": "14_final_hero.png", "stage": "final", "cam": "hero", "note": "保留第十三轮光线、结构和构图。同一主机位输出 1920 × 1080、128 采样上限的 PNG，另存可编辑工程。", "lint": [["sharp-edge", "leader", "7.1x its own size in unbevelled edges"]], "exposure": {"mean": 0.338, "white": 0.0002, "black": 0.0176, "contrast": 0.541}, "seconds": 97, "build": 1, "verts": 466232, "w": 1920, "h": 1080, "spp": 128, "title": "最终成片", "image": "img/14.jpg", "src": "source/14_final_hero.py"}];
+const el=id=>document.getElementById(id);
+let idx=14,timer=null;
+const num=i=>String(i).padStart(2,'0');
+function split(n){
+ el('stage').style.setProperty('--pos',n+'%');el('slide').value=n;
+ el('bar').hidden=n===0||n===100;el('la').hidden=n<14;el('lb').hidden=n>85;
+}
+function update(i,compare=false){
+ idx=i;const f=frames[i],l=+el('ref').value;
+ el('first').src=frames[l].image;el('last').src=f.image;
+ el('la').textContent=l?'第 '+num(l)+' 轮':'原参考图';el('lb').textContent='第 '+num(i)+' 轮';
+ el('note').textContent=f.note;
+ el('stats').textContent=f.cam.toUpperCase()+'  /  '+f.w+' × '+f.h+'  /  '+f.spp+' spp  /  '+f.seconds+' s';
+ document.querySelector('h2').textContent=num(i)+'  '+f.title;
+ el('src').href=f.src;el('src').download=f.file.replace('.png','.py');
+ Array.from(el('strip').children).forEach((a,j)=>a.classList.toggle('active',j+1===i));
+ split(compare?44:0);
+}
+function stop(){clearInterval(timer);timer=null;el('play').textContent='▶ 播放 14 轮'}
+frames.forEach((f,i)=>{
+ el('ref').add(new Option(i?num(i)+' '+f.title:'原参考图',i));
+ if(!i)return;
+ const b=document.createElement('button'),im=new Image;im.src=f.image;im.alt=f.title;b.append(im,num(i)+' '+f.cam);b.onclick=()=>{stop();update(i)};el('strip').append(b);
+});
+el('slide').oninput=e=>{stop();split(+e.target.value)};
+el('ref').onchange=()=>{stop();update(idx,true)};
+el('single').onclick=()=>{stop();split(0)};
+el('original').onclick=()=>{stop();el('ref').value=0;update(14,true)};
+el('play').onclick=()=>{
+ if(timer)return stop();
+ update(1);el('play').textContent='Ⅱ 暂停';
+ timer=setInterval(()=>{update(idx+1);if(idx===14)stop()},2700);
+};
+document.onkeydown=e=>{if(['SELECT','INPUT'].includes(e.target.tagName))return;
+ if(['ArrowRight','ArrowLeft'].includes(e.key)){stop();update(Math.max(1,Math.min(14,idx+(e.key==='ArrowRight'?1:-1))))}};
+el('ref').value=1;update(14,true);
+</script></html>
