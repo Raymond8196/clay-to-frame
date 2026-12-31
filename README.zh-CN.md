@@ -63,6 +63,25 @@ python run.py scenes/rf.py stage=final w=1920 spp=128 blend=rf.blend
 python page.py scenes/rounds out --include-source
 ```
 
+### 在建模前查经验
+
+按[经验清单](references/pitfalls.md)中的主题查找已知风险。可同时查多个主题，匹配任一主题就显示。查询只需要 Python 标准库。
+
+```bash
+python kit/lessons.py terrain fog
+python kit/lessons.py paving vegetation lettering --rounds scenes/rounds
+```
+
+在场景里声明 `LESSON_TAGS = ("paving", "vegetation")`。首次构建该机位或主题变更时，`run.py` 会在 `build()` 前打印相关提醒。未声明时用场景文件名，不含扩展名。跨项目使用时将 `--rounds` 指向目标项目的存档目录。
+
+验收时由视觉 AI 或人记录实测方法和结果。之前要求返修的问题填在 `observations.json` 的 `recheck` 内。首次尝试的检查可写进 `trials`，例如下方片段。
+
+```json
+{"trials": {"低机位石板横缝难辨": {"approach": "检查横缝投影宽度和灰浆高度", "resolved": true, "evidence": "主机位原尺寸下，树影和亮面中都能沿接缝读出整块石板。"}}}
+```
+
+下次查库会从本地 `rounds.json` 汇总结果，排除待审或原图已变的记录。已通过的图可提供正例，未解决项作为反例保留。相同 `approach` 按文字匹配，每个场景目录的正反例各保留一条。旧记录缺少方法时只展示观察。同场景反复出图不会增加验证场景数。清理本地存档会移除这部分经验。共享清单由维护者按证据更新，不会自动发布本地记录。
+
 ### 候选图如何验收
 
 `stage=final` 会记录一张待验收的图。运行脚本的视觉 AI 或人负责看图和改场景。使用本仓库的技能时，AI 应主动完成复核和返修。命令行不会调用外部模型，也不会给画面自动打分。

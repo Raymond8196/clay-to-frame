@@ -13,6 +13,7 @@ MUST_SEE = {
     "hero": ("mug", "handle"),
     "macro": ("mug",),
 }
+LESSON_TAGS = ("ceramic",)
 CAMS = {
     "hero": dict(loc=(0.22, -0.42, 0.20), target=(0, 0, 0.045), lens=70, fstop=5.6),
     "macro": dict(

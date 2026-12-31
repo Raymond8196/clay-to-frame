@@ -62,6 +62,25 @@ python run.py scenes/rf.py stage=final w=1920 spp=128 blend=rf.blend
 python page.py scenes/rounds out --include-source
 ```
 
+### Retrieve lessons before modelling
+
+Choose one or more topics from the [field notes](references/pitfalls.md). The lookup uses the Python standard library and matches any supplied tag.
+
+```bash
+python kit/lessons.py terrain fog
+python kit/lessons.py paving vegetation lettering --rounds scenes/rounds
+```
+
+Set `LESSON_TAGS = ("paving", "vegetation")` in the scene. The runner prints matching checks before the first build for each camera and when its topics change. The default tag is the scene filename without its extension. Use the same tags when searching a project's local archive.
+
+At review time, record the attempted `approach` alongside `resolved` and `evidence` in each `recheck` entry. For a first attempt you can also add a new issue under `trials` in `observations.json`, as in this fragment.
+
+```json
+{"trials": {"Paving joints disappear": {"approach": "Check projected joint width and grout height", "resolved": true, "evidence": "Individual slabs remain legible in sun and shade at delivery size."}}}
+```
+
+Subsequent queries read the local journals. They exclude pending reviews and changed images, count successes only on accepted frames and keep unresolved examples. Reuse the same wording for the same approach. Each scene directory contributes at most one positive and one negative example per approach. Older observations without an approach remain unclassified. Deleting local archives removes their evidence. Shared field notes are curated separately. Local findings are never published automatically.
+
 ### Review a candidate
 
 `stage=final` creates a pending candidate. A vision agent using [SKILL.md](SKILL.md) should inspect, revise and recheck it before delivery. The CLI makes no model calls or aesthetic judgments.

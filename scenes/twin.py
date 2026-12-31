@@ -5,6 +5,7 @@ from math import cos, sin, radians
 from kit import geo, mat, rig
 
 ASPECT = 4 / 5
+LESSON_TAGS = ("camera", "lettering", "product")
 CAMS = {
     "hero": dict(
         loc=(0.205, -0.382, 0.203),

@@ -7,6 +7,7 @@ from kit import geo as g, rig, mat
 
 FRONT = (90, 0, 0)
 UP = (0, 0, 0)
+LESSON_TAGS = ("camera", "lettering", "product")
 CAMS = dict(
     hero=dict(
         loc=(-0.174, -0.299, 0.152),

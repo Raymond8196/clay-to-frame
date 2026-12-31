@@ -7,6 +7,7 @@ import numpy as np
 from math import sin, cos, pi
 from kit import geo as g, mat, rig
 
+LESSON_TAGS = ("courtyard", "architecture", "paving", "vegetation")
 CAMS = {
     "hero": dict(loc=(1.48, -10.96, 2.12), target=(0, 1.8, 1.68), lens=34, fstop=3.2)
 }

@@ -1,0 +1,143 @@
+# SPDX-FileCopyrightText: 2026 Raymond8196
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Look up modelling checks before writing a scene, without loading Blender."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+PITFALLS = Path(__file__).resolve().parents[1] / "references" / "pitfalls.md"
+
+
+def tags_for(scene, stem):
+    if not hasattr(scene, "LESSON_TAGS"):
+        return [stem.casefold()]
+    tags = scene.LESSON_TAGS
+    if not isinstance(tags, (tuple, list)) or not all(
+        isinstance(t, str) and len(t.split()) == 1 for t in tags
+    ):
+        raise ValueError("LESSON_TAGS must be a list or tuple of single-word topics")
+    return list(dict.fromkeys(t.strip().casefold() for t in tags))
+
+
+def handbook(topics):
+    """The human-readable tables are the index. Match complete tags only."""
+    if not PITFALLS.is_file():
+        # Older standalone projects sometimes copy only the toolkit and runner.
+        return
+    for line in PITFALLS.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("| ") or line.startswith("| 主题 |"):
+            continue
+        fields = [field.strip() for field in line.strip("|").split("|")]
+        if len(fields) != 4:
+            continue
+        tags, symptom, cause, action = fields
+        if topics.intersection(tags.casefold().split()):
+            yield f"{symptom} · {cause} → {action}"
+
+
+def _verified_checks(row, directory):
+    state = row.get("review")
+    if not isinstance(state, dict) or state.get("status") not in ("accepted", "revise"):
+        return
+    form = state.get("observations")
+    if not isinstance(form, dict) or form.get("sha256") != state.get("sha256"):
+        return
+    checks = form.get("recheck", {})
+    trials = form.get("trials", {})
+    if not isinstance(checks, dict) or not isinstance(trials, dict):
+        return
+    if not (checks or trials) or not isinstance(row.get("file"), str):
+        return
+    png = directory / row["file"]
+    try:
+        if png.parent != directory or png.is_symlink():
+            return
+        with png.open("rb") as f:
+            if hashlib.file_digest(f, "sha256").hexdigest() != state.get("sha256"):
+                return
+    except (OSError, ValueError):
+        return
+    for issue, item in (checks | trials).items():
+        if not isinstance(item, dict) or type(item.get("resolved")) is not bool:
+            continue
+        evidence = item.get("evidence")
+        method = item.get("approach", "")
+        if (
+            not isinstance(evidence, str)
+            or not evidence.strip()
+            or not isinstance(method, str)
+        ):
+            continue
+        if item["resolved"] and state["status"] != "accepted":
+            continue
+        yield (
+            directory.name,
+            png.name,
+            issue,
+            method.strip(),
+            item["resolved"],
+            evidence,
+        )
+
+
+def _cases(directory, topics):
+    """One damaged archive must not block unrelated scenes."""
+    for path in sorted(directory.glob("*/rounds.json")):
+        if path.is_symlink() or path.parent.is_symlink():
+            continue
+        try:
+            records = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(records, list):
+            continue
+        for row in records:
+            if not isinstance(row, dict) or row.get("stage") != "final":
+                continue
+            tags = row.get("lesson_tags", [path.parent.name.casefold()])
+            if isinstance(tags, list) and any(t in tags for t in topics):
+                yield from _verified_checks(row, path.parent)
+
+
+def brief(tags, directory):
+    topics = {t.casefold() for t in tags}
+    if not topics:
+        return []
+    lines = list(handbook(topics))
+    # A scene with ten revisions is still one example. Keep failures visible.
+    groups = {}
+    for scene, file, issue, method, resolved, evidence in _cases(directory, topics):
+        key = (method, "" if method else issue)
+        groups.setdefault(key, {})[scene, resolved] = (file, issue, evidence)
+    for (method, issue), entries in groups.items():
+        if method:
+            passed = sum(ok for _, ok in entries)
+            failed = len(entries) - passed
+            lines.append(
+                f"本地尝试 · {method} · 有效 {passed} 个场景，未解决 {failed} 个场景"
+            )
+        else:
+            lines.append(f"本地观察 · {issue} · 未记录方法")
+        for (scene, ok), (file, symptom, evidence) in entries.items():
+            outcome = "已复核" if ok else "未解决"
+            lines.append(f"  {scene}/{file} · {outcome} · {symptom} · {evidence}")
+    if lines:
+        lines.insert(
+            0, "按实际机位验证。历史数值只适用于当时的场景，观察记录不能证明因果。"
+        )
+    return lines
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("topics", nargs="+", help="Topics from references/pitfalls.md")
+    parser.add_argument("--rounds", type=Path, default=Path("scenes/rounds"))
+    args = parser.parse_args()
+    matches = brief(args.topics, args.rounds)
+    print(
+        "\n".join(matches)
+        or "No matches. Check references/by-type.md and references/pitfalls.md."
+    )

@@ -82,7 +82,7 @@ def configure_render(sc, scene, options):
 def render(path, directory, options):
     import bpy
 
-    from kit import lint, mat, post, review, rig
+    from kit import lessons, lint, mat, post, review, rig
 
     start = time.monotonic()
     stage = options["stage"]
@@ -97,6 +97,10 @@ def render(path, directory, options):
     toolkit = toolkit_digest()
     scene = load_scene(path, source)
     camera, required = camera_settings(scene, options)
+    try:
+        tags = lessons.tags_for(scene, path.stem)
+    except ValueError as exc:
+        raise OptionError(str(exc)) from exc
     if stage == "final":
         regions = review.regions_for(scene, camera)
     develop = dict(getattr(scene, "DEVELOP", {}))
@@ -111,6 +115,11 @@ def render(path, directory, options):
     )
     print(f"RENDER {backend}: {', '.join(devices)}", flush=True)
 
+    # Only scan other scenes when starting this view or changing topics.
+    previous = next((row for row in reversed(records) if row.get("cam") == camera), {})
+    if previous.get("lesson_tags") != tags:
+        for check in lessons.brief(tags, directory.parent):
+            print("LESSON", check, flush=True)
     scene.build()
     rig.camera(**scene.CAMS[camera])
     if stage == "clay":
@@ -151,6 +160,7 @@ def render(path, directory, options):
         "file": png.name,
         "stage": stage,
         "cam": camera,
+        "lesson_tags": tags,
         "w": r.resolution_x,
         "h": r.resolution_y,
         "spp": sc.cycles.samples,

@@ -10,6 +10,7 @@ from kit import geo as g
 from kit import mat, rig
 
 CLAY_HIDE = ("inversion", "spindrift")
+LESSON_TAGS = ("alpine", "terrain", "snow", "fog")
 CAMS = {
     "hero": {"loc": (0, -19, 3.25), "target": (0, 0, 5.03), "lens": 41, "fstop": 11}
 }

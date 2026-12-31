@@ -40,6 +40,7 @@ class PipelineTests(unittest.TestCase):
         else:
             self.assertNotEqual(result.returncode, 0, output)
             self.assertIn(error, output)
+        return output
 
     def test_archive_and_page(self):
         scene = self.root / "template.py"
@@ -125,10 +126,13 @@ def build():
         scene.write_text("""import bpy
 CAMS = {"hero": dict(loc=(0,-1,0), target=(0,0,0))}
 REVIEW_REGIONS = {"hero": {"左侧": (0,0,0.5,1)}}
+LESSON_TAGS = ("terrain", "fog")
 def build():
+    print("BUILD START",flush=True)
     bpy.ops.mesh.primitive_cube_add(size=0.1)
 """)
-        self.run_script("run.py", scene, "stage=final", "w=96", "spp=1")
+        output = self.run_script("run.py", scene, "stage=final", "w=96", "spp=1")
+        self.assertLess(output.index("岩层像波纹"), output.index("BUILD START"))
         archive = self.root / "rounds/study"
         png = archive / "01_final_hero.png"
         folder = archive / "review" / png.stem
@@ -144,6 +148,7 @@ def build():
         draft.write_text(json.dumps(data))
         self.run_script("review.py", png, "--revise", "缺少倒角")
         record = json.loads((archive / "rounds.json").read_text())[0]
+        self.assertEqual(record["lesson_tags"], ["terrain", "fog"])
         self.assertEqual(record["review"]["status"], "revise")
         self.assertEqual(record["review"]["fixes"], ["缺少倒角"])
         self.run_script("page.py", "rounds", "out")

@@ -146,8 +146,10 @@ def prepare(png, review):
                 raise ValueError("Review comparison cannot be a symlink")
             sheet.save(out / "compare.jpg", quality=95)
     form["recheck"] = {
-        issue: {"resolved": None, "evidence": ""} for issue in review["recheck"]
+        issue: {"approach": "", "resolved": None, "evidence": ""}
+        for issue in review["recheck"]
     }
+    form["trials"] = {}
     draft = out / "observations.json"
     if draft.is_symlink():
         raise ValueError("Review draft cannot be a symlink")
@@ -184,9 +186,17 @@ def decide(png, review, fixes):
     recheck = form.get("recheck")
     if not isinstance(recheck, dict) or set(recheck) != set(review["recheck"]):
         raise ValueError("Recheck all prior issues")
-    for issue, item in recheck.items():
+    # A preventive check can be tested on the first frame, before any revision.
+    trials = form.get("trials", {})
+    if not isinstance(trials, dict) or trials.keys() & recheck.keys():
+        raise ValueError("New trials must be distinct from prior issues")
+    for issue, item in (recheck | trials).items():
+        required(issue, "issue")
         if not isinstance(item, dict) or type(item.get("resolved")) is not bool:
             raise ValueError(f"Set resolved to true or false for {issue}")
+        # Earlier archives have no approach. Preserve evidence without inferring one.
+        if issue in trials or item.get("approach", "") != "":
+            required(item.get("approach"), f"approach for {issue}")
         required(item.get("evidence"), issue)
         if not item["resolved"]:
             open_issues.append(issue)
