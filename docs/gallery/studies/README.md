@@ -4,6 +4,20 @@
 
 Open `index.html` locally. The divider starts on the previous gallery image and the latest render. Choose a detail to magnify both sides together. Change the left image in the menu and the right image with the thumbnails. Some rounds use different framing. Click the round number below for a JPEG preview and the filename for the exact scene script. Timings exclude image review and editing.
 
+## Five comparisons to start with
+
+Each of the 48 renders has a matching script and JPEG. Pick a detail below. The first two links open the images and the last opens the later script.
+
+| Earlier | Later | Where to look | Script |
+|---|---|---|---|
+| [Daybreak 21](alpine/21_final_hero.jpg) | [Daybreak 22](alpine/22_look_hero.jpg) | Where do the long parallel bands break up on the shaded cliff? | [`22_look_hero.py`](alpine/22_look_hero.py) |
+| [Daybreak 23](alpine/23_look_hero.jpg) | [Daybreak 27](../alpine.jpg) | Follow the height of the mist along the right shoulder and the valley visible through gaps. | [`27_final_hero.py`](alpine/27_final_hero.py) |
+| [Courtyard 15](courtyard/15_final_hero.jpg) | [Courtyard 16](courtyard/16_look_hero.jpg) | Compare the slab lengths and joints beside the pool. Look for the gap at lower right. | [`16_look_hero.py`](courtyard/16_look_hero.py) |
+| [Courtyard 15](courtyard/15_final_hero.jpg) | [Courtyard 18](courtyard/18_look_hero.jpg) | Check the upper-left foliage silhouette and how much of the flowers it covers. | [`18_look_hero.py`](courtyard/18_look_hero.py) |
+| [Courtyard 20](courtyard/20_final_hero.jpg) | [Courtyard 21](../courtyard.jpg) | Zoom in on the aloe tips, damp paving under the pots and cross joints on the right. | [`21_final_hero.py`](courtyard/21_final_hero.py) |
+
+## Scenes and rendering
+
 The mountain uses a compressed scale. In round 14 the mist sheets come out so the exposed rock can be reviewed. From round 15, light scatters through a three-dimensional density field in the valley. Round 18 adds a separate volume for spindrift. From round 22, irregular faults break up the cliff face. Round 23 models meltwater channels. From round 24, a height field sampled from the terrain controls cloud lift near each ridge. The courtyard uses individual slabs of travertine, modelled foliage and a displaced water surface that refracts the tile bed. The tile shader approximates caustics. Both locations are fictional.
 
 Daybreak from round 14 and Courtyard from round 16 were rendered with `gpu=optix` on Linux with an RTX 3070. Earlier rounds used the CPU. Omit this option to use CPU rendering. Render times and fine noise vary by device.
