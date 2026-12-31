@@ -1,8 +1,10 @@
-# blender-realism
+# ClayToFrame
 
-用无头 Blender（bpy 脚本）从零做出接近照片的物体和场景。不用现成模型，也不用贴图。
+**从灰模到成片，用 Python 和 Blender 从零搭建写实场景。**
 
-它既是一套可以直接跑的 Python 工具，也是一份给 AI 助手用的技能（`SKILL.md`）。
+ClayToFrame 用无头 Blender（`bpy`）生成几何和材质，不依赖现成模型或外部贴图。每轮渲染后，打开图片找出最不自然的细节，修改脚本，再用同一机位对比。
+
+它既是一套可以直接跑的 Python 工具，也是一份给 AI 助手用的技能 [`clay-to-frame`](SKILL.md)。
 
 | 一次写完，不看图 | 按本流程看图修改 |
 |---|---|
@@ -11,6 +13,8 @@
 ## 快速开始
 
 ```bash
+git clone https://github.com/Raymond8196/clay-to-frame.git
+cd clay-to-frame
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 

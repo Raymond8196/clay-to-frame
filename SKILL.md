@@ -1,9 +1,9 @@
 ---
-name: blender-realism
-description: 用无头 Blender（bpy 脚本）从零做出接近照片的真实物体或场景。用户要用代码建模、渲染写实物体，或抱怨 Blender 脚本结果"一眼假"、精细度差时使用。
+name: clay-to-frame
+description: 用无头 Blender（bpy）从零生成几何和材质，通过看图、修改和重渲染逐步做出写实场景。用户要用代码建模、渲染写实物体，或抱怨 Blender 脚本结果"一眼假"、精细度差时使用。
 ---
 
-# 无头 Blender 写实流程
+# ClayToFrame｜从灰模到成片
 
 核心只有一句：**不要一次写完。每一步都渲染、亲自看图、只改最假的地方，再渲染。** 工具只是让这个循环更快、更不容易漏看。
 
