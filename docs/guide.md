@@ -21,7 +21,7 @@ Pass `lang=zh-CN` to `run.py` and `--lang zh-CN` to `kit/lessons.py` or `page.py
 
 Render the blockout, then capture each actual refinement from a consistent hero view. Add `note="specific change"` to each command. In the scene archive keep a `process.md` with round numbers, commands, observations and decisions. Save the original PNGs and scripts. For grading add `raw=keep` each time to retain a numbered multilayer EXR. Budget extra disk space per pass. Use the original images for publication, as the gallery uses previews.
 
-Open `out/index.html` to compare rounds. Each render archives a PNG and the exact scene script it ran. A per-scene lock rejects a second render of the same scene while allowing other scenes to run. By default only the latest raw image is kept in `last.exr`.
+Open `out/journal/index.html` to compare rounds. Each render archives a PNG and the exact scene script it ran. A per-scene lock rejects a second render of the same scene while allowing other scenes to run. By default only the latest raw image is kept in `last.exr`.
 
 `scenes/rounds/rf/rounds.json` records resolution, sample limit, exposure compensation (`ev`), development settings, devices, Blender version and source hashes. The `exposure` field contains image statistics. Keep the matching toolkit and dependencies to replay a scene. The snapshot contains only the entry script. The `kit_sha256` field identifies the Python sources in `kit/` and `run.py`.
 
@@ -29,14 +29,14 @@ Use `cam=macro` for the lens close-up, `cam=film` for the canister, `w=640` for 
 
 ### Inspect the finished model in four passes
 
-These commands use the finished scene. To recreate the original progression, use the [round-by-round scripts](gallery/rf/README.md). Inspect the image and revise the script between commands. The CLI renders your edits. A human or a vision-capable agent decides what to change. Rebuilding a gallery removes previously linked images and scripts that are no longer exported. Use a dedicated output directory and review its contents before sharing, especially after using `--include-source`.
+These commands use the finished scene. To recreate the original progression, use the [round-by-round scripts](gallery/rf/README.md). Inspect the image and revise the script between commands. The CLI renders your edits. A human or a vision-capable agent decides what to change. Use a dedicated gallery directory. Keep its hidden `.claytoframe.json` inventory. Rebuilding removes unchanged previews and scripts that are no longer selected. If an output is edited or belongs to another site, the build stops before replacing files. For older galleries without the inventory, choose a fresh directory such as `out/journal-v2`. Review all files before sharing, especially after using `--include-source`. Blender exports use a relative render path. Check external assets, metadata and custom scene data separately.
 
 ```bash
 python run.py scenes/rf.py stage=clay w=640 spp=8
 python run.py scenes/rf.py stage=look w=768 spp=16
 python run.py scenes/rf.py stage=look cam=macro w=704 spp=24
 python run.py scenes/rf.py stage=final w=1920 spp=128 blend=rf.blend
-python page.py scenes/rounds out --include-source
+python page.py scenes/rounds out/journal --include-source
 ```
 
 ### Retrieve lessons before modelling

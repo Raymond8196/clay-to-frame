@@ -30,7 +30,7 @@
 | 近景 | `python run.py scenes/x.py stage=look cam=macro` | 近处最容易露馅，一定要看 |
 | 候选图 | `python run.py scenes/x.py stage=final` | 用交付分辨率执行下方验收，检查前几轮没改过的部位 |
 
-每次都带 `note="这轮改了什么"`。图、脚本副本、检查结果会自动存进 `scenes/rounds/<场景>/`，同一场景的任务按顺序运行，不同场景可以并行。`python page.py scenes/rounds 输出目录 --lang zh-CN` 生成过程稿网页。
+每次都带 `note="这轮改了什么"`。图、脚本副本、检查结果会自动存进 `scenes/rounds/<场景>/`，同一场景的任务按顺序运行，不同场景可以并行。`python page.py scenes/rounds out/journal --lang zh-CN` 生成过程稿网页。
 
 **每一轮必须做的事：**
 

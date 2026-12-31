@@ -2,6 +2,12 @@
 
 [English](CONTRIBUTING.md)
 
+## 视觉反馈和改拍挑战
+
+[提交视觉案例](https://github.com/Raymond8196/clay-to-frame/issues/new?template=visual_case.md)无需写代码。写出原始需求、希望改变和保留的细节。愿意分享时可附脱敏截图，不必上传工程。提交问题不代表同意用于宣传。
+
+## 程序问题
+
 报告问题时，请附上操作系统、Python 和 bpy 版本、最小复现场景、完整命令以及预期效果。分享代码、日志和截图之前，移除私人路径、凭据和客户素材。
 
 ## 本地验证
@@ -24,3 +30,9 @@ python -m unittest discover -s tests -v
 4. 原始 EXR、缓存、本地过程稿和 Blender 工程保留在本地。
 
 只提交你有权按 [GPL-3.0-or-later](LICENSE) 授权的作品。列出第三方素材的来源和许可，添加之前先获得授权。[展示素材版权声明](docs/gallery/COPYRIGHT.md)另行适用。
+
+## 验证首次体验和准备演示
+
+- 在本地打开[演示站](docs/index.zh-CN.html)。静态站点根目录为 `docs/`，发布前按项目子路径 `/clay-to-frame/` 检查。仓库所有者批准发布前只在本地预览。
+- 请首次接触项目的体验者从自己语言的 README 开始，找到成图、换机位、找到可编辑工程。若使用助手，由体验者自己出题和提出一次修改。记录第一次卡住的位置、安装协助、美术指导、首次交付能否直接使用，以及修改时其他细节是否保持。自动化检查单独报告。
+- 运行 `python tools/press.py out/ClayToFrame-press.zip`，将[允许转载的素材](docs/gallery/PRESS.md)和署名、版权说明一起打包。每次导出请用新文件名。内部日志、工程和原始渲染另行保存。

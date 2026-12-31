@@ -28,7 +28,7 @@ Use `note="specific change"` on each render. Append the command, visible result,
 | Detail | `python run.py scenes/x.py stage=look cam=macro` | The most revealing close-up |
 | Candidate | `python run.py scenes/x.py stage=final` | Delivery size and areas untouched by earlier fixes |
 
-Run one render per scene at a time. Images, entry scripts and checks go to `scenes/rounds/<scene>/`. Build a gallery with `python page.py scenes/rounds out`.
+Run one render per scene at a time. Images, entry scripts and checks go to `scenes/rounds/<scene>/`. Build a gallery with `python page.py scenes/rounds out/journal`.
 
 After each pass open the image. Compare against the best previous version of that camera. Check `w`, `h`, `spp` and `ev` in `rounds.json` before crediting a change. Record the best round and why. Investigate the most visible one to four defects against the field notes, retaining any other open issues. Measure uncertain contact, intersections or occlusion. Crop or add a closer camera when necessary.
 

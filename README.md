@@ -1,20 +1,38 @@
 # ClayToFrame
 
-English · [简体中文](README.zh-CN.md) · [44-second demo](docs/gallery/demo.mp4) · [All 14 renders and scripts](docs/gallery/rf/README.md)
+English · [简体中文](README.zh-CN.md) · **Experimental**
 
-**Build Blender scenes in Python and refine them one render at a time.** Each pass saves the image, script and checks so you or a vision-capable agent can decide what to change. The examples need no downloaded models or texture maps.
+**Describe a shot. Watch a vision-capable coding agent build it in Blender, inspect the renders and fix the scene.** Keep the Python, the images and a record of each pass. Come back for a different lens, light or angle.
+
+[See 14 renders](docs/gallery/rf/README.md) · [Run it locally](#run-the-example) · [Make your own scene](#start-with-one-sentence)
 
 [![RF-35 black enamel rangefinder, film and stitched strap](docs/gallery/rf/img/14.jpg)](docs/gallery/rf/README.md)
 
+### Where did the 1 go?
+
+| 06 · A missing stroke | 07 · The same label after repair |
+|---|---|
+| [![Film canister with a broken 135-36 label](docs/gallery/rf/img/06.jpg)](docs/gallery/rf/source/06_look_film.py) | [![Complete 135-36 label](docs/gallery/rf/img/07.jpg)](docs/gallery/rf/source/07_look_film.py) |
+
+The long strokes of “135-36” cut through the cylinder. Subdividing the letters before wrapping them restored the missing type. Click either image for its script.
+
+[44-second film](docs/gallery/demo.mp4) · [All 14 passes](docs/gallery/rf/README.md) · Open [the interactive gallery](docs/index.html) locally after cloning. The RF-35 rebuild used an earlier image as reference. The builder had seen the previous script. The journal counts successful renders.
+
 ## Quick start
 
-**Start with one sentence.** Open this folder in a coding agent that can edit files, run commands and inspect images. For example, ask it to do the following.
+**Run only trusted Python scenes.** A virtual environment isolates packages. Scripts can still read and write your files. Use a separate project folder and check which files and images your agent can access or send to its provider.
 
-> Follow SKILL.md from setup through review to make a photorealistic blue glazed teapot and cup in morning window light, keeping every iteration.
+### Start with one sentence
 
-No skill registration is needed in the checkout. The agent builds, inspects and revises the scene. The Python tools render and archive it without calling an AI service. You can also [install it as a personal skill](docs/guide.md#use-as-an-agent-skill).
+Open this repository in an agent that can edit files, run commands and see images. No skill registration is required. Try this prompt.
 
-**Run an example yourself.** With Git and uv on macOS or Linux, run the commands below. Skip the first two lines inside an existing checkout. The pinned bpy 5.3.1 wheel requires a supported platform and CPython 3.13.
+> Follow SKILL.md from setup through review. Make a photorealistic blue ceramic teapot and cup in morning window light. Keep the clay studies, revisions and an editable Blender file.
+
+The agent may render and revise several times. The Python tools run locally and make no AI calls. [Install as a personal skill](docs/guide.md#use-as-an-agent-skill).
+
+### Run the example
+
+No AI account, external models or textures required. Start with Git and uv on macOS or Linux. Skip the first two lines if you already have the repository. The pinned bpy 5.3.1 needs a compatible CPython 3.13 platform.
 
 ```bash
 git clone https://github.com/Raymond8196/clay-to-frame.git
@@ -24,22 +42,19 @@ uv pip install -r requirements.txt
 uv pip check
 source .venv/bin/activate
 python run.py scenes/rf.py stage=look w=640 spp=8
-python page.py scenes/rounds out
+python page.py scenes/rounds out/journal
 ```
 
-The first run creates `scenes/rounds/rf/01_look_hero.png`. Open `out/index.html` locally. Each pass saves a PNG, entry script, settings and checks. Add `raw=keep` for a numbered EXR. Rendering defaults to CPU. On supported Macs try `gpu=metal`.
+Open `out/journal/index.html`. The first image is `scenes/rounds/rf/01_look_hero.png`. Now move in on the film and save the editable scene.
+
+```bash
+python run.py scenes/rf.py stage=look cam=film w=640 spp=8 blend=out/rf.blend
+python page.py scenes/rounds out/journal
+```
+
+Refresh the journal to see both camera views. Use a fresh output directory for older galleries. Add `raw=keep` to keep an EXR per pass. CPU is the default. Tested on Linux CPU and Apple Silicon CPU/Metal. Windows and CUDA remain unverified.
 
 [User guide and pip setup](docs/guide.md) · [Agent workflow](references/workflow.en.md) · [Field notes](references/pitfalls.en.md) · [Scene template](scenes/template.py)
-
-## RF-35 in 14 renders
-
-Round 6 revealed a missing stroke on the film label. The lettering cut through the curved canister. Subdividing the glyphs before wrapping them fixed it in round 7. The [render journal](docs/gallery/rf/README.md) also shows how the lens turned violet and why the black top plate washed out.
-
-| 01 · Clay | 04 · Materials | 07 · Repaired type | 09 · Coating |
-|---|---|---|---|
-| [![01](docs/gallery/rf/img/01.jpg)](docs/gallery/rf/img/01.jpg) | [![04](docs/gallery/rf/img/04.jpg)](docs/gallery/rf/img/04.jpg) | [![07](docs/gallery/rf/img/07.jpg)](docs/gallery/rf/img/07.jpg) | [![09](docs/gallery/rf/img/09.jpg)](docs/gallery/rf/img/09.jpg) |
-
-Open [docs/index.html](docs/index.html) locally for the film and [interactive comparison](docs/gallery/rf/index.html). Drag the divider or step through the original renders.
 
 ## Six more scenes
 
@@ -76,12 +91,12 @@ Run `python -m unittest discover -s tests -v` in the activated environment. The 
 
 ## Contributing
 
-See the [contribution guide](CONTRIBUTING.md) for CPU tests, scene comparisons and pull requests.
+[Report a visual problem or suggest a reshoot](https://github.com/Raymond8196/clay-to-frame/issues/new?template=visual_case.md) without writing code. Tell us what to change and what to keep. See the [contribution guide](CONTRIBUTING.md) for CPU tests, scene comparisons and pull requests.
 
 ## License and image rights
 
 Copyright © 2026 Raymond8196.
 
 - **Code, scene scripts, the agent skill and original documentation** are licensed under the [GNU General Public License](LICENSE), version 3 or, at your option, any later version (`GPL-3.0-or-later`). This project comes without any warranty.
-- **[Gallery images and video](docs/gallery/COPYRIGHT.md)**, including those shown on this page, are excluded from the GPL grant. Raymond8196 reserves all rights in these images.
+- **[Gallery images and video](docs/gallery/COPYRIGHT.md)**, including those shown on this page, are excluded from the GPL grant. The [press kit](docs/gallery/PRESS.md) lists specific files you can share with credit when covering the project. All other media rights reserved.
 - **Your own renders** remain subject to the terms of any assets you use. ClayToFrame claims no additional rights in your output.

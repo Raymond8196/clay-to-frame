@@ -2,6 +2,12 @@
 
 [简体中文](CONTRIBUTING.zh-CN.md)
 
+## Visual feedback and reshoot challenges
+
+[Send a visual case](https://github.com/Raymond8196/clay-to-frame/issues/new?template=visual_case.md) without writing code. Include the brief, what to change and what should stay the same. Cropped, sanitized screenshots are optional. Keep private projects local. Reporting an issue does not opt you into publicity.
+
+## Bugs
+
 For a rendering bug, include your OS, Python and bpy versions, the smallest scene that reproduces it, and the exact command. Describe what you expected to see. Remove private file paths, credentials and client assets before sharing scripts or screenshots.
 
 ## Local checks
@@ -24,3 +30,9 @@ Keep the English and Chinese workflows, field notes and guides in sync. Preserve
 4. Keep raw EXRs, caches, local round archives and Blender project files out of Git.
 
 Only contribute work you can license under [GPL-3.0-or-later](LICENSE). Identify the source and license of third-party content. The [gallery media notice](docs/gallery/COPYRIGHT.md) applies separately. Get permission before adding any third-party artwork.
+
+## Check the first run and prepare a demo
+
+- Preview [the site](docs/index.html) locally. Its static root is `docs/`. Test it at the project subpath `/clay-to-frame/` before publishing. Keep the preview local until the owner approves publication.
+- Ask a first-time tester to start from the README in their own language. Let them locate a render, change the camera and find the editable project. If using an agent, let them supply their own brief and a follow-up edit. Record the first obstacle, any setup help, art direction, whether they could use the first delivery and whether the edit preserved unrelated details. Report automated checks separately.
+- Run `python tools/press.py out/ClayToFrame-press.zip` to package the [approved media](docs/gallery/PRESS.md) with attribution and rights notices. Choose a new filename for each export. Keep local logs, projects and raw renders separate.

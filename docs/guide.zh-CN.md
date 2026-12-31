@@ -21,7 +21,7 @@ python -m pip check
 
 从构图大形开始渲染，每次细化后再存一轮。尽量固定主机位，给每一轮填写 `note="实际改动"`。在存档目录用 `process.md` 记录轮次、命令、看到的问题、改动效果及取舍。留好原始 PNG 和源码。需要后期调色时，每轮都加 `raw=keep`，额外保存同名多层 EXR，磁盘占用随轮数增加。网页使用预览图，导出宣传素材时请用原图。
 
-打开 `out/index.html` 查看过程稿。每轮的 PNG、实际执行的场景脚本副本和 `rounds.json` 保存在 `scenes/rounds/rf/`。`last.exr` 默认只保留最近一轮的原始图像。每个场景有独立的渲染锁，同一场景重复启动会提示已有任务运行。不同场景可以同时渲染。
+打开 `out/journal/index.html` 查看过程稿。每轮的 PNG、实际执行的场景脚本副本和 `rounds.json` 保存在 `scenes/rounds/rf/`。`last.exr` 默认只保留最近一轮的原始图像。每个场景有独立的渲染锁，同一场景重复启动会提示已有任务运行。不同场景可以同时渲染。
 
 `rounds.json` 记录实际宽高、采样上限、曝光补偿 `ev`、显影配置、渲染设备、Blender 版本和源码摘要。`exposure` 是成图的亮度统计。复查旧图时请保留对应版本的工具库和外部依赖。场景快照只包含入口脚本，`kit_sha256` 可用于核对 `run.py` 和 `kit/` 中 Python 文件的版本。
 
@@ -32,14 +32,14 @@ python -m pip check
 
 ### 用四次渲染检查最终模型
 
-下面使用最终版场景。要复现原始建模过程，请用[各轮源码](gallery/rf/README.zh-CN.md)。每一步都先打开渲染图，针对看到的问题编辑脚本。命令本身不会自动改模型。用 `--include-source` 可在网页中附上脚本。重新生成会清理上次网页引用、本次未导出的图片和源码。建议使用单独的输出目录，分享前检查目录内的所有文件。
+下面使用最终版场景。要复现原始建模过程，请用[各轮源码](gallery/rf/README.zh-CN.md)。每一步都先打开渲染图，针对看到的问题编辑脚本。命令本身不会自动改模型。用 `--include-source` 可在网页中附上脚本。请使用独立目录并保留隐藏清单 `.claytoframe.json`。重新生成只清理上次导出且未改动、本次不再需要的预览和源码。遇到用户改动或同名外部文件会在替换前停止。旧图库缺少清单时请换新目录，例如 `out/journal-v2`。分享前检查整个目录。Blender 工程默认使用相对渲染路径，外部资产、元数据和自定义内容仍需另行检查。
 
 ```bash
 python run.py scenes/rf.py lang=zh-CN stage=clay w=640 spp=8
 python run.py scenes/rf.py lang=zh-CN stage=look w=768 spp=16
 python run.py scenes/rf.py lang=zh-CN stage=look cam=macro w=704 spp=24
 python run.py scenes/rf.py lang=zh-CN stage=final w=1920 spp=128 blend=rf.blend
-python page.py scenes/rounds out --lang zh-CN --include-source
+python page.py scenes/rounds out/journal --lang zh-CN --include-source
 ```
 
 ### 在建模前查经验
