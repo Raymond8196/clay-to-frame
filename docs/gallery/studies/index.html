@@ -16,8 +16,9 @@ h2{font-size:21px;margin:0}
 .row{padding:14px 0}
 #play{color:#181610;background:#ffce84;border-color:#ffce84}
 #stage{display:grid;position:relative;--pos:43%;background:#292822}
-#stage img{grid-area:1/1;display:block;width:100%;aspect-ratio:16/9;object-fit:contain}
-#left{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+#stage .view{grid-area:1/1;min-width:0;overflow:hidden;aspect-ratio:16/9}
+#stage img{display:block;width:100%;transform-origin:0 0;transform:translate(var(--dx,0%),var(--dy,0%)) scale(var(--scale,1))}
+#before{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
 #bar{position:absolute;left:var(--pos);height:100%;width:2px;background:#ffce84}
 #bar:after{content:"↔";position:absolute;top:50%;transform:translate(-50%,-50%);color:#171715;background:#ffce84;padding:5px 10px;border-radius:100%;font-size:18px}
 #slider{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:ew-resize;touch-action:pan-y}
@@ -39,12 +40,13 @@ footer{padding-top:18px}
 <main>
 <div class="row"><h1></h1><button id="play"></button></div>
 <div id="stage">
-  <img id="right" alt=""><img id="left" alt=""><div id="bar"></div>
+  <div class="view"><img id="right" alt=""></div><div class="view" id="before"><img id="left" alt=""></div><div id="bar"></div>
   <span id="tagL" class="tag"></span><span id="tagR" class="tag"></span>
   <input id="slider" type="range" min="0" max="100" value="43">
 </div>
 <aside>
   <label><span id="compare"></span><select id="ref"></select></label>
+  <label><span id="detail"></span><select id="region"></select></label>
   <button id="reset"></button><button id="single"></button>
   <a id="full" target="_blank" rel="noopener"></a><a id="source" target="_blank" rel="noopener"></a>
 </aside>
@@ -58,6 +60,30 @@ footer{padding-top:18px}
 const el = id => document.getElementById(id);
 const pad = n => String(n).padStart(2,'0');
 let scene, rows, zh, index, timer;
+// Normalized focal points keep the two frames registered at different resolutions.
+const regions={
+  alpine:[
+    ['Rock face','岩层',0.375,0.407,2.55],
+    ['Spindrift','峰顶吹雪',0.458,0.188,3.35],
+    ['Cloud bank','山腰云雾',0.735,0.625,2.5],
+    ['Valley','谷底冷雾',0.39,0.81,2.25]
+  ],
+  courtyard:[
+    ['Paving','地砖与池沿',0.515,0.756,2.8],
+    ['Olive tree','橄榄树',0.30,0.567,2.15],
+    ['Aloes','芦荟陶盆',0.642,0.681,3.48],
+    ['Foreground','左上枝叶',0.15,0.15,2.87],
+    ['Glazed steps','釉砖台阶',0.86,0.651,2.62]
+  ]
+};
+function focusRegion(){
+  const [, ,x,y,k]=regions[scene][el('region').selectedIndex-1]||[null,null,.5,.5,1];
+  const offset=f=>100*Math.max(1-k,Math.min(0,.5-k*f))+'%';
+  const style=el('stage').style;
+  style.setProperty('--scale',k);
+  style.setProperty('--dx',offset(x));
+  style.setProperty('--dy',offset(y));
+}
 function label(en,cn){return zh?cn:en}
 function split(n){
   el('stage').style.setProperty('--pos',n+'%');
@@ -83,7 +109,7 @@ function show(n,compare=false){
   el('full').href=r.img;
   el('source').href=r.source;
   if(r.source.startsWith('data:'))el('source').download=scene+'-'+r.file.replace('.png','.py');
-  el('stats').textContent=r.w+' × '+r.h+'  /  '+r.spp+' spp  /  '+r.seconds+' s';
+  el('stats').textContent=r.w+' × '+r.h+'  /  '+r.spp+' spp  /  '+r.seconds+' s  /  '+r.backend;
   document.querySelector('h2').textContent=pad(r.n)+'   '+r.title[+zh];
   el('note').textContent=r.notes[+zh];
   Array.from(el('strip').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
@@ -107,6 +133,10 @@ function loadScene(){
   }
   document.querySelector('h1').textContent=el(scene).textContent+'  /  '+rows.length+label(' renders',' 轮渲染');
   document.title='ClayToFrame · '+document.querySelector('h1').textContent;
+  el('detail').textContent=label('Detail','局部');
+  el('region').replaceChildren(new Option(label('Full view','全景'),'0'));
+  regions[scene].forEach(([en,cn],i)=>el('region').add(new Option(label(en,cn),i+1)));
+  el('region').onchange=()=>{stop();focusRegion()};
   el('compare').textContent=label('Left','左图');
   el('reset').textContent=label('Previous vs final','对比上版与成片');
   el('single').textContent=label('Full frame','查看整张');
@@ -127,6 +157,8 @@ function loadScene(){
   });
   el('reset').onclick=()=>{
     stop();
+    el('region').selectedIndex=0;
+    focusRegion();
     el('ref').value=studies[scene].baseline-1;
     show(rows.length-1,true);
   };
@@ -134,7 +166,7 @@ function loadScene(){
 }
 el('ref').onchange=()=>{stop();show(index,true)};
 el('slider').oninput=e=>{stop();split(+e.target.value)};
-el('single').onclick=()=>{stop();split(0)};
+el('single').onclick=()=>{stop();el('region').selectedIndex=0;focusRegion();split(0)};
 el('play').onclick=()=>{
   if(timer)return stop();
   show(0);

@@ -2,61 +2,76 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Daybreak. Compressed landscape scale, one scene unit per kilometre."""
 
+import bpy
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates
 from kit import geo as g, mat, rig
 
 CAMS = {"hero": dict(loc=(0, -19, 3.25), target=(0, 0, 5.03), lens=41, fstop=11)}
-DEVELOP = dict(ev=-0.023, bloom=0.274, grain=0.013, vig=0.225)
+DEVELOP = dict(ev=-0.023, bloom=0.193, grain=0.012, vig=0.225)
 
 
 def rock(layer):
-    m, t, o = mat.new("granite and wind-packed snow")
-    pos = t.pos()
-    h = t.xyz(pos)[2]
-    striation = t.noise(
-        t.scale(pos, (2.2, 1, 3.8), rot=(0.07, -0.48, 0.18)), 5, 7, 0.59, 0.21
+    """Broken bedding planes, cross-joints and wind-packed snow."""
+    m, t, o = mat.new("jointed gneiss")
+    p = t.pos()
+    x, y, h = t.xyz(p)[:3]
+
+    def add(a, b):
+        return t.m("ADD", a, b)
+
+    def sub(a, b):
+        return t.m("SUBTRACT", a, b)
+
+    def band(q, w):
+        return t.rng(t.m("ABSOLUTE", sub(t.m("FRACT", q), 0.5)), 0.5 - w, 0.5)
+
+    # Bedding dips towards the right and cuts across the vertical gullies.
+    fold = t.noise(p, 2.5, 5, 0.55)
+    plane = add(add(h, t.mul(x, 0.39)), add(t.mul(y, -0.28), t.mul(fold, 0.19)))
+    beds = t("CombineXYZ", {0: t.mul(x, 1.3), 1: y, 2: t.mul(plane, 6.3)}).outputs[0]
+    stone = t.noise(beds, 3.1, 7, 0.57, 0.136)
+    seam = band(add(t.mul(plane, 9.15), t.mul(0.62, stone)), 0.114)
+    edge = t.noise(
+        t.scale(p, (4.3, 1.1, 0.71), rot=(0, -0.25, 0.19)), 7.3, 6, 0.68, 0.29
     )
-    mineral = t.noise(pos, 83, 5, 0.59)
-    col = t.mix(
-        t.rng(striation, 0.26, 0.71), (0.018, 0.023, 0.029), (0.129, 0.096, 0.083)
+    crack = t.rng(edge, 0.33, 0.415, 1, 0)
+    grain = t.noise(p, 78, 5, 0.61)
+    pigment = t.mix(
+        t.rng(stone, 0.29, 0.714), (0.021, 0.025, 0.032), (0.315, 0.249, 0.184)
     )
-    # Snow catches on small shelves. Near the snow line, broken strata
-    # and fine channels cut through the mantle even on the sunny face.
-    wind = t.noise(
-        t.scale(pos, (3.2, 0.73, 1), rot=(0.1, 0.32, -0.18)), 6.3, 7, 0.67, 0.21
+    pigment = t.mix(
+        t.mul(0.73, t.m("MAXIMUM", t.mul(seam, t.rng(fold, 0.32, 0.63)), crack)),
+        pigment,
+        (0.009, 0.009, 0.014),
     )
-    fractures = t.noise(t.scale(pos, (2.8, 0.45, 2.1)), 18, 5, 0.68)
-    mix = t.m("ADD", t.attr("pack"), t.mul(0.62, t.nz()))
-    mix = t.m("ADD", mix, t.m("ADD", t.mul(1.17, wind), t.mul(0.6, striation)))
-    mix = t.m("ADD", mix, t.mul(0.88, fractures))
-    snow = t.rng(mix, 2.022, 2.139)
-    albedo = t.mix(
-        snow,
-        t.tone(col, 0.54, pos, 52),
-        t.mix(wind, (0.485, 0.596, 0.77), (0.98, 0.993, 1)),
-    )
-    relief = t.rng(snow, 0, 1, 0.006, 0.00083)
-    bump = t.bump(
-        mineral,
-        0.56,
-        relief,
-        t.bump(
-            striation, 0.58, t.mul(relief, 5), t.bump(wind, 0.45, t.mul(relief, 2.8))
-        ),
-    )
+    # Keep the rim of a snow shelf sharp even in the middle distance.
+    cover = add(t.attr("pack"), t.mul(0.89, t.nz()))
+    cover = add(cover, t.mul(0.81, sub(grain, 0.5)))
+    cover = add(cover, t.mul(0.88, sub(edge, 0.5)))
+    cover = add(cover, t.mul(0.54, sub(stone, 0.5)))
+    snow = t.rng(sub(cover, t.mul(0.11, seam)), 0.903, 0.964)
+    ice = t.mix(t.rng(edge, 0.24, 0.76), (0.49, 0.623, 0.797), (0.99, 0.99, 0.985))
+    # Thin rime catches on the small ledges of otherwise bare slabs.
+    lip = t.rng(add(t.mul(0.58, stone), t.mul(0.42, grain)), 0.596, 0.681)
+    rime = t.mul(lip, t.rng(h, 3.77, 6.21), t.rng(t.nz(), 0.05, 0.56), 0.78)
+    albedo = t.mix(t.m("MAXIMUM", snow, rime), pigment, ice)
+    face = t.bump(sub(stone, t.mul(0.29, seam)), 0.63, 0.015, t.bump(edge, 0.6, 0.017))
+    normal = t.bump(grain, 0.67, 0.0085, face)
+    glaze = t.bump(grain, 0.36, 0.00162)
+    nrm = t("Mix", {0: snow, 4: normal, 5: glaze}, data_type="VECTOR").outputs[1]
     veil = t.rng(
-        h, 1.4, 6.1, 0.121 if layer == 1 else 0.012, 0.012 if layer == 1 else 0.004
+        h, 1.1, 5.9, 0.101 if layer == 1 else 0.014, 0.009 if layer == 1 else 0.003
     )
     if layer == 0:
-        veil = t.rng(h, 2, 7, 0.58, 0.29)
+        veil = t.rng(h, 2, 7, 0.55, 0.262)
     mat.fin(
         t,
         o,
         albedo,
-        t.rng(mineral, 0.22, 0.75, 0.59, 0.83),
-        bump,
-        Emission_Color=(0.224, 0.322, 0.509, 1),
+        t.rng(grain, 0.22, 0.75, 0.53, 0.85),
+        nrm,
+        Emission_Color=(0.205, 0.306, 0.478, 1),
         Emission_Strength=veil,
     )
     return m
@@ -114,15 +129,27 @@ def ridge(layer, y0, peaks, n, m):
         + 0.024 * noise(x, y, 10)
         + 0.011 * noise(x, y, 23)
     )
+    # Shear coherent slabs along bedding planes, then cut vertical joints.
+    depth = z + 0.39 * x - 0.28 * y + 0.073 * noise(x + 0.21 * y, y, 1.46)
+    strike = x - 0.19 * y - 0.27 * z
+    for spacing, throw in [(0.255, 0.036), (0.096, 0.019), (0.038, 0.012)]:
+        fault = noise(strike, depth, 1 / spacing, 4.2)
+        step = depth / spacing + 0.285 * fault
+        slip = step - np.floor(step) - 0.5
+        z += throw * (slip - 0.65 * np.abs(fault))
+    # Short gullies join the long flutes. Vary the fall direction by buttress.
+    run = x - 0.41 * y + 0.08 * noise(x, y, 1.47, 2.4) + 0.016 * noise(x, y, 8.3, 2.4)
+    for k in range(4):
+        z -= 0.037 * 0.57**k * np.abs(noise(run, y, 9.4 * 1.86**k, 3.75))
     # Snow smooths the bottoms of gullies, without filling exposed cliffs.
     step = 26 / (n - 1)
-    sm = gaussian_filter(z, 0.041 / step)
+    sm = gaussian_filter(z, 0.054 / step)
     dy, dx = np.gradient(sm, 13 / (m - 1), step)
     grade = np.hypot(dx, dy)
     pack = np.clip(
-        1.064
-        - 0.467 * grade
-        + 0.142 * (z - 4.68)
+        1.036
+        - 0.429 * grade
+        + 0.131 * (z - 4.68)
         + 2.79 * (sm - z)
         + 0.12 * noise(x + 0.17 * y, y, 5.4, 2.8),
         0,
@@ -131,9 +158,9 @@ def ridge(layer, y0, peaks, n, m):
     if layer == 2:
         pack *= 0.12
     z += np.maximum(sm - z, 0) * pack * 0.84
-    z += 0.016 * noise(x + 0.31 * y, y - 0.27 * x, 34, 1.6) * (
+    z += 0.009 * noise(x + 0.31 * y, y - 0.27 * x, 34, 1.6) * (
         1 - 0.56 * pack
-    ) + 0.0075 * noise(x + 0.43 * y, y, 62)
+    ) + 0.0043 * noise(x + 0.43 * y, y, 62)
     g.mesh(
         "ridge",
         np.stack([x, y + y0, z], -1),
@@ -142,37 +169,108 @@ def ridge(layer, y0, peaks, n, m):
         attrs={"pack": pack},
     )
 
+    summit = z.argmax()
+    return (x.flat[summit], y.flat[summit] + y0, z.flat[summit])
 
-def vapour(y, level, width, density):
-    # A bank of camera-visible wisps. Noise is sampled in world space on
-    # separated planes so each band can pass behind a different rock face.
-    m, t, o = mat.new("valley mist")
-    p = t.pos()
-    h = t.xyz(p)[2]
-    n = t.noise(t.scale(p, (0.26, 0.45, 0.61)), 1.0, 8, 0.62, 0.34)
-    contour = t.m("ADD", h, t.mul(width * 2.6, t.m("SUBTRACT", n, 0.5)))
-    dist = t.m("ABSOLUTE", t.m("SUBTRACT", contour, level))
-    mask = t.rng(dist, 0.08 * width, width, 1, 0)
-    q = t.noise(t.scale(p, (0.64, 0.67, 1.45)), 1.3, 8, 0.62, 0.36)
-    patch = t.noise(t.scale(p, (0.18, 0.5, 0.41)), 1.44, 6, 0.65)
-    opacity = t.rng(t.m("ADD", t.mul(mask, 0.326), q), 0.745, 0.932, 0, density)
-    opacity = t.mul(opacity, t.rng(patch, 0.34, 0.62, 0.12, 1))
-    tint = t.mix(t.rng(q, 0.36, 0.64), (0.078, 0.118, 0.181), (0.218, 0.299, 0.422))
-    bright = t.mix(t.rng(h, level - 0.4, level + width), tint, (0.465, 0.358, 0.414))
-    a = t("BsdfTransparent")
-    b = t("Emission", {0: bright, 1: 1})
-    out = t("MixShader", {0: opacity, 1: a.outputs[0], 2: b.outputs[0]})
-    t.l.new(out.outputs[0], o.inputs[0])
-    ob = g.mesh(
-        "mist",
-        [(-18, y, -3), (18, y, -3), (18, y, 12), (-18, y, 12)],
-        [(0, 1, 2, 3)],
-        m,
+
+def spindrift(summit):
+    """Fine windblown powder streaming off the lee side of the summit."""
+    m, t, o = mat.new("suspended ice")
+    p = t.obj()
+    x, y, z = t.xyz(p)[:3]
+
+    def add(a, b):
+        return t.m("ADD", a, b)
+
+    def dist(a):
+        return t.m("ABSOLUTE", a)
+
+    downwind = add(x, 1.14)
+    flow = t.noise(t.scale(p, (0.57, 2.1, 2.67)), 2.35, 6, 0.65, 0.43)
+    eddy = t.noise(t.scale(p, (0.54, 1.83, 2.39)), 8.71, 5, 0.63, 0.13)
+    height = add(add(z, t.mul(0.019, downwind)), t.mul(0.67, add(flow, -0.5)))
+    trail = t.rng(downwind, -0.27, 0.16)
+    width = t.rng(downwind, -0.2, 2.2, 0.107, 0.416)
+    ribbon = t.m("DIVIDE", add(dist(height), t.mul(0.41, dist(y))), width)
+    fall = t.rng(ribbon, 0.02, 1.42, 1, 0)
+    grains = t.rng(add(flow, t.mul(0.84, eddy)), 0.837, 1.062)
+    density = t.mul(
+        8.73,
+        trail,
+        fall,
+        grains,
+        t.rng(downwind, -0.07, 1.98, 1, 0),
+        t.rng(dist(y), 0.42, 0.64, 1, 0),
     )
-    ob.visible_shadow = ob.visible_diffuse = ob.visible_glossy = False
+    vol = t(
+        "VolumeScatter",
+        {"Color": (1, 1, 1, 1), "Density": density, "Anisotropy": 0.045},
+    )
+    t.l.new(vol.outputs[0], o.inputs["Volume"])
+    g.put(
+        g.rbox("spindrift", (3.2, 1.36, 1.9), m, 0.012),
+        np.array(summit) + [1.14, -0.077, 0.046],
+    )
+
+
+def inversion():
+    """A broken sea of cloud in the valley, with density in world coordinates."""
+    m, t, o = mat.new("valley cloud")
+    p = t.pos()
+    x, y, z = t.xyz(p)[:3]
+
+    def add(a, b):
+        return t.m("ADD", a, b)
+
+    def delta(a, b):
+        return t.m("ABSOLUTE", t.m("SUBTRACT", a, b))
+
+    macro = t.noise(t.scale(p, (0.74, 1.4, 0.92)), 0.511, 4, 0.51)
+    billows = t.noise(t.scale(p, (0.79, 1.23, 1.61)), 1.71, 7, 0.62, 0.49)
+    turbulence = t.noise(p, 6.8, 4, 0.67)
+    roll = t.noise(t.scale(p, (1.0, 0.69, 0.07)), 0.326, 3, 0.49)
+    centre = add(add(3.185, t.mul(1.87, add(roll, -0.5))), t.mul(0.093, add(y, 4)))
+    h = delta(z, add(centre, t.mul(1.98, add(macro, -0.5))))
+    body = add(add(t.mul(1.67, macro), t.mul(0.92, billows)), t.mul(0.692, turbulence))
+    body = add(body, t.mul(-0.45, h))
+    bank = t.rng(body, 1.676, 1.839, 0, 5.79)
+    boundary = t.mul(
+        t.rng(delta(y, -3.3), 4.49, 5.4, 1, 0), t.rng(delta(z, 3.19), 1.85, 2.44, 1, 0)
+    )
+    # A second, cooler current follows the shaded floor.
+    tail = t.noise(t.scale(p, (0.62, 1.47, 2.61)), 2.53, 5, 0.6, 0.27)
+    trail = add(
+        add(t.mul(0.46, macro), t.mul(0.86, tail)), t.mul(-0.16, delta(z, 2.17))
+    )
+    # Stretched curls peel off the bank into the gaps between buttresses.
+    shear = t.noise(
+        t.scale(p, (0.58, 1.86, 3.87), rot=(0, 0.18, 0)), 3.17, 6, 0.66, 0.32
+    )
+    whorl = add(add(shear, t.mul(0.82, billows)), t.mul(-0.116, delta(z, 3.25)))
+    stream = t.rng(whorl, 1.034, 1.181, 0, 1.85)
+    density = t.mul(
+        add(add(bank, stream), t.rng(trail, 0.67, 0.757, 0, 4.36)), boundary
+    )
+    # Erode the edges in 3D, retaining an unbroken scattering core.
+    fine = t.noise(t.scale(p, (0.68, 1.38, 1.49)), 8.75, 5, 0.62, 0.23)
+    porous = t.rng(add(fine, t.mul(0.43, turbulence)), 0.598, 0.889, 0.031, 1.93)
+    density = t.mul(density, porous)
+    volume = t(
+        "VolumeScatter",
+        {"Color": (0.954, 0.977, 1, 1), "Density": density, "Anisotropy": 0.41},
+    )
+    t.l.new(volume.outputs[0], o.inputs["Volume"])
+    g.put(g.rbox("inversion", (24, 11, 5), m, 0.015), (0, -3.3, 3.19))
+    cy = bpy.context.scene.cycles
+    cy.volume_bounces = 2
+    cy.volume_step_rate = 0.176
+    cy.volume_biased = True
+    cy.volume_max_steps = 580
 
 
 def build():
+    inversion()
+
     def sky(t, x, y, z, d):
         cloud = t.noise(t.scale(d, (1, 1, 3.3)), 7.3, 10, 0.65, 0.34)
         c = t.mix(t.rng(z, 0.105, 0.301), (1.25, 0.461, 0.173), (0.026, 0.083, 0.166))
@@ -197,8 +295,21 @@ def build():
             t.rng(z, 0.141, 0.335), (1.23, 0.421, 0.182), (0.045, 0.098, 0.153)
         )
         sky = t.mix(t.mul(edge, 0.51), sky, t.tone(colour, 0.73, d, 15))
+        blue = t.rng(t.m("ADD", z, t.mul(high, 0.066)), 0.204, 0.355, 0.0, 0.723)
+        sky = t.mix(
+            blue, sky, t.mix(cloud, (0.012, 0.053, 0.157), (0.183, 0.276, 0.402))
+        )
+        streak = t.noise(
+            t.scale(d, (1.0, 2.6, 7.6), rot=(0, 0.19, 0)), 8.8, 7, 0.64, 0.276
+        )
+        volume = t.rng(t.m("ADD", high, t.mul(0.55, streak)), 0.761, 1.025, 0, 0.68)
+        sky = t.mix(
+            volume,
+            sky,
+            t.mix(t.rng(z, 0.19, 0.34), (1.87, 0.74, 0.28), (0.351, 0.268, 0.356)),
+        )
         return t.mix(
-            t("LightPath").outputs["Is Camera Ray"], (0.095, 0.151, 0.257), sky
+            t("LightPath").outputs["Is Camera Ray"], (0.098, 0.162, 0.278), sky
         ), 1
 
     rig.world(sky)
@@ -213,7 +324,7 @@ def build():
         914,
         498,
     )
-    ridge(
+    summit = ridge(
         1,
         0,
         [
@@ -226,9 +337,10 @@ def build():
             (5.67, 1, 5.05, 0.81, 0.78, -0.42),
             (9, 1, 5.9, 0.76, 0.78, 0.14),
         ],
-        2080,
-        1104,
+        3280,
+        1712,
     )
+    spindrift(summit)
     ridge(
         2,
         -6,
@@ -245,20 +357,20 @@ def build():
         660,
         342,
     )
-    # An out-of-frame ridge shades the base before sunrise.
-    g.put(
-        g.rbox(
-            "western ridge",
-            (0.2, 60, 10.95),
-            mat.plain("shadow caster", (0.03, 0.035, 0.04)),
-        ),
-        (-20, -7, 0.1),
+    # A broken silhouette to the west lets the sun through isolated saddles.
+    y = np.linspace(-36, 25, 580)
+    height = (
+        5.59
+        + 0.32 * np.sin(y * 1.38)
+        + 0.23 * np.sin(y * 2.83)
+        + 0.09 * np.cos(y * 5.3)
+        + 0.052 * np.sin(y * 14.3)
     )
-    for y, h, w, opacity in [
-        (3.4, 5.53, 1.61, 0.72),
-        (-2.4, 4.52, 1.18, 0.29),
-        (-4.5, 3.53, 1.38, 0.39),
-        (-5.8, 1.64, 1.66, 0.81),
-        (-6.25, 2.78, 1.66, 0.66),
-    ]:
-        vapour(y, h, w, opacity)
+    v = np.stack([y * 0 - 20, y, height], axis=1)
+    g.mesh(
+        "western ridge",
+        np.vstack([v * [1, 1, 0], v]),
+        g.gridf(len(y), 2),
+        mat.plain("shadow caster", (0.03, 0.035, 0.04)),
+        smooth=False,
+    )

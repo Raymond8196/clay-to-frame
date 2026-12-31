@@ -1,9 +1,10 @@
 const studies = {
   "alpine": {
-    "baseline": 4,
+    "baseline": 13,
     "frames": [
       {
         "n": 1,
+        "backend": "CPU",
         "file": "01_look_hero.png",
         "stage": "look",
         "w": 640,
@@ -35,6 +36,7 @@ const studies = {
       },
       {
         "n": 2,
+        "backend": "CPU",
         "file": "02_look_hero.png",
         "stage": "look",
         "w": 640,
@@ -55,6 +57,7 @@ const studies = {
       },
       {
         "n": 3,
+        "backend": "CPU",
         "file": "03_final_hero.png",
         "stage": "final",
         "w": 960,
@@ -75,6 +78,7 @@ const studies = {
       },
       {
         "n": 4,
+        "backend": "CPU",
         "file": "04_final_hero.png",
         "stage": "final",
         "w": 1600,
@@ -82,12 +86,12 @@ const studies = {
         "spp": 40,
         "seconds": 85,
         "title": [
-          "Previous cover",
-          "上一版成片"
+          "First gallery frame",
+          "首版成片"
         ],
         "notes": [
-          "Add fine displacement and side light. This was the previous gallery image.",
-          "加入细碎地形和侧光，保留上版作品集使用的画面。"
+          "Add fine displacement and side light. This was the first gallery image.",
+          "加入细碎地形和侧光，保留首版作品集使用的画面。"
         ],
         "source": "alpine/04_final_hero.py",
         "img": "alpine/04_final_hero.jpg",
@@ -95,6 +99,7 @@ const studies = {
       },
       {
         "n": 5,
+        "backend": "CPU",
         "file": "05_look_hero.png",
         "stage": "look",
         "w": 832,
@@ -115,6 +120,7 @@ const studies = {
       },
       {
         "n": 6,
+        "backend": "CPU",
         "file": "06_look_hero.png",
         "stage": "look",
         "w": 896,
@@ -135,6 +141,7 @@ const studies = {
       },
       {
         "n": 7,
+        "backend": "CPU",
         "file": "07_look_hero.png",
         "stage": "look",
         "w": 960,
@@ -155,6 +162,7 @@ const studies = {
       },
       {
         "n": 8,
+        "backend": "CPU",
         "file": "08_look_hero.png",
         "stage": "look",
         "w": 1024,
@@ -175,6 +183,7 @@ const studies = {
       },
       {
         "n": 9,
+        "backend": "CPU",
         "file": "09_look_hero.png",
         "stage": "look",
         "w": 1152,
@@ -195,6 +204,7 @@ const studies = {
       },
       {
         "n": 10,
+        "backend": "CPU",
         "file": "10_look_hero.png",
         "stage": "look",
         "w": 1280,
@@ -215,6 +225,7 @@ const studies = {
       },
       {
         "n": 11,
+        "backend": "CPU",
         "file": "11_look_hero.png",
         "stage": "look",
         "w": 1120,
@@ -235,6 +246,7 @@ const studies = {
       },
       {
         "n": 12,
+        "backend": "CPU",
         "file": "12_look_hero.png",
         "stage": "look",
         "w": 1152,
@@ -255,6 +267,7 @@ const studies = {
       },
       {
         "n": 13,
+        "backend": "CPU",
         "file": "13_final_hero.png",
         "stage": "final",
         "w": 2560,
@@ -262,24 +275,199 @@ const studies = {
         "spp": 64,
         "seconds": 275,
         "title": [
-          "Final frame",
-          "最终成片"
+          "Previous gallery frame",
+          "上版成片"
         ],
         "notes": [
           "Retain the 41 mm view, terrain and sky of round 12 for a 2560 × 1440 render with a 64-sample limit.",
           "沿用第 12 轮的 41 毫米视角、山体和天光，按 2560 × 1440、64 采样上限渲染。"
         ],
         "source": "alpine/13_final_hero.py",
+        "img": "alpine/13_final_hero.jpg",
+        "lint": []
+      },
+      {
+        "n": 14,
+        "backend": "OptiX",
+        "file": "14_look_hero.png",
+        "stage": "look",
+        "w": 1152,
+        "h": 648,
+        "spp": 24,
+        "seconds": 8,
+        "title": [
+          "Exposed rock",
+          "裸岩检查"
+        ],
+        "notes": [
+          "Remove the mist sheets and cut inclined beds and cross-joints into the terrain. The dark face looks striped and the summit loses too much snow.",
+          "撤下雾片，在地形上切出倾斜层理和交错裂缝。暗壁层纹太齐，峰顶留雪不足。"
+        ],
+        "source": "alpine/14_look_hero.py",
+        "img": "alpine/14_look_hero.jpg",
+        "lint": []
+      },
+      {
+        "n": 15,
+        "backend": "OptiX",
+        "file": "15_look_hero.png",
+        "stage": "look",
+        "w": 1152,
+        "h": 648,
+        "spp": 24,
+        "seconds": 11,
+        "title": [
+          "Valley cloud",
+          "谷地积云"
+        ],
+        "notes": [
+          "Restore snow in the gullies and scatter light through a 3D cloud. The bank hides the foothills and the western shadow cuts a straight line through it.",
+          "给沟槽补雪，改用三维体积散射。云体太厚，西侧遮光物在云上留下笔直的分界。"
+        ],
+        "source": "alpine/15_look_hero.py",
+        "img": "alpine/15_look_hero.jpg",
+        "lint": [
+          [
+            "sharp-edge",
+            "inversion",
+            "6.7x its own size in unbevelled edges"
+          ]
+        ]
+      },
+      {
+        "n": 16,
+        "backend": "OptiX",
+        "file": "16_look_hero.png",
+        "stage": "look",
+        "w": 1280,
+        "h": 720,
+        "spp": 32,
+        "seconds": 12,
+        "title": [
+          "Breaks in the bank",
+          "云隙与山口"
+        ],
+        "notes": [
+          "Open gaps above a lower current of fog. An uneven ridge outside the frame lets sunlight through its saddles.",
+          "降低云的覆盖率，在下方加入冷雾，让阳光穿过画面外起伏的山口。"
+        ],
+        "source": "alpine/16_look_hero.py",
+        "img": "alpine/16_look_hero.jpg",
+        "lint": []
+      },
+      {
+        "n": 17,
+        "backend": "OptiX",
+        "file": "17_look_hero.png",
+        "stage": "look",
+        "w": 1280,
+        "h": 720,
+        "spp": 40,
+        "seconds": 24,
+        "title": [
+          "Branching gullies",
+          "侵蚀支沟"
+        ],
+        "notes": [
+          "Subdivide the main range and cut finer gullies. Smaller ray-marching steps resolve the cloud tops, though the bank still looks level.",
+          "细分主峰地形，沿山体刻出次级沟槽。缩短体积步长后云顶更清楚，云带仍过平。"
+        ],
+        "source": "alpine/17_look_hero.py",
+        "img": "alpine/17_look_hero.jpg",
+        "lint": []
+      },
+      {
+        "n": 18,
+        "backend": "OptiX",
+        "file": "18_look_hero.png",
+        "stage": "look",
+        "w": 1440,
+        "h": 810,
+        "spp": 48,
+        "seconds": 33,
+        "title": [
+          "Summit wind",
+          "峰顶风雪"
+        ],
+        "notes": [
+          "Anchor airborne ice to the highest mesh vertex and vary cloud height across the valley. The spindrift is barely visible against the bright sky.",
+          "从地形最高点生成顺风的冰晶体积，错开云底高度。吹雪在亮天前几乎看不见。"
+        ],
+        "source": "alpine/18_look_hero.py",
+        "img": "alpine/18_look_hero.jpg",
+        "lint": []
+      },
+      {
+        "n": 19,
+        "backend": "OptiX",
+        "file": "19_look_hero.png",
+        "stage": "look",
+        "w": 1600,
+        "h": 900,
+        "spp": 48,
+        "seconds": 46,
+        "title": [
+          "Cool sky and rime",
+          "冷天光与碎冰"
+        ],
+        "notes": [
+          "Catch light on small ledges, shear the cloud edges and cool the upper sky. The plume is too solid and ends abruptly.",
+          "提亮暗壁小岩架上的碎冰，加入风切云丝，压冷天顶。吹雪过浓，右端出现截断感。"
+        ],
+        "source": "alpine/19_look_hero.py",
+        "img": "alpine/19_look_hero.jpg",
+        "lint": []
+      },
+      {
+        "n": 20,
+        "backend": "OptiX",
+        "file": "20_look_hero.png",
+        "stage": "look",
+        "w": 1408,
+        "h": 792,
+        "spp": 40,
+        "seconds": 49,
+        "title": [
+          "Fading spindrift",
+          "吹雪消散"
+        ],
+        "notes": [
+          "Fade the plume along the lee slope. Erode the edges of the three-dimensional cloud field and retain mist near the valley floor.",
+          "让吹雪沿背风坡逐渐消散，增加三维云团边缘的孔隙和起伏，保留山脚的冷雾。"
+        ],
+        "source": "alpine/20_look_hero.py",
+        "img": "alpine/20_look_hero.jpg",
+        "lint": []
+      },
+      {
+        "n": 21,
+        "backend": "OptiX",
+        "file": "21_final_hero.png",
+        "stage": "final",
+        "w": 2560,
+        "h": 1440,
+        "spp": 64,
+        "seconds": 133,
+        "title": [
+          "Daybreak final",
+          "破晓成片"
+        ],
+        "notes": [
+          "Increase the main terrain grid to 3280 × 1712 and lift the spindrift slightly. Inspect the cliffs, snow and cloud gaps with a 64-sample limit.",
+          "主峰网格增至 3280 × 1712，略提高吹雪的可见度。以 64 采样为上限检查岩壁、积雪和云隙。"
+        ],
+        "source": "alpine/21_final_hero.py",
         "img": "../alpine.jpg",
         "lint": []
       }
     ]
   },
   "courtyard": {
-    "baseline": 8,
+    "baseline": 15,
     "frames": [
       {
         "n": 1,
+        "backend": "CPU",
         "file": "01_look_hero.png",
         "stage": "look",
         "w": 640,
@@ -336,6 +524,7 @@ const studies = {
       },
       {
         "n": 2,
+        "backend": "CPU",
         "file": "02_look_hero.png",
         "stage": "look",
         "w": 640,
@@ -387,6 +576,7 @@ const studies = {
       },
       {
         "n": 3,
+        "backend": "CPU",
         "file": "03_look_hero.png",
         "stage": "look",
         "w": 640,
@@ -438,6 +628,7 @@ const studies = {
       },
       {
         "n": 4,
+        "backend": "CPU",
         "file": "04_look_hero.png",
         "stage": "look",
         "w": 640,
@@ -469,6 +660,7 @@ const studies = {
       },
       {
         "n": 5,
+        "backend": "CPU",
         "file": "05_final_hero.png",
         "stage": "final",
         "w": 960,
@@ -489,6 +681,7 @@ const studies = {
       },
       {
         "n": 6,
+        "backend": "CPU",
         "file": "06_final_hero.png",
         "stage": "final",
         "w": 1600,
@@ -509,6 +702,7 @@ const studies = {
       },
       {
         "n": 7,
+        "backend": "CPU",
         "file": "07_look_hero.png",
         "stage": "look",
         "w": 832,
@@ -529,6 +723,7 @@ const studies = {
       },
       {
         "n": 8,
+        "backend": "CPU",
         "file": "08_final_hero.png",
         "stage": "final",
         "w": 1600,
@@ -536,12 +731,12 @@ const studies = {
         "spp": 40,
         "seconds": 21,
         "title": [
-          "Previous cover",
-          "上一版成片"
+          "First gallery frame",
+          "首版成片"
         ],
         "notes": [
-          "This was the previous gallery image. The space behind the arches still looks empty.",
-          "保存上版作品集画面。拱廊后方缺少空间层次。"
+          "This was the first gallery image. The space behind the arches still looks empty.",
+          "保存首版作品集画面。拱廊后方缺少空间层次。"
         ],
         "source": "courtyard/08_final_hero.py",
         "img": "courtyard/08_final_hero.jpg",
@@ -549,6 +744,7 @@ const studies = {
       },
       {
         "n": 9,
+        "backend": "CPU",
         "file": "09_look_hero.png",
         "stage": "look",
         "w": 896,
@@ -580,6 +776,7 @@ const studies = {
       },
       {
         "n": 10,
+        "backend": "CPU",
         "file": "10_look_hero.png",
         "stage": "look",
         "w": 960,
@@ -600,6 +797,7 @@ const studies = {
       },
       {
         "n": 11,
+        "backend": "CPU",
         "file": "11_look_hero.png",
         "stage": "look",
         "w": 1024,
@@ -620,6 +818,7 @@ const studies = {
       },
       {
         "n": 12,
+        "backend": "CPU",
         "file": "12_look_hero.png",
         "stage": "look",
         "w": 1088,
@@ -646,6 +845,7 @@ const studies = {
       },
       {
         "n": 13,
+        "backend": "CPU",
         "file": "13_look_hero.png",
         "stage": "look",
         "w": 1152,
@@ -672,6 +872,7 @@ const studies = {
       },
       {
         "n": 14,
+        "backend": "CPU",
         "file": "14_look_hero.png",
         "stage": "look",
         "w": 1152,
@@ -692,6 +893,7 @@ const studies = {
       },
       {
         "n": 15,
+        "backend": "CPU",
         "file": "15_final_hero.png",
         "stage": "final",
         "w": 2560,
@@ -699,14 +901,167 @@ const studies = {
         "spp": 64,
         "seconds": 250,
         "title": [
-          "Final frame",
-          "最终成片"
+          "Previous gallery frame",
+          "上版成片"
         ],
         "notes": [
           "Keep the previous view. Fine-tune glaze roughness, sky fill and vignette for the 2560 × 1440 frame with a 64-sample limit.",
           "保留上一轮机位，轻调釉砖粗糙度、环境补光和暗角，按 2560 × 1440、64 采样上限出图。"
         ],
         "source": "courtyard/15_final_hero.py",
+        "img": "courtyard/15_final_hero.jpg",
+        "lint": []
+      },
+      {
+        "n": 16,
+        "backend": "OptiX",
+        "file": "16_look_hero.png",
+        "stage": "look",
+        "w": 1280,
+        "h": 720,
+        "spp": 24,
+        "seconds": 8,
+        "title": [
+          "Travertine paving",
+          "洞石铺装"
+        ],
+        "notes": [
+          "Lay variable-length slabs with pores, mortar and small bevels. Soften the underwater grout. A gap opens at the lower right.",
+          "按不同板长重铺地面，加孔隙、灰浆和窄倒角，减弱池底砖缝。右下角露出一条空槽。"
+        ],
+        "source": "courtyard/16_look_hero.py",
+        "img": "courtyard/16_look_hero.jpg",
+        "lint": []
+      },
+      {
+        "n": 17,
+        "backend": "OptiX",
+        "file": "17_look_hero.png",
+        "stage": "look",
+        "w": 1440,
+        "h": 810,
+        "spp": 32,
+        "seconds": 11,
+        "title": [
+          "Pots and planting",
+          "陶盆与植株"
+        ],
+        "notes": [
+          "Close the poolside gap. Pair a potted olive with two groups of aloe. Model rolled rims and soil, and vary mineral deposits on the clay.",
+          "封住池沿空槽。左边种橄榄，右边组合高低不同的芦荟，重做陶盆翻边、土面和盐渍。"
+        ],
+        "source": "courtyard/17_look_hero.py",
+        "img": "courtyard/17_look_hero.jpg",
+        "lint": [
+          [
+            "sharp-edge",
+            "earth",
+            "6.2x its own size in unbevelled edges"
+          ],
+          [
+            "sharp-edge",
+            "branch.002",
+            "6.7x its own size in unbevelled edges"
+          ],
+          [
+            "flat-material",
+            "two-tone olive foliage",
+            "constant Roughness"
+          ],
+          [
+            "flat-material",
+            "aloe",
+            "constant Roughness"
+          ]
+        ]
+      },
+      {
+        "n": 18,
+        "backend": "OptiX",
+        "file": "18_look_hero.png",
+        "stage": "look",
+        "w": 1280,
+        "h": 720,
+        "spp": 32,
+        "seconds": 10,
+        "title": [
+          "Foreground branches",
+          "前景枝条"
+        ],
+        "notes": [
+          "Replace the palm with olive branches. Vary leaf orientation and near-field focus. The nearest sprays overlap the flowers.",
+          "用三维橄榄枝替换棕榈叶，改变叶片朝向和焦外虚化。近景枝条遮住了部分花丛。"
+        ],
+        "source": "courtyard/18_look_hero.py",
+        "img": "courtyard/18_look_hero.jpg",
+        "lint": [
+          [
+            "sharp-edge",
+            "branch.413",
+            "5.6x its own size in unbevelled edges"
+          ]
+        ]
+      },
+      {
+        "n": 19,
+        "backend": "OptiX",
+        "file": "19_look_hero.png",
+        "stage": "look",
+        "w": 1536,
+        "h": 864,
+        "spp": 40,
+        "seconds": 18,
+        "title": [
+          "Dappled light",
+          "斑驳树影"
+        ],
+        "notes": [
+          "Pull the leaves towards the edge and darken damp limestone. Broken sunlight adds depth to the paving, but shadows weigh down the steps.",
+          "把枝叶移向画框外，给洞石加吸水痕。树影打散了地面亮斑，但台阶下方的阴影过重。"
+        ],
+        "source": "courtyard/19_look_hero.py",
+        "img": "courtyard/19_look_hero.jpg",
+        "lint": []
+      },
+      {
+        "n": 20,
+        "backend": "OptiX",
+        "file": "20_final_hero.png",
+        "stage": "final",
+        "w": 2560,
+        "h": 1440,
+        "spp": 64,
+        "seconds": 49,
+        "title": [
+          "Full-resolution check",
+          "全幅检查"
+        ],
+        "notes": [
+          "Thin the shadow pattern, remove lingering palm leaves and soften salts on the pots. In the large render, cross joints almost disappear and the aloe tips look uniform.",
+          "疏开树影，清除残余棕榈叶，减淡盆身盐渍。放大看横缝仍不清晰，芦荟叶尖过于整齐。"
+        ],
+        "source": "courtyard/20_final_hero.py",
+        "img": "courtyard/20_final_hero.jpg",
+        "lint": []
+      },
+      {
+        "n": 21,
+        "backend": "OptiX",
+        "file": "21_final_hero.png",
+        "stage": "final",
+        "w": 2560,
+        "h": 1440,
+        "spp": 64,
+        "seconds": 92,
+        "title": [
+          "Courtyard final",
+          "庭院成片"
+        ],
+        "notes": [
+          "Raise the mortar, adjust cross joints and add watering marks, ridged bark and cupped aloe leaves. Check ground contact at 2560 × 1440.",
+          "抬高灰浆，校正横缝，加上盆底浇水痕、老藤树皮与弯曲的芦荟叶槽。按 2560 × 1440 检查地面接触。"
+        ],
+        "source": "courtyard/21_final_hero.py",
         "img": "../courtyard.jpg",
         "lint": []
       }

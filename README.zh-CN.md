@@ -23,8 +23,8 @@
 | | |
 |---|---|
 | [![七号气闸 · 拉丝钢与冷暖灯带](docs/gallery/airlock.jpg)](docs/gallery/airlock.jpg)<br>**七号气闸 · 拉丝钢与冷暖灯带** · [`airlock.py`](scenes/airlock.py) · 48 spp | [![雨后大丽花 · 透光花瓣与露珠](docs/gallery/dahlia.jpg)](docs/gallery/dahlia.jpg)<br>**雨后大丽花 · 透光花瓣与露珠** · [`dahlia.py`](scenes/dahlia.py) · 64 spp |
-| [![破晓 · 雪线与岩层](docs/gallery/alpine.jpg)](docs/gallery/alpine.jpg)<br>**破晓 · 雪线与岩层** · [`alpine.py`](scenes/alpine.py) · 64 spp · [13 轮记录](docs/gallery/studies/README.zh-CN.md#alpine) | [![琥珀 · 棱纹玻璃与香水](docs/gallery/amber.jpg)](docs/gallery/amber.jpg)<br>**琥珀 · 棱纹玻璃与香水** · [`amber.py`](scenes/amber.py) · 64 spp |
-| [![轨道 · 292 片金属薄片](docs/gallery/orbit.jpg)](docs/gallery/orbit.jpg)<br>**轨道 · 292 片金属薄片** · [`orbit.py`](scenes/orbit.py) · 64 spp | [![花影庭院 · 灰泥拱廊与水波](docs/gallery/courtyard.jpg)](docs/gallery/courtyard.jpg)<br>**花影庭院 · 灰泥拱廊与水波** · [`courtyard.py`](scenes/courtyard.py) · 64 spp · [15 轮记录](docs/gallery/studies/README.zh-CN.md#courtyard) |
+| [![破晓 · 雪线与岩层](docs/gallery/alpine.jpg)](docs/gallery/alpine.jpg)<br>**破晓 · 雪线与岩层** · [`alpine.py`](scenes/alpine.py) · 64 spp · [21 轮记录](docs/gallery/studies/README.zh-CN.md#alpine) | [![琥珀 · 棱纹玻璃与香水](docs/gallery/amber.jpg)](docs/gallery/amber.jpg)<br>**琥珀 · 棱纹玻璃与香水** · [`amber.py`](scenes/amber.py) · 64 spp |
+| [![轨道 · 292 片金属薄片](docs/gallery/orbit.jpg)](docs/gallery/orbit.jpg)<br>**轨道 · 292 片金属薄片** · [`orbit.py`](scenes/orbit.py) · 64 spp | [![花影庭院 · 灰泥拱廊与水波](docs/gallery/courtyard.jpg)](docs/gallery/courtyard.jpg)<br>**花影庭院 · 灰泥拱廊与水波** · [`courtyard.py`](scenes/courtyard.py) · 64 spp · [21 轮记录](docs/gallery/studies/README.zh-CN.md#courtyard) |
 
 ```bash
 python run.py scenes/airlock.py stage=final w=1600 spp=48
@@ -44,8 +44,8 @@ python page.py scenes/rounds out                                 # 生成过程�
 
 打开 `out/index.html` 查看过程稿。每轮的 PNG、脚本副本和 `rounds.json` 保存在 `scenes/rounds/rf/`。同一场景请按顺序渲染，各轮共用 `last.exr`，它只保留最近一次的原始图像。
 
-测试环境是 Linux、Python 3.13、bpy 5.3.1、纯 CPU。每个 bpy 版本只支持特定的 Python 版本，装不上时先核对这一点。
-有显卡可以加 `gpu=metal`、`gpu=optix` 或 `gpu=cuda`，这个选项还没有实测过。
+测试环境为 Linux、Python 3.13、bpy 5.3.1，默认使用 CPU。每个 bpy 版本只支持特定的 Python 版本，装不上时先核对这一点。
+雪山和庭院的最新成片使用 RTX 3070 和 `gpu=optix` 渲染。`gpu=metal`、`gpu=cuda` 尚未实测。
 
 常用参数：`cam=机位名`、`w=宽度`、`spp=采样数`、`ev=曝光`、`blend=文件名.blend`（另存工程，可在 Blender 里打开）。
 
