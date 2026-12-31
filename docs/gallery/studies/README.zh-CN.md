@@ -2,7 +2,7 @@
 
 [English](README.md) · [项目首页](../../../README.zh-CN.md)
 
-在本地打开 `index.html`，点右上角切换语言。默认左边是上一版作品集的图，右边是新成片。在「局部」菜单选取岩层、云雾、地砖或盆栽可同步放大两侧。用下拉菜单选左图，点缩略图换右图。部分轮次调整过构图。下表中的轮次可打开 JPEG，文件名可查看当时的完整脚本。计时不含看图和改代码。
+在本地打开[雪山](index.html#alpine-zh)或[庭院](index.html#courtyard-zh)的中文回放。默认左边是上一版作品集的图，右边是新成片。在「局部」菜单选取岩层、云雾、地砖或盆栽可同步放大两侧。用下拉菜单选左图，点缩略图换右图。部分轮次调整过构图。下表中的轮次可打开 JPEG，文件名可查看当时的完整脚本。计时不含看图和改代码。
 
 ## 从这五组对比看起
 
@@ -25,8 +25,8 @@
 按照[首页](../../../README.zh-CN.md)安装依赖，在仓库根目录运行下面的命令即可重渲染。各轮的画面宽度和采样上限见下表。
 
 ```bash
-python run.py docs/gallery/studies/alpine/07_look_hero.py stage=look w=960 spp=18
-python run.py docs/gallery/studies/courtyard/12_look_hero.py stage=look w=1088 spp=16
+python run.py docs/gallery/studies/alpine/07_look_hero.py stage=look w=960 spp=18 lang=zh-CN
+python run.py docs/gallery/studies/courtyard/12_look_hero.py stage=look w=1088 spp=16 lang=zh-CN
 ```
 
 <a name="alpine"></a>

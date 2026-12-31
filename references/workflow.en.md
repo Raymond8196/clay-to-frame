@@ -1,5 +1,6 @@
 # From clay to a reviewed frame
 
+[简体中文](workflow.zh-CN.md) · [Project](../README.md)
 Complete the visual review and any warranted revisions yourself. Do not wait for the user to ask for another quality pass. Interrupt only for material ambiguity, authorization or a real blocker.
 
 ## Before writing the scene

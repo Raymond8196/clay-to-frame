@@ -1,10 +1,12 @@
 # VELA 66 · Ten renders
 
+[简体中文](README.zh-CN.md) · [Project](../../../README.md)
+
 This is a new twin-lens reflex design, modeled from an empty scene using the ClayToFrame toolkit. The authoring agent had seen the older rangefinder script before this experiment and did not reopen or import it during the study. Only the shared toolkit and runner were brought into the experiment directory. No existing camera geometry, downloaded asset or matched reference photograph was used.
 
 Open [index.html](index.html) **locally** to drag the divider and replay each camera view. Click a frame to inspect it, or choose another left reference to compare two rounds. Rounds 8–9 are close-ups. The remaining eight use the same camera. Times below are wall-clock seconds from the original CPU runs, including scene construction. The scripts and notes were archived at render time. The pictures here are JPEG previews of the PNGs.
 
-To repeat a round, copy the linked script to `scenes/study.py` in the checkout. Use the stage, camera, width and samples shown in that row. For example:
+To repeat a round, copy the linked script to `scenes/study.py` in the checkout. Use the stage, camera, width and samples shown in that row. To replay round 9, use the following command.
 
 ```sh
 python run.py scenes/study.py stage=look cam=detail w=704 spp=24

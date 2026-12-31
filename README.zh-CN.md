@@ -68,11 +68,13 @@ python page.py scenes/rounds out/journal --lang zh-CN
 
 ## 早期实验
 
-旧版城堡实验，左为基础形体，右为后续重建。
+[旁轴相机的 4 轮布光实验](docs/gallery/replay/index.zh-CN.html) · [双反相机的 10 轮建模记录](docs/gallery/twin/README.zh-CN.md)
 
-| Blockout | Rebuilt |
+[城堡实验](examples/castle/README.zh-CN.md)早于当前框架，独立运行。
+
+| 基础形体 | 重建后 |
 |---|---|
-| ![Blockout](docs/gallery/castle_before.jpg) | ![Castle](docs/gallery/castle.jpg) |
+| ![城堡初稿](docs/gallery/castle_before.jpg) | ![城堡重建](docs/gallery/castle.jpg) |
 
 | | |
 |---|---|
@@ -97,7 +99,7 @@ python page.py scenes/rounds out/journal --lang zh-CN
 
 ## 许可证与图片版权
 
-Copyright © 2026 Raymond8196.
+© 2026 Raymond8196。
 
 - **代码、场景脚本、技能与原创文档**采用 [GNU GPL 第 3 版或任何后续版本](LICENSE)（`GPL-3.0-or-later`），由使用者选择版本。本项目不提供任何担保。
 - **[展示图片和视频](docs/gallery/COPYRIGHT.md)** 由 Raymond8196 保留所有权利，包括本页引用的图片。上述 GPL 授权不涵盖这些图片。介绍本项目时，可按[宣传素材说明](docs/gallery/PRESS.md)署名转载其中列出的文件。

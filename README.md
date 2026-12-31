@@ -68,13 +68,15 @@ Open an image at full size or follow the script link to build it. Daybreak and C
 
 ## Earlier studies
 
+[Four lighting passes on a rangefinder](docs/gallery/replay/index.html) · [Ten renders of a twin-lens reflex camera](docs/gallery/twin/README.md)
+
 An early castle experiment, from a simple blockout to a rebuilt scene.
 
 | Blockout | Rebuilt |
 |---|---|
 | ![Blockout](docs/gallery/castle_before.jpg) | ![Castle](docs/gallery/castle.jpg) |
 
-The castle in [examples/castle](examples/castle/) predates the toolkit and runs separately.
+The castle in [examples/castle](examples/castle/README.md) predates the toolkit and runs separately.
 
 | | |
 |---|---|

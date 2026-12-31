@@ -28,8 +28,8 @@
 按照首页安装依赖后，在仓库根目录运行下面的命令，可复查第七轮并生成最终工程。
 
 ```bash
-python run.py docs/gallery/rf/source/07_look_film.py stage=look cam=film w=832 spp=16
-python run.py scenes/rf.py stage=final cam=hero w=1920 spp=128 blend=rf.blend
+python run.py docs/gallery/rf/source/07_look_film.py stage=look cam=film w=832 spp=16 lang=zh-CN
+python run.py scenes/rf.py stage=final cam=hero w=1920 spp=128 blend=rf.blend lang=zh-CN
 ```
 
 [JSON](rounds.json) · [© Raymond8196](../COPYRIGHT.md)

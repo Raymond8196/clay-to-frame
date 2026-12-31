@@ -1,5 +1,6 @@
 # ClayToFrame｜从灰模到成片
 
+[English](workflow.en.md) · [项目首页](../README.zh-CN.md)
 **由你完成看图、返修和验收。** 用户给出目标后，在授权范围内自行迭代。常规的质量判断由你做，别等用户追问“还能不能更好”才再看一次。只有目标存在无法自行决定的取舍、需要额外授权或确实受阻时才打断用户。
 
 ## 开始前
@@ -25,10 +26,10 @@
 
 | 步骤 | 命令 | 只看什么 |
 |---|---|---|
-| 灰模 | `python run.py scenes/x.py stage=clay` | 比例、轮廓、零件、姿态是否合理、有没有悬空 |
-| 上材质 | `python run.py scenes/x.py stage=look` | 颜色、粗糙度变化、磨损位置、透光 |
-| 近景 | `python run.py scenes/x.py stage=look cam=macro` | 近处最容易露馅，一定要看 |
-| 候选图 | `python run.py scenes/x.py stage=final` | 用交付分辨率执行下方验收，检查前几轮没改过的部位 |
+| 灰模 | `python run.py scenes/x.py stage=clay lang=zh-CN` | 比例、轮廓、零件、姿态是否合理、有没有悬空 |
+| 上材质 | `python run.py scenes/x.py stage=look lang=zh-CN` | 颜色、粗糙度变化、磨损位置、透光 |
+| 近景 | `python run.py scenes/x.py stage=look cam=macro lang=zh-CN` | 近处最容易露馅，一定要看 |
+| 候选图 | `python run.py scenes/x.py stage=final lang=zh-CN` | 用交付分辨率执行下方验收，检查前几轮没改过的部位 |
 
 每次都带 `note="这轮改了什么"`。图、脚本副本、检查结果会自动存进 `scenes/rounds/<场景>/`，同一场景的任务按顺序运行，不同场景可以并行。`python page.py scenes/rounds out/journal --lang zh-CN` 生成过程稿网页。
 
