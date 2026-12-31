@@ -4,7 +4,7 @@
 
 在本地打开 `index.html`，点右上角切换语言。默认左边是上一版作品集的图，右边是新成片。在「局部」菜单选取岩层、云雾、地砖或盆栽可同步放大两侧。用下拉菜单选左图，点缩略图换右图。部分轮次调整过构图。下表中的轮次可打开 JPEG，文件名可查看当时的完整脚本。计时不含看图和改代码。
 
-雪山使用压缩尺度的三维地形。第 14 轮移去雾片检查裸岩，第 15 轮开始让光穿过山谷中的三维云体，第 18 轮另加一团从峰顶吹散的雪。庭院逐块铺设洞石，枝叶由网格构成。水面用起伏网格折射池底砖，焦散亮纹由砖面着色器近似。两个地点都是虚构场景。
+雪山使用压缩尺度的三维地形。第 14 轮移去雾片检查裸岩，第 15 轮开始让光穿过山谷中的三维云体，第 18 轮另加一团从峰顶吹散的雪。第 22 轮开始用不等距的断裂切开岩壁，第 23 轮加入坡面汇流。从第 24 轮起，云雾的抬升由山体高度场控制。庭院逐块铺设洞石，枝叶由网格构成。水面用起伏网格折射池底砖，焦散亮纹由砖面着色器近似。两个地点都是虚构场景。
 
 雪山从第 14 轮、庭院从第 16 轮起在 Linux 和 RTX 3070 上使用 `gpu=optix` 渲染。早期轮次使用 CPU。省略该参数可以用 CPU 重渲染，耗时和细微噪点因设备而异。
 
@@ -23,7 +23,7 @@ python run.py docs/gallery/studies/courtyard/12_look_hero.py stage=look w=1088 s
 
 | 上版 | 新版 |
 |---|---|
-| ![13](alpine/13_final_hero.jpg) | ![21](../alpine.jpg) |
+| ![21](alpine/21_final_hero.jpg) | ![27](../alpine.jpg) |
 
 | 轮次 | 修改与观察 | 源码 | 宽度 / 采样上限 / 耗时 |
 |---|---|---|---|
@@ -39,7 +39,7 @@ python run.py docs/gallery/studies/courtyard/12_look_hero.py stage=look w=1088 s
 | [10 · 调整取景](alpine/10_look_hero.jpg) | 提高网格密度，增加高层云，把焦距从 39 毫米调到 41 毫米。 | [`10_look_hero.py`](alpine/10_look_hero.py) | 1280 / 24 / 25 s |
 | [11 · 冷暖分层](alpine/11_look_hero.jpg) | 减少雪面碎点，给远山增加空气透视。天顶出现一条太整齐的深色带。 | [`11_look_hero.py`](alpine/11_look_hero.py) | 1120 / 16 / 26 s |
 | [12 · 调整云缘](alpine/12_look_hero.jpg) | 弱化深色带，让云隙透出暖光，比较峰顶受光面和谷底的明暗差。 | [`12_look_hero.py`](alpine/12_look_hero.py) | 1152 / 16 / 36 s |
-| [13 · 上版成片](alpine/13_final_hero.jpg) | 沿用第 12 轮的 41 毫米视角、山体和天光，按 2560 × 1440、64 采样上限渲染。 | [`13_final_hero.py`](alpine/13_final_hero.py) | 2560 / 64 / 275 s |
+| [13 · 第一次精修](alpine/13_final_hero.jpg) | 沿用第 12 轮的 41 毫米视角、山体和天光，按 2560 × 1440、64 采样上限渲染。 | [`13_final_hero.py`](alpine/13_final_hero.py) | 2560 / 64 / 275 s |
 | [14 · 裸岩检查](alpine/14_look_hero.jpg) | 撤下雾片，在地形上切出倾斜层理和交错裂缝。暗壁层纹太齐，峰顶留雪不足。 | [`14_look_hero.py`](alpine/14_look_hero.py) | 1152 / 24 / 8 s |
 | [15 · 谷地积云](alpine/15_look_hero.jpg) | 给沟槽补雪，改用三维体积散射。云体太厚，西侧遮光物在云上留下笔直的分界。 | [`15_look_hero.py`](alpine/15_look_hero.py) | 1152 / 24 / 11 s |
 | [16 · 云隙与山口](alpine/16_look_hero.jpg) | 降低云的覆盖率，在下方加入冷雾，让阳光穿过画面外起伏的山口。 | [`16_look_hero.py`](alpine/16_look_hero.py) | 1280 / 32 / 12 s |
@@ -47,7 +47,13 @@ python run.py docs/gallery/studies/courtyard/12_look_hero.py stage=look w=1088 s
 | [18 · 峰顶风雪](alpine/18_look_hero.jpg) | 从地形最高点生成顺风的冰晶体积，错开云底高度。吹雪在亮天前几乎看不见。 | [`18_look_hero.py`](alpine/18_look_hero.py) | 1440 / 48 / 33 s |
 | [19 · 冷天光与碎冰](alpine/19_look_hero.jpg) | 提亮暗壁小岩架上的碎冰，加入风切云丝，压冷天顶。吹雪过浓，右端出现截断感。 | [`19_look_hero.py`](alpine/19_look_hero.py) | 1600 / 48 / 46 s |
 | [20 · 吹雪消散](alpine/20_look_hero.jpg) | 让吹雪沿背风坡逐渐消散，增加三维云团边缘的孔隙和起伏，保留山脚的冷雾。 | [`20_look_hero.py`](alpine/20_look_hero.py) | 1408 / 40 / 49 s |
-| [21 · 破晓成片](../alpine.jpg) | 主峰网格增至 3280 × 1712，略提高吹雪的可见度。以 64 采样为上限检查岩壁、积雪和云隙。 | [`21_final_hero.py`](alpine/21_final_hero.py) | 2560 / 64 / 133 s |
+| [21 · 上版成片](alpine/21_final_hero.jpg) | 主峰网格增至 3280 × 1712，略提高吹雪的可见度。以 64 采样为上限检查岩壁、积雪和云隙。 | [`21_final_hero.py`](alpine/21_final_hero.py) | 2560 / 64 / 133 s |
+| [22 · 错动断裂](alpine/22_look_hero.jpg) | 移去网格和材质中重复的等距层纹，用两组不连续裂隙分割岩面。保留第 21 轮的云雾，观察暗壁变化。 | [`22_look_hero.py`](alpine/22_look_hero.py) | 1408 / 24 / 26 s |
+| [23 · 汇流冲沟](alpine/23_look_hero.jpg) | 按坡面高差分配融水，刻出汇流冲沟。沟中留雪过多，在暗壁上形成过长的白线。 | [`23_look_hero.py`](alpine/23_look_hero.py) | 1440 / 28 / 29 s |
+| [24 · 依地形抬升](alpine/24_look_hero.jpg) | 减浅雪沟，用地形网格生成高度图，让雾在迎风坡抬升。右侧云层连成了一条厚灰带。 | [`24_look_hero.py`](alpine/24_look_hero.py) | 1440 / 28 / 33 s |
+| [25 · 云缘与云隙](alpine/25_look_hero.jpg) | 让不同高度的气流卷起云缘，在云团之间留出空隙。山腰暖雾遮住部分岩壁。 | [`25_look_hero.py`](alpine/25_look_hero.py) | 1440 / 32 / 46 s |
+| [26 · 侧向岩架](alpine/26_look_hero.jpg) | 用逐渐变薄的斜向岩架截断长岩壁，增加矿物色差，减淡贴坡雾。左侧几处岩架落差过大。 | [`26_look_hero.py`](alpine/26_look_hero.py) | 1600 / 32 / 47 s |
+| [27 · 破晓成片](../alpine.jpg) | 收小岩架落差，增加远山细分。主峰使用 3392 × 1760 网格，保留从迎风坡抬升的薄雾和下方冷云。 | [`27_final_hero.py`](alpine/27_final_hero.py) | 2560 / 64 / 168 s |
 
 <a name="courtyard"></a>
 

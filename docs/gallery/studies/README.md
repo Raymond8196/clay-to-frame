@@ -4,7 +4,7 @@
 
 Open `index.html` locally. The divider starts on the previous gallery image and the latest render. Choose a detail to magnify both sides together. Change the left image in the menu and the right image with the thumbnails. Some rounds use different framing. Click the round number below for a JPEG preview and the filename for the exact scene script. Timings exclude image review and editing.
 
-The mountain uses a compressed scale. In round 14 the mist sheets come out so the exposed rock can be reviewed. From round 15, light scatters through a three-dimensional density field in the valley. Round 18 adds a separate volume for spindrift. The courtyard uses individual slabs of travertine, modelled foliage and a displaced water surface that refracts the tile bed. The tile shader approximates caustics. Both locations are fictional.
+The mountain uses a compressed scale. In round 14 the mist sheets come out so the exposed rock can be reviewed. From round 15, light scatters through a three-dimensional density field in the valley. Round 18 adds a separate volume for spindrift. From round 22, irregular faults break up the cliff face. Round 23 models meltwater channels. From round 24, a height field sampled from the terrain controls cloud lift near each ridge. The courtyard uses individual slabs of travertine, modelled foliage and a displaced water surface that refracts the tile bed. The tile shader approximates caustics. Both locations are fictional.
 
 Daybreak from round 14 and Courtyard from round 16 were rendered with `gpu=optix` on Linux with an RTX 3070. Earlier rounds used the CPU. Omit this option to use CPU rendering. Render times and fine noise vary by device.
 
@@ -23,7 +23,7 @@ python run.py docs/gallery/studies/courtyard/12_look_hero.py stage=look w=1088 s
 
 | Previous | New |
 |---|---|
-| ![13](alpine/13_final_hero.jpg) | ![21](../alpine.jpg) |
+| ![21](alpine/21_final_hero.jpg) | ![27](../alpine.jpg) |
 
 | Round | What changed | Script | Width / spp / time |
 |---|---|---|---|
@@ -39,7 +39,7 @@ python run.py docs/gallery/studies/courtyard/12_look_hero.py stage=look w=1088 s
 | [10 · Tighter framing](alpine/10_look_hero.jpg) | Refine the mesh, add high clouds and change the lens from 39 mm to 41 mm. | [`10_look_hero.py`](alpine/10_look_hero.py) | 1280 / 24 / 25 s |
 | [11 · Cooler background](alpine/11_look_hero.jpg) | Reduce granular snow and add more haze to distant ridges. A dark band appears above the peak. | [`11_look_hero.py`](alpine/11_look_hero.py) | 1120 / 16 / 26 s |
 | [12 · Cloud edges](alpine/12_look_hero.jpg) | Soften the band and warm the gaps in the cloud. Check the contrast between the summit and valley. | [`12_look_hero.py`](alpine/12_look_hero.py) | 1152 / 16 / 36 s |
-| [13 · Previous gallery frame](alpine/13_final_hero.jpg) | Retain the 41 mm view, terrain and sky of round 12 for a 2560 × 1440 render with a 64-sample limit. | [`13_final_hero.py`](alpine/13_final_hero.py) | 2560 / 64 / 275 s |
+| [13 · First revision](alpine/13_final_hero.jpg) | Retain the 41 mm view, terrain and sky of round 12 for a 2560 × 1440 render with a 64-sample limit. | [`13_final_hero.py`](alpine/13_final_hero.py) | 2560 / 64 / 275 s |
 | [14 · Exposed rock](alpine/14_look_hero.jpg) | Remove the mist sheets and cut inclined beds and cross-joints into the terrain. The dark face looks striped and the summit loses too much snow. | [`14_look_hero.py`](alpine/14_look_hero.py) | 1152 / 24 / 8 s |
 | [15 · Valley cloud](alpine/15_look_hero.jpg) | Restore snow in the gullies and scatter light through a 3D cloud. The bank hides the foothills and the western shadow cuts a straight line through it. | [`15_look_hero.py`](alpine/15_look_hero.py) | 1152 / 24 / 11 s |
 | [16 · Breaks in the bank](alpine/16_look_hero.jpg) | Open gaps above a lower current of fog. An uneven ridge outside the frame lets sunlight through its saddles. | [`16_look_hero.py`](alpine/16_look_hero.py) | 1280 / 32 / 12 s |
@@ -47,7 +47,13 @@ python run.py docs/gallery/studies/courtyard/12_look_hero.py stage=look w=1088 s
 | [18 · Summit wind](alpine/18_look_hero.jpg) | Anchor airborne ice to the highest mesh vertex and vary cloud height across the valley. The spindrift is barely visible against the bright sky. | [`18_look_hero.py`](alpine/18_look_hero.py) | 1440 / 48 / 33 s |
 | [19 · Cool sky and rime](alpine/19_look_hero.jpg) | Catch light on small ledges, shear the cloud edges and cool the upper sky. The plume is too solid and ends abruptly. | [`19_look_hero.py`](alpine/19_look_hero.py) | 1600 / 48 / 46 s |
 | [20 · Fading spindrift](alpine/20_look_hero.jpg) | Fade the plume along the lee slope. Erode the edges of the three-dimensional cloud field and retain mist near the valley floor. | [`20_look_hero.py`](alpine/20_look_hero.py) | 1408 / 40 / 49 s |
-| [21 · Daybreak final](../alpine.jpg) | Increase the main terrain grid to 3280 × 1712 and lift the spindrift slightly. Inspect the cliffs, snow and cloud gaps with a 64-sample limit. | [`21_final_hero.py`](alpine/21_final_hero.py) | 2560 / 64 / 133 s |
+| [21 · Previous gallery frame](alpine/21_final_hero.jpg) | Increase the main terrain grid to 3280 × 1712 and lift the spindrift slightly. Inspect the cliffs, snow and cloud gaps with a 64-sample limit. | [`21_final_hero.py`](alpine/21_final_hero.py) | 2560 / 64 / 133 s |
+| [22 · Offset fractures](alpine/22_look_hero.jpg) | Remove repeating steps in the terrain and bands in the shader. Two intersecting fracture systems cut the cliff. Keep the clouds from round 21. | [`22_look_hero.py`](alpine/22_look_hero.py) | 1408 / 24 / 26 s |
+| [23 · Runoff channels](alpine/23_look_hero.jpg) | Route meltwater down steep slopes and cut channels at confluences. Too much snow collects in the gullies, leaving long white streaks. | [`23_look_hero.py`](alpine/23_look_hero.py) | 1440 / 28 / 29 s |
+| [24 · Terrain lift](alpine/24_look_hero.jpg) | Reduce channel depth. Sample elevations from the mesh to lift fog along windward slopes. A thick grey band still covers the right side. | [`24_look_hero.py`](alpine/24_look_hero.py) | 1440 / 28 / 33 s |
+| [25 · Breaking up the bank](alpine/25_look_hero.jpg) | Vary the altitude of each current and curl the edges of the bank. Warm mist obscures parts of the cliff. | [`25_look_hero.py`](alpine/25_look_hero.py) | 1440 / 32 / 46 s |
+| [26 · Oblique ledges](alpine/26_look_hero.jpg) | Interrupt the long face with tapering ledges, vary mineral colour and thin the wisps at the slope. A few ledges on the left stand out too far. | [`26_look_hero.py`](alpine/26_look_hero.py) | 1600 / 32 / 47 s |
+| [27 · Daybreak final](../alpine.jpg) | Reduce the height of the ledges and refine the distant range. A 3392 × 1760 grid defines the main massif. Fine mist rises over cooler valley clouds. | [`27_final_hero.py`](alpine/27_final_hero.py) | 2560 / 64 / 168 s |
 
 <a name="courtyard"></a>
 

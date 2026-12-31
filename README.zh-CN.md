@@ -23,7 +23,7 @@
 | | |
 |---|---|
 | [![七号气闸 · 拉丝钢与冷暖灯带](docs/gallery/airlock.jpg)](docs/gallery/airlock.jpg)<br>**七号气闸 · 拉丝钢与冷暖灯带** · [`airlock.py`](scenes/airlock.py) · 48 spp | [![雨后大丽花 · 透光花瓣与露珠](docs/gallery/dahlia.jpg)](docs/gallery/dahlia.jpg)<br>**雨后大丽花 · 透光花瓣与露珠** · [`dahlia.py`](scenes/dahlia.py) · 64 spp |
-| [![破晓 · 雪线与岩层](docs/gallery/alpine.jpg)](docs/gallery/alpine.jpg)<br>**破晓 · 雪线与岩层** · [`alpine.py`](scenes/alpine.py) · 64 spp · [21 轮记录](docs/gallery/studies/README.zh-CN.md#alpine) | [![琥珀 · 棱纹玻璃与香水](docs/gallery/amber.jpg)](docs/gallery/amber.jpg)<br>**琥珀 · 棱纹玻璃与香水** · [`amber.py`](scenes/amber.py) · 64 spp |
+| [![破晓 · 雪线与岩层](docs/gallery/alpine.jpg)](docs/gallery/alpine.jpg)<br>**破晓 · 雪线与岩层** · [`alpine.py`](scenes/alpine.py) · 64 spp · [27 轮记录](docs/gallery/studies/README.zh-CN.md#alpine) | [![琥珀 · 棱纹玻璃与香水](docs/gallery/amber.jpg)](docs/gallery/amber.jpg)<br>**琥珀 · 棱纹玻璃与香水** · [`amber.py`](scenes/amber.py) · 64 spp |
 | [![轨道 · 292 片金属薄片](docs/gallery/orbit.jpg)](docs/gallery/orbit.jpg)<br>**轨道 · 292 片金属薄片** · [`orbit.py`](scenes/orbit.py) · 64 spp | [![花影庭院 · 灰泥拱廊与水波](docs/gallery/courtyard.jpg)](docs/gallery/courtyard.jpg)<br>**花影庭院 · 灰泥拱廊与水波** · [`courtyard.py`](scenes/courtyard.py) · 64 spp · [21 轮记录](docs/gallery/studies/README.zh-CN.md#courtyard) |
 
 ```bash

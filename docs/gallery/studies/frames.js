@@ -1,6 +1,6 @@
 const studies = {
   "alpine": {
-    "baseline": 13,
+    "baseline": 21,
     "frames": [
       {
         "n": 1,
@@ -275,8 +275,8 @@ const studies = {
         "spp": 64,
         "seconds": 275,
         "title": [
-          "Previous gallery frame",
-          "上版成片"
+          "First revision",
+          "第一次精修"
         ],
         "notes": [
           "Retain the 41 mm view, terrain and sky of round 12 for a 2560 × 1440 render with a 64-sample limit.",
@@ -449,14 +449,140 @@ const studies = {
         "spp": 64,
         "seconds": 133,
         "title": [
-          "Daybreak final",
-          "破晓成片"
+          "Previous gallery frame",
+          "上版成片"
         ],
         "notes": [
           "Increase the main terrain grid to 3280 × 1712 and lift the spindrift slightly. Inspect the cliffs, snow and cloud gaps with a 64-sample limit.",
           "主峰网格增至 3280 × 1712，略提高吹雪的可见度。以 64 采样为上限检查岩壁、积雪和云隙。"
         ],
         "source": "alpine/21_final_hero.py",
+        "img": "alpine/21_final_hero.jpg",
+        "lint": []
+      },
+      {
+        "n": 22,
+        "backend": "OptiX",
+        "file": "22_look_hero.png",
+        "stage": "look",
+        "w": 1408,
+        "h": 792,
+        "spp": 24,
+        "seconds": 26,
+        "title": [
+          "Offset fractures",
+          "错动断裂"
+        ],
+        "notes": [
+          "Remove repeating steps in the terrain and bands in the shader. Two intersecting fracture systems cut the cliff. Keep the clouds from round 21.",
+          "移去网格和材质中重复的等距层纹，用两组不连续裂隙分割岩面。保留第 21 轮的云雾，观察暗壁变化。"
+        ],
+        "source": "alpine/22_look_hero.py",
+        "img": "alpine/22_look_hero.jpg",
+        "lint": []
+      },
+      {
+        "n": 23,
+        "backend": "OptiX",
+        "file": "23_look_hero.png",
+        "stage": "look",
+        "w": 1440,
+        "h": 810,
+        "spp": 28,
+        "seconds": 29,
+        "title": [
+          "Runoff channels",
+          "汇流冲沟"
+        ],
+        "notes": [
+          "Route meltwater down steep slopes and cut channels at confluences. Too much snow collects in the gullies, leaving long white streaks.",
+          "按坡面高差分配融水，刻出汇流冲沟。沟中留雪过多，在暗壁上形成过长的白线。"
+        ],
+        "source": "alpine/23_look_hero.py",
+        "img": "alpine/23_look_hero.jpg",
+        "lint": []
+      },
+      {
+        "n": 24,
+        "backend": "OptiX",
+        "file": "24_look_hero.png",
+        "stage": "look",
+        "w": 1440,
+        "h": 810,
+        "spp": 28,
+        "seconds": 33,
+        "title": [
+          "Terrain lift",
+          "依地形抬升"
+        ],
+        "notes": [
+          "Reduce channel depth. Sample elevations from the mesh to lift fog along windward slopes. A thick grey band still covers the right side.",
+          "减浅雪沟，用地形网格生成高度图，让雾在迎风坡抬升。右侧云层连成了一条厚灰带。"
+        ],
+        "source": "alpine/24_look_hero.py",
+        "img": "alpine/24_look_hero.jpg",
+        "lint": []
+      },
+      {
+        "n": 25,
+        "backend": "OptiX",
+        "file": "25_look_hero.png",
+        "stage": "look",
+        "w": 1440,
+        "h": 810,
+        "spp": 32,
+        "seconds": 46,
+        "title": [
+          "Breaking up the bank",
+          "云缘与云隙"
+        ],
+        "notes": [
+          "Vary the altitude of each current and curl the edges of the bank. Warm mist obscures parts of the cliff.",
+          "让不同高度的气流卷起云缘，在云团之间留出空隙。山腰暖雾遮住部分岩壁。"
+        ],
+        "source": "alpine/25_look_hero.py",
+        "img": "alpine/25_look_hero.jpg",
+        "lint": []
+      },
+      {
+        "n": 26,
+        "backend": "OptiX",
+        "file": "26_look_hero.png",
+        "stage": "look",
+        "w": 1600,
+        "h": 900,
+        "spp": 32,
+        "seconds": 47,
+        "title": [
+          "Oblique ledges",
+          "侧向岩架"
+        ],
+        "notes": [
+          "Interrupt the long face with tapering ledges, vary mineral colour and thin the wisps at the slope. A few ledges on the left stand out too far.",
+          "用逐渐变薄的斜向岩架截断长岩壁，增加矿物色差，减淡贴坡雾。左侧几处岩架落差过大。"
+        ],
+        "source": "alpine/26_look_hero.py",
+        "img": "alpine/26_look_hero.jpg",
+        "lint": []
+      },
+      {
+        "n": 27,
+        "backend": "OptiX",
+        "file": "27_final_hero.png",
+        "stage": "final",
+        "w": 2560,
+        "h": 1440,
+        "spp": 64,
+        "seconds": 168,
+        "title": [
+          "Daybreak final",
+          "破晓成片"
+        ],
+        "notes": [
+          "Reduce the height of the ledges and refine the distant range. A 3392 × 1760 grid defines the main massif. Fine mist rises over cooler valley clouds.",
+          "收小岩架落差，增加远山细分。主峰使用 3392 × 1760 网格，保留从迎风坡抬升的薄雾和下方冷云。"
+        ],
+        "source": "alpine/27_final_hero.py",
         "img": "../alpine.jpg",
         "lint": []
       }
