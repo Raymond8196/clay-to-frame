@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClayToFrame · Render journal</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0 auto;max-width:1200px;padding:0 4vw 3rem;background:#151614;color:#f5f4ee;font:16px/1.5 Arial,sans-serif}
+header,.bar,footer {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,footer {padding:24px 0;border-bottom:1px solid #474841;font:14px monospace}
+header b,a,summary {color:#e9fa81}
+h2 {margin:22px 0 14px;font-size:clamp(28px,4vw,50px);line-height:1.1;letter-spacing:-.04em}
+span,.meta,footer {color:#b8baaf}
+.cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:18px;margin:22px 0 50px}
+button,summary,input {cursor:pointer}
+button {font:inherit;color:inherit;background:none;border:0;padding:0}
+img {width:100%;display:block}
+.pick {text-align:left;width:100%}
+.pick img {aspect-ratio:16/9;object-fit:contain;background:#0a0b09;margin-bottom:10px}
+.pick[aria-pressed=true] img {outline:2px solid #e9fa81;outline-offset:3px}
+.pick strong,.bar {font: bold 15px monospace;text-transform:uppercase}
+.meta,details,p {font-size:14px;margin:8px 0;overflow-wrap:anywhere}
+ul {padding-left:18px;color:#b8baaf}
+.stage {position:relative;background:#090a09;--split:45%}
+.stage img {max-height:65vh;object-fit:contain}
+.before,.stage input,.line {position:absolute;inset:0;width:100%;height:100%}
+.before {clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.stage input {opacity:0;margin:0;cursor:ew-resize}
+.stage:focus-within {outline:2px solid #e9fa81}
+.line {width:2px;left:var(--split);background:#e9fa81;pointer-events:none}
+.line:after {content:"↔";position:absolute;top:50%;transform:translate(-50%,-50%);border-radius:50%;padding:5px 10px;background:#e9fa81;color:#151614}
+.bar {padding:14px 0;border-bottom:1px solid #474841;font-size:13px}
+.bar button {padding:8px 14px;background:#e9fa81;color:#141513;border-radius:3px}
+.bar select {max-width:100%;font:inherit;color:inherit;background:#252624;padding:7px}
+@media(max-width:600px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{font-size:12px}header{font-size:12px}}
+</style>
+<header><b>◩ &nbsp;CLAYTOFRAME</b> RENDER JOURNAL</header>
+<main><section><h2>twin <span>/ hero</span></h2><div class="cards">
+            <article>
+              <button class="pick"><img src="img/twin-01.jpg" alt="twin 01 / clay" loading="lazy">
+              <strong>01 / clay</strong></button>
+              <div class="meta">2 s &nbsp; <a href="source/twin-01.py.txt" target="_blank" rel="noopener">View script ↗</a></div>
+              <p>从空场景搭建机身、上下镜筒、对焦轮和取景罩，先检查比例及落地情况。</p>
+            </article>
+            <article>
+              <button class="pick"><img src="img/twin-02.jpg" alt="twin 02 / clay" loading="lazy">
+              <strong>02 / clay</strong></button>
+              <div class="meta">2 s &nbsp; <a href="source/twin-02.py.txt" target="_blank" rel="noopener">View script ↗</a></div>
+              <p>首轮把弧度传给了使用角度的 geo.put，三个圆柱全朝上。改成 90 度，并把顶部实心块拆成四片取景罩。</p>
+            </article>
+            <article>
+              <button class="pick"><img src="img/twin-03.jpg" alt="twin 03 / clay" loading="lazy">
+              <strong>03 / clay</strong></button>
+              <div class="meta">2 s &nbsp; <a href="source/twin-03.py.txt" target="_blank" rel="noopener">View script ↗</a></div>
+              <p>第二轮的实心镜筒像两个瓶盖。加入阶梯镜筒、压圈、挡光环、凸透镜、滚花对焦轮和独立蒙皮。</p><details><summary>1 checks flagged</summary><ul><li>sharp-edge · element · 6.3x its own size in unbevelled edges</li></ul></details>
+            </article>
+            <article>
+              <button class="pick"><img src="img/twin-04.jpg" alt="twin 04 / look" loading="lazy">
+              <strong>04 / look</strong></button>
+              <div class="meta">4 s &nbsp; <a href="source/twin-04.py.txt" target="_blank" rel="noopener">View script ↗</a></div>
+              <p>锁定第三轮结构与机位，分别使用镍色金属、墨绿皮革、炭黑漆面和透射玻璃，检查暗部与反光。</p><details><summary>1 checks flagged</summary><ul><li>sharp-edge · element · 6.3x its own size in unbevelled edges</li></ul></details>
+            </article>
+            <article>
+              <button class="pick"><img src="img/twin-05.jpg" alt="twin 05 / look" loading="lazy">
+              <strong>05 / look</strong></button>
+              <div class="meta">7 s &nbsp; <a href="source/twin-05.py.txt" target="_blank" rel="noopener">View script ↗</a></div>
+              <p>铭牌和压圈空白，前板缺少操作件。加入原创 VELA 字标、镜头铭文、红色快门、同步插口及螺丝，延长背景消除地面边缘。</p><details><summary>1 checks flagged</summary><ul><li>sharp-edge · element · 6.3x its own size in unbevelled edges</li></ul></details>
+            </article>
+            <article>
+              <button class="pick"><img src="img/twin-06.jpg" alt="twin 06 / look" loading="lazy">
+              <strong>06 / look</strong></button>
+              <div class="meta">7 s &nbsp; <a href="source/twin-06.py.txt" target="_blank" rel="noopener">View script ↗</a></div>
+              <p>第五轮镜头铭文字被镜筒遮住。后退筒壁，磨圆玻璃边缘，加两条窄反光并降低背光强度。</p><details><summary>1 checks flagged</summary><ul><li>flat-material · coated_glass · constant Roughness</li></ul></details>
+            </article>
+            <article>
+              <button class="pick"><img src="img/twin-07.jpg" alt="twin 07 / look" loading="lazy">
+              <strong>07 / look</strong></button>
+              <div class="meta">10 s &nbsp; <a href="source/twin-07.py.txt" target="_blank" rel="noopener">View script ↗</a></div>
+              <p>镜头铭文已可见，但两条灯带在取景罩上形成了整块白反光。移动并调暗灯带，增加折叠铰链、卷片摇柄、计数窗和调节拨片。</p>
+            </article>
+            <article>
+              <button class="pick"><img src="img/twin-10.jpg" alt="twin 10 / final" loading="lazy">
+              <strong>10 / final</strong></button>
+              <div class="meta">60 s &nbsp; <a href="source/twin-10.py.txt" target="_blank" rel="noopener">View script ↗</a></div>
+              <p>近景确认红色指示位对准 f/8，去掉被镜筒挡住的序列号。回到原主机位，轻提曝光并减少辉光，输出 1280 × 1600 成片。</p>
+            </article></div></section><section><h2>twin <span>/ detail</span></h2><div class="cards">
+            <article>
+              <button class="pick"><img src="img/twin-08.jpg" alt="twin 08 / look" loading="lazy">
+              <strong>08 / look</strong></button>
+              <div class="meta">6 s &nbsp; <a href="source/twin-08.py.txt" target="_blank" rel="noopener">View script ↗</a></div>
+              <p>主视角能读清铭牌。单独推近检查上下镜头的铭文、玻璃边缘与快门装配，暂不改变几何。</p><details><summary>3 checks flagged</summary><ul><li>hidden · view · only 10% of it can be seen from this camera</li><li>hidden · take · only 8% of it can be seen from this camera</li><li>hidden · focus · only 0% of it can be seen from this camera</li></ul></details>
+            </article>
+            <article>
+              <button class="pick"><img src="img/twin-09.jpg" alt="twin 09 / look" loading="lazy">
+              <strong>09 / look</strong></button>
+              <div class="meta">10 s &nbsp; <a href="source/twin-09.py.txt" target="_blank" rel="noopener">View script ↗</a></div>
+              <p>近景发现下镜头的调节拨片没有刻度。为压圈加光圈值、红色指示线和内圈细线，复查拨片与铭牌。</p><details><summary>3 checks flagged</summary><ul><li>hidden · view · only 10% of it can be seen from this camera</li><li>hidden · take · only 8% of it can be seen from this camera</li><li>hidden · focus · only 0% of it can be seen from this camera</li></ul></details>
+            </article></div></section></main>
+<template id="player">
+  <div class="stage">
+    <img class="current" alt="">
+    <img class="before" alt="">
+    <div class="line"></div>
+    <input type="range" value="45" aria-label="Drag to compare renders" title="Drag to compare renders">
+  </div>
+  <div class="bar">
+    <label>Left <select aria-label="Left reference"></select></label>
+    <button class="play">▶ Replay</button>
+    <output aria-live="polite"></output>
+  </div>
+</template>
+<footer>ClayToFrame &nbsp; / &nbsp; Generated locally</footer>
+<script>
+for (const section of document.querySelectorAll('section')) {
+  const picks = [...section.querySelectorAll('.pick')];
+  if (picks.length === 1) {
+    picks[0].onclick = () => location.href = picks[0].querySelector('img').src;
+    continue;
+  }
+  section.querySelector('h2').after(document.querySelector('#player').content.cloneNode(true));
+  const find = selector => section.querySelector(selector);
+  const stage = find('.stage'), slider = find('input'), reference = find('select'), play = find('.play');
+  const label = n => picks[n].querySelector('strong').textContent;
+  let timer, index;
+  function display(n, target) {
+    const image = picks[n].querySelector('img');
+    target.src = image.src;
+    target.alt = image.alt;
+  }
+  function split(value) {
+    slider.value = value;
+    stage.style.setProperty('--split', value + '%');
+    find('.line').hidden = value === 0 || value === 100;
+  }
+  function show(n) {
+    index = n;
+    display(n, find('.current'));
+    find('output').textContent = 'Right ' + label(n);
+    picks.forEach((button, i) => button.setAttribute('aria-pressed', i === n));
+  }
+  function stop() {
+    clearInterval(timer);
+    timer = null;
+    play.textContent = '▶ Replay';
+  }
+  picks.forEach((button, n) => {
+    reference.add(new Option(label(n), n));
+    button.onclick = () => {stop(); show(n); split(0)};
+  });
+  reference.onchange = () => {stop(); display(reference.selectedIndex, find('.before')); split(45)};
+  slider.oninput = () => {stop(); split(+slider.value)};
+  play.onclick = () => {
+    if (timer) return stop();
+    play.textContent = 'Ⅱ Pause';
+    split(0);
+    show(0);
+    timer = setInterval(() => {
+      show(index + 1);
+      if (index === picks.length - 1) stop();
+    }, 1900);
+  };
+  show(picks.length - 1);
+  reference.onchange();
+}
+</script>
+</html>

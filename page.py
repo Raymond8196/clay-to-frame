@@ -1,36 +1,83 @@
 # SPDX-FileCopyrightText: 2026 Raymond8196
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""python page.py ROUNDS_DIR OUT_DIR : one page with every archived round of every scene, notes included"""
+"""Build an offline contact sheet and a comparison player for each camera."""
 
-import sys, os, json, html
+import argparse
+from collections import defaultdict
+from html import escape
+import json
+from pathlib import Path
+from urllib.parse import quote
+
 from PIL import Image
 
-src, out = sys.argv[1:3]
-os.makedirs(os.path.join(out, "img"), exist_ok=True)
-S = ""
-for n in sorted(os.listdir(src)):
-    j = os.path.join(src, n, "rounds.json")
-    if not os.path.exists(j):
-        continue
-    c = ""
-    for r in json.load(open(j, encoding="utf-8")):
-        i = Image.open(os.path.join(src, n, r["file"])).convert("RGB")
-        i.thumbnail((1400, 1400))
-        f = f"img/{n}-{r['n']:02d}.jpg"
-        i.save(os.path.join(out, f), quality=86)
-        L = "".join(f"<li>{html.escape(' '.join(w))}</li>" for w in r["lint"])
-        c += (
-            f"<figure><a href='{f}'><img src='{f}' width={i.width} height={i.height} loading=lazy alt='{n} {r['n']}'></a><figcaption><b>{r['n']}. {r['stage']} / {r['cam']}</b><p>{html.escape(r['note'])}</p>"
-            + (
-                f"<details><summary>{len(r['lint'])} 条检查提示</summary><ul>{L}</ul></details>"
-                if L
+
+def build(src: Path, out: Path, include_source=False):
+    images = out / "img"
+    images.mkdir(parents=True, exist_ok=True)
+    groups = defaultdict(list)
+    for manifest in sorted(src.glob("*/rounds.json")):
+        scene = manifest.parent.name
+        for record in json.loads(manifest.read_text(encoding="utf-8")):
+            source = manifest.parent / record["file"]
+            if (
+                source.resolve().parent != manifest.parent.resolve()
+                or source.suffix != ".png"
+            ):
+                raise ValueError(f"Invalid round image: {source}")
+            name = f"{scene}-{record['n']:02d}"
+            with Image.open(source) as image:
+                image.thumbnail((1400, 1400))
+                image.convert("RGB").save(images / (name + ".jpg"), quality=93)
+            script = source.with_suffix(".py")
+            link = ""
+            if include_source and script.is_file() and not script.is_symlink():
+                (out / "source").mkdir(exist_ok=True)
+                (out / "source" / (name + ".py.txt")).write_bytes(script.read_bytes())
+                link = f'<a href="source/{quote(name)}.py.txt" target="_blank" rel="noopener">View script ↗</a>'
+            warnings = "".join(
+                f"<li>{escape(' · '.join(w))}</li>" for w in record["lint"]
+            )
+            checks = (
+                f"<details><summary>{len(record['lint'])} checks flagged</summary><ul>{warnings}</ul></details>"
+                if warnings
                 else ""
             )
-            + "</figcaption></figure>"
+            caption = f"{record['n']:02d} / {escape(record['stage'])}"
+            groups[scene, record["cam"]].append(f"""
+            <article>
+              <button class="pick"><img src="img/{quote(name)}.jpg" alt="{escape(scene)} {caption}" loading="lazy">
+              <strong>{caption}</strong></button>
+              <div class="meta">{escape(str(record.get("seconds", "–")))} s &nbsp; {link}</div>
+              <p>{escape(record["note"])}</p>{checks}
+            </article>""")
+    sections = []
+    for (scene, cam), cards in groups.items():
+        sections.append(
+            f'<section><h2>{escape(scene)} <span>/ {escape(cam)}</span></h2><div class="cards">{"".join(cards)}</div></section>'
         )
-    S += f"<section><h2>{html.escape(n)}</h2><div>{c}</div></section>"
-open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(
-    f"""<!DOCTYPE html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>过程稿</title><style>:root{{color-scheme:light dark}}body{{font:16px/1.6 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;margin:0 auto;max-width:1240px;padding:20px}}div{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px}}figure{{margin:0}}img{{width:100%;height:auto;display:block}}p{{margin:2px 0}}</style>{S}"""
-)
-print("wrote", os.path.join(out, "index.html"))
+    template = (
+        Path(__file__)
+        .with_name("kit")
+        .joinpath("gallery.html")
+        .read_text(encoding="utf-8")
+    )
+    html = template.replace(
+        "<!-- rounds -->", "".join(sections) or "<p>No renders found.</p>"
+    )
+    (out / "index.html").write_text(html, encoding="utf-8")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("src", type=Path)
+    parser.add_argument("out", type=Path)
+    parser.add_argument(
+        "--include-source",
+        action="store_true",
+        help="Copy archived scripts into the gallery. Review for private information first.",
+    )
+    args = parser.parse_args()
+    build(args.src, args.out, args.include_source)
+    print("wrote", args.out / "index.html")

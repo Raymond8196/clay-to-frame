@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""A fictional 6x6 twin-lens camera. Dimensions below are in millimetres."""
+
+from math import pi, cos, sin, radians
+from kit import geo, mat, rig
+
+ASPECT = 4 / 5
+CAMS = {
+    "hero": dict(
+        loc=(0.205, -0.382, 0.203),
+        target=(0, -0.009, 0.077),
+        lens=72,
+        fstop=16,
+        focus=(0.01, -0.055, 0.076),
+    )
+}
+CONTACT = {"foot": 0.0}
+MUST_SEE = ("view", "take", "focus")
+FRONT = (pi / 2, 0, 0)
+SIDE = (0, pi / 2, 0)
+
+
+def mm(v):
+    return tuple(i * 0.001 for i in v)
+
+
+def box(name, pos, dims, m, edge=1, rot=(0, 0, 0)):
+    return geo.put(geo.rbox(name, mm(dims), m, edge * 0.001, 5), mm(pos), rot)
+
+
+def turned(name, pos, profile, m, rot=FRONT, grooves=None):
+    grip = None
+    if grooves:
+        a, b, count, d = grooves
+        grip = (a * 0.001, b * 0.001, count, d * 0.001)
+    return geo.put(
+        geo.lathe(name, [mm(p) for p in profile], m, knurl=grip), mm(pos), rot
+    )
+
+
+def disc(name, pos, r, h, m, rot=FRONT, edge=0.4):
+    return turned(
+        name, pos, [(0.001, 0), (r, 0, edge), (r, h, edge), (0.001, h)], m, rot
+    )
+
+
+def build():
+    grey = mat.plain("prototype", (0.21, 0.22, 0.22))
+    box("foot", (0, 0, 2), (76, 74, 4), grey)
+    box("case", (0, 0, 62), (80, 78, 116), grey, 5)
+    box("carrier", (0, -41, 57), (66, 8, 100), grey, 3)
+    disc("view", (0, -45, 82), 21, 15, grey)
+    disc("take", (0, -45, 33), 23, 18, grey)
+    disc("focus", (39, -4, 62), 18, 14, grey, SIDE)
+    box("hood", (0, 0, 136), (68, 68, 32), grey, 2)
+    box("floor", (0, 0, -5), (3000, 3000, 10), grey)
+    rig.world(lambda *args: ((0.48, 0.56, 0.65), 0.26))
+    rig.area((-0.27, -0.21, 0.36), (0, 0, 0.07), (0.23, 0.28), 5.5)
+    rig.area((0.22, 0.15, 0.25), (0, 0, 0.075), (0.08, 0.32), 4.2)

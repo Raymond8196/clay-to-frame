@@ -10,7 +10,7 @@ description: 用无头 Blender（bpy）从零生成几何和材质，通过看�
 
 ## 开始前
 
-1. 以本文件所在目录为技能根目录。优先使用该目录下的 `.venv/bin/python`。首次安装按 [README](README.md) 用 Python 3.13 创建虚拟环境并安装 `requirements.txt`（含 bpy 5.3.1）。
+1. 以本文件所在目录为技能根目录。优先使用该目录下的 `.venv/bin/python`。首次安装按 [README](README.zh-CN.md) 用 Python 3.13 创建虚拟环境并安装 `requirements.txt`（含 bpy 5.3.1）。
    下文命令以技能根目录为例。跨项目使用时，用技能目录中解释器、`run.py` 和 `page.py` 的绝对路径，把模板复制到用户项目的 `scenes/` 中，传入项目内的场景和存档路径。
 2. 判断物体类型，看 `references/by-type.md`。**真人、动物、写实人脸不要从零写**，直接说明要用扫描或人体底模。
 3. 写下真实尺寸（米）和零件清单。能找到参考照片就先看照片；找不到就写明"没有对照照片"。

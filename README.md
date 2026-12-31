@@ -1,18 +1,24 @@
 # ClayToFrame
 
-中文 · [English](README.en.md)
+English · [简体中文](README.zh-CN.md) · [30-second demo](docs/gallery/demo.mp4) · [Render journal](docs/gallery/twin/README.md)
 
-**从灰模到成片，用 Python 和 Blender 从零搭建写实场景。**
+**Build a scene in Python, then let a vision-capable agent inspect and refine each Blender render.** The examples generate geometry and materials in code without downloaded models or texture maps.
 
-ClayToFrame 用无头 Blender（`bpy`）生成几何和材质，不依赖现成模型或外部贴图。每轮渲染后，打开图片找出最不自然的细节，修改脚本，再用同一机位对比。
+![The same rangefinder in clay and with finished materials](docs/gallery/social-preview.jpg)
 
-它既是一套可以直接跑的 Python 工具，也是一份给 AI 助手用的技能 [`clay-to-frame`](SKILL.md)。
+## A twin-lens camera from scratch
 
-| 一次写完，不看图 | 按本流程看图修改 |
-|---|---|
-| ![对照组](docs/gallery/castle_before.jpg) | ![城堡](docs/gallery/castle.jpg) |
+The first render pointed both lenses upward. By round five the lens lettering was in the script but invisible in the image. [Follow all ten rounds](docs/gallery/twin/README.md) to see the fixes, including the exact scripts.
 
-## 快速开始
+| 01 · Wrong axis | 03 · Lens barrels | 06 · Coated glass | 10 · Final |
+|---|---|---|---|
+| ![1](docs/gallery/twin/img/twin-01.jpg) | ![3](docs/gallery/twin/img/twin-03.jpg) | ![6](docs/gallery/twin/img/twin-06.jpg) | ![10](docs/gallery/twin/img/twin-10.jpg) |
+
+Open [docs/index.html](docs/index.html) locally for the portfolio, comparison slider and replay. The rangefinder in the video is a separate lighting study.
+
+## Quick start
+
+Tested on Linux with CPython 3.13, bpy 5.3.1 and CPU rendering. The pinned bpy wheel requires a compatible Python version and platform.
 
 ```bash
 git clone https://github.com/Raymond8196/clay-to-frame.git
@@ -20,22 +26,29 @@ cd clay-to-frame
 python3.13 -m venv .venv && source .venv/bin/activate
 python -m pip install -r requirements.txt
 
-python run.py scenes/template.py stage=clay w=320 spp=4          # 快速灰模预览
-python run.py scenes/template.py stage=look note="第一次上材质"   # 上材质
-python run.py scenes/template.py stage=final                     # 成品
-python page.py scenes/rounds out                                 # 生成过程稿网页
+python run.py scenes/template.py stage=look w=640 spp=8
+python page.py scenes/rounds out
 ```
 
-打开 `out/index.html` 查看过程稿。每轮的 PNG、脚本副本和 `rounds.json` 保存在 `scenes/rounds/template/`。同一场景请按顺序渲染，各轮共用 `last.exr`，它只保留最近一次的原始图像。
+Open `out/index.html` to compare rounds. Each render adds a PNG, a script snapshot and a record in `scenes/rounds/template/rounds.json`. Run one render at a time per scene. Only the latest raw image is kept in `last.exr`.
 
-测试环境是 Linux、Python 3.13、bpy 5.3.1、纯 CPU。每个 bpy 版本只支持特定的 Python 版本，装不上时先核对这一点。
-有显卡可以加 `gpu=metal`、`gpu=optix` 或 `gpu=cuda`，这个选项还没有实测过。
+Use `cam=macro` for the mug close-up, `w=640` for width, `spp=16` for samples, `ev=0.5` for exposure or `blend=mug.blend` to save an editable project. GPU options (`gpu=metal`, `gpu=optix`, `gpu=cuda`) are untested.
 
-常用参数：`cam=机位名`、`w=宽度`、`spp=采样数`、`ev=曝光`、`blend=文件名.blend`（另存工程，可在 Blender 里打开）。
+### Render a full sequence
 
-## 作为 AI 技能使用
+Inspect the image and revise the script between commands. The CLI renders your edits. A human or a vision-capable agent decides what to change. Review the archived scripts for private data before sharing a gallery built with `--include-source`.
 
-先完成上面的克隆和依赖安装。在仓库根目录执行对应命令，将整个仓库链接到个人技能目录。已有同名技能时先检查原链接。
+```bash
+python run.py scenes/twin.py stage=clay w=640 spp=8
+python run.py scenes/twin.py stage=look w=768 spp=16
+python run.py scenes/twin.py stage=look cam=detail w=704 spp=24
+python run.py scenes/twin.py stage=final w=1280 spp=80 blend=twin.blend
+python page.py scenes/rounds out --include-source
+```
+
+## Use as an agent skill
+
+After installing the dependencies, run the relevant pair of commands from the repository root. Link the entire checkout so the agent can find the scripts and references. Check for an existing installation first.
 
 ```bash
 # Codex
@@ -47,58 +60,53 @@ mkdir -p "$HOME/.claude/skills"
 ln -s "$PWD" "$HOME/.claude/skills/clay-to-frame"
 ```
 
-在目标项目里开启新会话。Codex 用 `$clay-to-frame`，Claude Code 用 `/clay-to-frame`。例如：
+Start a new session in your project. Invoke `$clay-to-frame` in [Codex](https://developers.openai.com/codex/skills/) or `/clay-to-frame` in [Claude Code](https://code.claude.com/docs/en/skills). For example:
 
-> $clay-to-frame 用纯程序化材质做一只蓝釉陶杯。先渲染灰模，再从同一机位看釉面。把场景脚本和每轮图片保存在当前项目里。
+> $clay-to-frame Build a blue glazed mug with procedural materials. Render the clay form first, then inspect the glaze from the same angle. Keep the scene and all rounds in this project.
 
-只运行 Python 脚本无需安装技能。安装路径见 [Codex 文档](https://developers.openai.com/codex/skills/) 和 [Claude Code 文档](https://code.claude.com/docs/en/skills)。
+## How it works
 
-## 运行测试
+Copy `scenes/template.py` for a new scene. Define real dimensions, contact points, required visible parts and cameras. Run a clay pass for shape, a material pass for surfaces, then check a close-up before the final render. Inspect each image and change the one to four least convincing details. A person or vision-capable agent makes that judgment.
 
-在已激活的虚拟环境中运行 `python -m unittest discover -s tests -v`。测试会在临时目录里用 CPU 渲染陶杯与竖幅场景，检查存档编号、镜头可见性和过程稿网页。
-
-## 工作原理
-
-```
-场景脚本 ──> 搭建 ──> 自动检查 ──> 渲染 ──> 显影 ──> 存档
-   ^                                                │
-   └──── 只改最假的 1 到 4 处 <──── 看图找问题 <─────┘
-```
-
-代码负责让每一圈跑得快、不丢记录，并拦住低级错误。判断真假靠看图，这一步由使用者或能看图的 AI 完成。
-
-| 文件 | 作用 |
+| Module | Purpose |
 |---|---|
-| `run.py` | 总入口：载入场景、检查、渲染、存档 |
-| `kit/geo.py` | 形体：车削、挤出、圆角盒、扫掠、海量散布、噪声 |
-| `kit/mat.py` | 材质：颜色、粗糙度、凹凸都带变化 |
-| `kit/rig.py` | 相机、灯光、环境 |
-| `kit/lint.py` | 渲染前检查：悬空、尺寸不对、硬边、材质太平、部件被挡住 |
-| `kit/post.py` | 显影：辉光、暗角、颗粒、AgX |
-| `page.py` | 把每轮存档汇总成网页 |
-| `references/` | 踩过的坑，以及各类物体能不能从零做 |
-| `scenes/` | 场景脚本，新场景从 `template.py` 复制 |
-| `examples/castle/` | 框架成形之前写的城堡，独立运行 |
+| `run.py`, `kit/archive.py` | Load the scene, run checks, render and number each round |
+| `kit/geo.py`, `kit/mat.py` | Build geometry and vary color, roughness and surface relief |
+| `kit/rig.py`, `kit/lint.py` | Set up lights and cameras, check dimensions, contact, visibility and materials |
+| `kit/post.py`, `page.py` | Develop the EXR with bloom, vignette, grain and AgX, then publish a local gallery |
+| [Field notes](references/pitfalls.md) | Failure modes and fixes from the example scenes, in Chinese |
 
-## 样例
+## Examples
+
+An early castle experiment, from a simple blockout to a rebuilt scene.
+
+| Blockout | Rebuilt |
+|---|---|
+| ![Blockout](docs/gallery/castle_before.jpg) | ![Castle](docs/gallery/castle.jpg) |
+
+The castle in [examples/castle](examples/castle/) predates the toolkit and runs separately.
 
 | | |
 |---|---|
-| ![相机](docs/gallery/camera.jpg) `scenes/camera.py` | ![柠檬](docs/gallery/lemons.jpg) `scenes/lemons.py` |
-| ![蘑菇](docs/gallery/mushrooms.jpg) `scenes/mushrooms.py` | ![咖啡厅](docs/gallery/cafe.jpg) `scenes/cafe.py` |
-| ![雨天窗边](docs/gallery/rain.jpg) `scenes/rain.py` | ![水珠](docs/gallery/rain_drops.jpg) `scenes/rain.py cam=drops` |
-| ![陶杯](docs/gallery/mug.jpg) `scenes/template.py` | ![人头](docs/gallery/head.jpg) `scenes/head.py`，**失败案例** |
+| ![Camera](docs/gallery/camera.jpg) `scenes/camera.py` | ![Lemons](docs/gallery/lemons.jpg) `scenes/lemons.py` |
+| ![Mushrooms](docs/gallery/mushrooms.jpg) `scenes/mushrooms.py` | ![Café](docs/gallery/cafe.jpg) `scenes/cafe.py` |
+| ![Rain](docs/gallery/rain.jpg) `scenes/rain.py` | ![Drops](docs/gallery/rain_drops.jpg) `scenes/rain.py cam=drops` |
+| ![Mug](docs/gallery/mug.jpg) `scenes/template.py` | ![Head](docs/gallery/head.jpg) `scenes/head.py` **Failed experiment** |
 
-## 做不到的
+The head experiment struggled with facial anatomy. Use a scan or a human base mesh for realistic faces. Animals remain untested. The examples were judged visually without a matched reference photo for every scene.
 
-- 真人和人脸。皮肤和头发能过关，五官结构不行，要换扫描头模或人体底模。
-- 动物没有测过，预计同样困难。
-- 样例的真假都是看渲染图判断的，没有逐张对照真实照片。
+## Tests
 
-## 许可证与图片版权
+Run `python -m unittest discover -s tests -v` in the activated environment. The suite uses temporary directories and small CPU renders to check numbering, portrait framing, scene loading, snapshots and HTML output.
+
+## Contributing
+
+See the [contribution guide](CONTRIBUTING.md) for CPU tests, scene comparisons and pull requests.
+
+## License and image rights
 
 Copyright © 2026 Raymond8196.
 
-- **代码、场景脚本、技能与原创文档**采用 [GNU GPL 第 3 版或任何后续版本](LICENSE)（`GPL-3.0-or-later`），由使用者选择版本。本项目不提供任何担保。
-- **[展示图片](docs/gallery/COPYRIGHT.md)** 由 Raymond8196 保留所有权利，包括本页引用的图片。上述 GPL 授权不涵盖这些图片。
-- **自行渲染的作品**由你按所用素材的授权条件使用。ClayToFrame 不对你的渲染成果主张额外权利。
+- **Code, scene scripts, the agent skill and original documentation** are licensed under the [GNU General Public License](LICENSE), version 3 or, at your option, any later version (`GPL-3.0-or-later`). This project comes without any warranty.
+- **[Gallery images and video](docs/gallery/COPYRIGHT.md)**, including those shown on this page, are excluded from the GPL grant. Raymond8196 reserves all rights in these images.
+- **Your own renders** remain subject to the terms of any assets you use. ClayToFrame claims no additional rights in your output.
