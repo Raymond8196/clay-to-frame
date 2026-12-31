@@ -15,7 +15,10 @@ CAMS = {
     )
 }
 CONTACT = {"foot": 0.0}
-MUST_SEE = ("view", "take", "focus")
+MUST_SEE = {
+    "hero": ("view", "take", "focus"),
+    "detail": ("view_element", "take_element"),
+}
 FRONT = (90, 0, 0)
 SIDE = (0, 90, 0)
 
@@ -75,7 +78,7 @@ def optic(name, z, r, length, metal, paint, inside, glass):
         )
     disc("iris", (0, -48, z), 11, 1, inside)
     turned(
-        "element",
+        f"{name}_element",
         (0, -end + 7, z),
         [
             (0.001, -1),

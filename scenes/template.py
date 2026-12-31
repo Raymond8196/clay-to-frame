@@ -9,7 +9,10 @@ from kit import mat, rig
 
 SIZES = {"mug": (0.082, 0.082, 0.095)}  # 真实尺寸（米），名字对应下面的物体
 CONTACT = {"mug": 0.0}  # 静置物体应当接触的高度
-MUST_SEE = ("mug", "handle")  # 主机位里必须看得到的部件
+MUST_SEE = {
+    "hero": ("mug", "handle"),
+    "macro": ("mug",),
+}
 CAMS = {
     "hero": dict(loc=(0.22, -0.42, 0.20), target=(0, 0, 0.045), lens=70, fstop=5.6),
     "macro": dict(

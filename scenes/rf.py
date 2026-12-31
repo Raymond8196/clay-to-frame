@@ -17,7 +17,11 @@ CAMS = dict(
     )
 )
 CONTACT = {"base": 0}
-MUST_SEE = ("wrap", "objective", "cartridge")
+MUST_SEE = {
+    "hero": ("wrap", "objective", "cartridge"),
+    "film": ("cartridge",),
+    "macro": ("objective",),
+}
 
 
 def mm(values):

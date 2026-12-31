@@ -33,13 +33,16 @@ CAMS = {
     ),
 }
 CONTACT = {"body_bottom": 0.0, "can": 0.0007}
-MUST_SEE = ("focus", "glass1", "speed_dial", "can", "strap")
+MUST_SEE = {
+    "hero": ("focus", "glass1", "speed_dial", "can", "strap"),
+    "macro": ("glass1", "focus"),
+    "top": ("speed_dial",),
+}
 DEVELOP = dict(ev=0.25, bloom=0.25)
 
 
 def build():
     rng = np.random.default_rng(3)
-    A = mat.attr if hasattr(mat, "attr") else None
     PA = mat.painted("black_paint", (0.012, 0.012, 0.013), wear=1.9, r=0.0015)
     PB = mat.painted(
         "barrel_paint",
@@ -75,7 +78,16 @@ def build():
         coated("window_glass", 300, 1.5),
     )
 
-    # ------- body
+    body(PA, BK, LE, WG)
+    lens(PB, BK, SL, WH, RD, G1, G2)
+    controls(rng, PA, BK, CH, SL, WH)
+    straps()
+    film(BK)
+    table(rng)
+    light()
+
+
+def body(PA, BK, LE, WG):
     def ob(w, d, r=None):
         r = r or d / 2 - 1e-5
         return outline(
@@ -185,7 +197,9 @@ def build():
         t.bump(rb, 0.4, 0.0002),
     )
     win(-0.0125, 0.0662, 0.0170, 0.0072, m)
-    # ------- lens, built along z then turned to face -y
+
+
+def lens(PB, BK, SL, WH, RD, G1, G2):
     E = bpy.data.objects.new("lens", None)
     link(E)
     E.location = (0.0065, -0.0155, 0.0335)
@@ -439,7 +453,9 @@ def build():
         @ Matrix.Translation((0.0250, 0, 0.0146))
         @ Matrix.Rotation(math.radians(-90), 4, "Z")
     )
-    # ------- top controls
+
+
+def controls(rng, PA, BK, CH, SL, WH):
     zt = 0.0705
 
     def dial(n, x, y, r, h, m, k, z=zt, **kw):
@@ -724,7 +740,9 @@ def build():
             SL,
             10,
         )
-    # ------- strap
+
+
+def straps():
     LB = mat.leather("strap_leather", (0.105, 0.045, 0.018), 0.62)
 
     def strap(K, n=260, w=0.0095, th=0.0019):
@@ -805,7 +823,9 @@ def build():
             (-0.0712, 0.0, 0.0432, -1.45),
         ]
     )
-    # ------- film cassette
+
+
+def film(BK):
     FC = bpy.data.objects.new("cassette", None)
     link(FC)
     FC.location = (0.083, -0.066, 0.0131)
@@ -923,7 +943,9 @@ def build():
     o.parent = FC
     s = o.modifiers.new("s", "SOLIDIFY")
     s.thickness = 0.00014
-    # ------- table of boards
+
+
+def table(rng):
     WD = mat.wood(
         "table",
         (0.050, 0.024, 0.011),
@@ -970,7 +992,6 @@ def build():
         np.stack([s, s * rng.uniform(0.4, 1, 900), s * 0.6], 1),
         [sp],
     )
-    light()
 
 
 def light():

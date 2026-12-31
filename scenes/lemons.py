@@ -32,7 +32,11 @@ DEVELOP = dict(ev=-0.38, bloom=0.25)
 LINT_IGNORE = ("_",)
 TOP = 0.018
 CONTACT = {k: TOP for k in ("lemon_a", "lemon_b", "lemon_c", "half_a", "half_b")}
-MUST_SEE = ("cut_face", "napkin", "blade", "leaf_a")
+MUST_SEE = {
+    "hero": ("cut_face", "napkin", "blade", "leaf_a"),
+    "macro": ("cut_face",),
+    "cloth": ("napkin",),
+}
 
 
 def skin():
@@ -554,8 +558,7 @@ def knife():
         put(o, (k, 0, 0), parent=E)
 
 
-def napkin():
-    n, mm = 126, 101
+def napkin(n=126, mm=101, *, frames=48, mass=0.20):
     W, H = 0.50, 0.40
     u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, mm))
     u, v = u.ravel(), v.ravel()
@@ -633,47 +636,57 @@ def napkin():
     )
     mat.add_translucent(t, o, p_, c, 0.12)
     ob = mesh("napkin", V, gridf(n, mm), m, attrs={"cu": u * W, "cv": v * H})
-    sc = bpy.context.scene
-    sc.frame_start = 1
-    sc.frame_end = 48
-    col = []
-    pl = mesh(
-        "_floor", [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]], [[0, 1, 2, 3]]
-    )
-    col.append(pl)
-    b = rbox("_boardcol", (0.34, 0.215, TOP), None, 0.004, 2)
-    put(b, (0.03, 0.02, TOP / 2), (0, 0, -7))
-    col.append(b)
-    for c_ in col:
-        k = c_.modifiers.new("c", "COLLISION")
-        c_.collision.thickness_outer = 0.0012
-        c_.collision.cloth_friction = 18
-        c_.collision.damping = 0.8
-    cl = ob.modifiers.new("cl", "CLOTH")
-    s = cl.settings
-    s.quality = 5
-    s.mass = 0.20
-    s.tension_stiffness = 30
-    s.compression_stiffness = 30
-    s.shear_stiffness = 12
-    s.bending_stiffness = 1.1
-    s.air_damping = 3.0
-    cs = cl.collision_settings
-    cs.collision_quality = 2
-    cs.distance_min = 0.0012
-    cs.use_self_collision = True
-    cs.self_distance_min = 0.0014
-    cl.point_cache.frame_end = 48
 
+    # Keep the entire solver setup in the cached function. Its source, including
+    # collision and cloth settings, and the external inputs below form the key.
     def sim():
-        for f in range(1, 49):
-            sc.frame_set(f)
-        e = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
-        return coords(e)
+        sc = bpy.context.scene
+        previous = sc.frame_start, sc.frame_end, sc.frame_current
+        sc.frame_start = 1
+        sc.frame_end = frames
+        col = []
+        pl = mesh(
+            "_floor", [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]], [[0, 1, 2, 3]]
+        )
+        col.append(pl)
+        b = rbox("_boardcol", (0.34, 0.215, TOP), None, 0.004, 2)
+        put(b, (0.03, 0.02, TOP / 2), (0, 0, -7))
+        col.append(b)
+        for c_ in col:
+            c_.modifiers.new("c", "COLLISION")
+            c_.collision.thickness_outer = 0.0012
+            c_.collision.cloth_friction = 18
+            c_.collision.damping = 0.8
+        cl = ob.modifiers.new("cl", "CLOTH")
+        s = cl.settings
+        s.quality = 5
+        s.mass = mass
+        s.tension_stiffness = 30
+        s.compression_stiffness = 30
+        s.shear_stiffness = 12
+        s.bending_stiffness = 1.1
+        s.air_damping = 3.0
+        cs = cl.collision_settings
+        cs.collision_quality = 2
+        cs.distance_min = 0.0012
+        cs.use_self_collision = True
+        cs.self_distance_min = 0.0014
+        cl.point_cache.frame_end = sc.frame_end
 
-    R = cached("napkin", sim, V)
-    ob.modifiers.clear()
-    sc.frame_set(1)
+        try:
+            for frame in range(1, sc.frame_end + 1):
+                sc.frame_set(frame)
+            return coords(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        finally:
+            ob.modifiers.clear()
+            for collider in col:
+                data = collider.data
+                bpy.data.objects.remove(collider, do_unlink=True)
+                bpy.data.meshes.remove(data)
+            sc.frame_start, sc.frame_end, frame = previous
+            sc.frame_set(frame)
+
+    R = cached("napkin", sim, V, n, mm, TOP, frames, mass)
     R = R.astype(float)
     R[:, 2] = np.maximum(R[:, 2], 0.0004)
     # hem: the border is folded double
@@ -694,8 +707,6 @@ def napkin():
     q = ob.modifiers.new("so", "SOLIDIFY")
     q.thickness = 0.0007
     q.offset = 0
-    for c_ in col:
-        bpy.data.objects.remove(c_)
 
 
 def table():

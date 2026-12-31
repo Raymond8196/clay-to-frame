@@ -8,7 +8,8 @@ from mathutils import Matrix, Vector
 from scipy.spatial import cKDTree
 from kit.geo import *
 from kit import mat, rig
-from scenes import cafe as C
+from kit.props.book import book
+from kit.props.coffee import coffee
 
 ASPECT = 3 / 2
 BOUNCES = 12
@@ -40,7 +41,12 @@ CAMS["book"] = dict(
     loc=(0.10, -0.27, 0.23), target=(0.158, 0.01, 0.02), lens=60, fstop=8.0
 )
 CONTACT = {"saucer": 0.0, "cover_bottom": 0.0, "candle_cup": 0.0}
-MUST_SEE = ("cup", "latte", "cover_top", "candle_cup", "spoon")
+MUST_SEE = {
+    "hero": ("cup", "latte", "cover_top", "candle_cup", "spoon"),
+    "cup": ("cup", "latte", "spoon"),
+    "book": ("cover_top",),
+    "drops": (),
+}
 CLAY_HIDE = ("window_pane", "_rain", "_steam", "_film")
 LINT_IGNORE = ("_", "out_", "window_pane")
 DEVELOP = dict(ev=0.12, bloom=0.55, thr=0.85)
@@ -769,10 +775,10 @@ def light():
 
 def build():
     counter()
-    C.coffee()
+    coffee()
     bpy.data.objects["_cupset"].location = (-0.072, -0.055, 0)
     bpy.data.objects["_cupset"].rotation_euler = (0, 0, D2R(8))
-    C.book()
+    book()
     b = bpy.data.objects["_book"]
     b.location = (0.158, 0.000, 0)
     b.rotation_euler = (0, 0, D2R(-15))

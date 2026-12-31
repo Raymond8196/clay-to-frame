@@ -29,7 +29,11 @@ DEVELOP = dict(ev=0.0, bloom=0.55, thr=0.9)
 SIZES = {"cap_0": (0.041, 0.041, 0.018)}
 LINT_IGNORE = ("_", "moss", "needle", "fern", "grass", "leaf", "gills")
 BOUNCES = 8
-MUST_SEE = ("cap_0", "gills_0", "stem_0")
+MUST_SEE = {
+    "hero": ("cap_0", "gills_0", "stem_0"),
+    "macro": ("cap_0", "gills_0"),
+    "wide": ("cap_0", "stem_0"),
+}
 
 
 def ground(x, y):

@@ -260,9 +260,9 @@ def extrude(name, pts, h, mat, bev=0.0005, seg=3):
     bm = bmesh.new()
     v = [bm.verts.new((x, y, 0)) for x, y in pts]
     f = bm.faces.new(v)
-    if f.normal.z > 0 or True:
-        bm.normal_update()
-    if f.normal.z > 0:
+    bm.normal_update()
+    # extrude_face_region copies the source normal to the moving cap.
+    if f.normal.z * h < 0:
         f.normal_flip()
     g = bmesh.ops.extrude_face_region(bm, geom=[f])
     t = [e for e in g["geom"] if isinstance(e, bmesh.types.BMVert)]
@@ -282,6 +282,7 @@ def extrude(name, pts, h, mat, bev=0.0005, seg=3):
         bmesh.ops.bevel(
             bm, geom=rim, offset=bev, segments=seg, profile=0.5, affect="EDGES"
         )
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     return _bm(name, bm, mat)
 
 
@@ -448,20 +449,28 @@ def align(N_, spin=0.0):
 
 
 def cached(name, fn, *key):
-    """run a slow simulation once; reuse it until its inputs change"""
-    import hashlib, os, sys, time, inspect
+    """Cache a simulation. Pass every input defined outside fn as a key."""
+    import hashlib, inspect, sys, time
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
 
-    h = hashlib.md5(
-        b"".join(np.asarray(k, np.float32).tobytes() for k in key)
-        + inspect.getsource(fn).encode()
-    ).hexdigest()[:10]
-    d = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "cache")
-    os.makedirs(d, exist_ok=True)
-    f = os.path.join(d, f"{name}_{h}.npy")
-    if os.path.exists(f):
-        return np.load(f)
-    t = time.time()
-    r = fn()
-    np.save(f, r)
-    print(f"SIM {name} {time.time() - t:.0f}s")
-    return r
+    digest = hashlib.sha256(inspect.getsource(fn).encode())
+    for value in (bpy.app.version, *key):
+        array = np.asarray(value)
+        if array.dtype.hasobject:
+            raise TypeError("Simulation keys must be scalar values or arrays")
+        digest.update(repr((array.dtype.str, array.shape)).encode())
+        digest.update(array.tobytes())
+    directory = Path(sys.argv[1]).absolute().parent / "cache"
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{name}_{digest.hexdigest()[:24]}.npy"
+    if path.exists():
+        return np.load(path, allow_pickle=False)
+    start = time.monotonic()
+    result = fn()
+    with TemporaryDirectory(dir=directory) as tmp:
+        temporary = Path(tmp) / path.name
+        np.save(temporary, result, allow_pickle=False)
+        temporary.replace(path)
+    print(f"SIM {name} {time.monotonic() - start:.0f}s")
+    return result

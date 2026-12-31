@@ -13,40 +13,41 @@ CAMS = {
 DEVELOP = dict(ev=-0.39, bloom=0.14, vig=0.152, grain=0.01)
 
 
+def plaster(name, color):
+    m, t, o = mat.new(name)
+    pos = t.pos()
+    n = t.noise(pos, 96, 4)
+    # Pigment mottling and water marks collect near the foot of the wall.
+    wet = t.rng(
+        t.m("ADD", t.xyz(pos)[2], t.mul(0.24, t.noise(pos, 5, 6))),
+        0.08,
+        0.44,
+        0.52,
+        0,
+    )
+    aged = t.mix(wet, color, tuple(0.42 * v for v in color))
+    mat.fin(
+        t,
+        o,
+        t.tone(
+            t.tone(t.tone(aged, 0.48, pos, 1.25), 0.31, pos, 8),
+            0.33,
+            pos,
+            103,
+        ),
+        t.rng(n, 0.3, 0.7, 0.66, 0.86),
+        t.bump(
+            t.noise(pos, 480, 3),
+            0.32,
+            0.0008,
+            t.bump(n, 0.55, 0.0049, t.bump(t.noise(pos, 3.4, 6), 0.48, 0.014)),
+        ),
+    )
+    return m
+
+
 def build():
     rng = np.random.default_rng(276)
-
-    def plaster(name, color):
-        m, t, o = mat.new(name)
-        pos = t.pos()
-        n = t.noise(pos, 96, 4)
-        # Pigment mottling and water marks collect near the foot of the wall.
-        wet = t.rng(
-            t.m("ADD", t.xyz(pos)[2], t.mul(0.24, t.noise(pos, 5, 6))),
-            0.08,
-            0.44,
-            0.52,
-            0,
-        )
-        aged = t.mix(wet, color, tuple(0.42 * v for v in color))
-        mat.fin(
-            t,
-            o,
-            t.tone(
-                t.tone(t.tone(aged, 0.48, pos, 1.25), 0.31, pos, 8),
-                0.33,
-                pos,
-                103,
-            ),
-            t.rng(n, 0.3, 0.7, 0.66, 0.86),
-            t.bump(
-                t.noise(pos, 480, 3),
-                0.32,
-                0.0008,
-                t.bump(n, 0.55, 0.0049, t.bump(t.noise(pos, 3.4, 6), 0.48, 0.014)),
-            ),
-        )
-        return m
 
     lime = plaster("chalk", (0.83, 0.695, 0.49))
     peach = plaster("terracotta", (0.68, 0.197, 0.084))
@@ -333,6 +334,13 @@ def build():
         x0, x1 = (-3.01, -2.81) if sign == -1 else (2.81, 2.92)
         paving(x0, x1, -5.8, -0.19, 0.011, 7, 0.29, 0.191)
         box((3.1 * sign, -3, -0.56), (0.52, 6.42, 0.76), sand)
+    pool(box, rng)
+    # Isolate the older vine and water seeds from changes to the pots.
+    rng.bit_generator.advance(148)
+    garden(pots, trim, dark, sand, rng)
+
+
+def pool(box, rng):
     # A curved wave mesh refracts the tile bed. The caustic network is a
     # material approximation because the standard CPU rig disables caustics.
     tile, t, o = mat.new("celadon mosaic")
@@ -396,8 +404,8 @@ def build():
         z += 0.016 / k * np.sin((x * cos(a) + y * sin(a)) * k + rng.uniform(0, 2 * pi))
     g.mesh("ripples", np.stack((x, y, z), -1), g.gridf(441, 492), water)
 
-    # Isolate the older vine and water seeds from changes to the pots.
-    rng.bit_generator.advance(148)
+
+def garden(pots, trim, dark, sand, rng):
     grow = np.random.default_rng(1059)
     up = np.array([0.0, 0.0, 1.0])
 
@@ -478,14 +486,14 @@ def build():
         "olive wood", (0.042, 0.027, 0.016), (0.225, 0.153, 0.079), axis=2, s=2
     )
 
-    def olive_stem(pts, start, end):
+    def olive_stem(pts, start, end, finish=bark):
         pts = np.array(pts)
         pts[1:-1] = pts[1:-1] * 0.6 + 0.2 * (pts[:-2] + pts[2:])
         g.tube(
             "branch",
             pts,
             np.linspace(start, end, len(pts)),
-            bark,
+            finish,
             seg=9 if start > 0.006 else 8,
             cap=False,
         )
@@ -494,7 +502,7 @@ def build():
     # about the midrib so they catch alternating sky and sun reflections.
     blades = []
 
-    def spray(start, vec, width=1.0, droop=0.035):
+    def spray(start, vec, width=1.0, droop=0.035, finish=bark):
         steps = grow.integers(6, 11)
         t = np.linspace(0, 1, steps + 1)
         pts = (
@@ -504,7 +512,7 @@ def build():
             + grow.normal(0, 0.002, (steps + 1, 3))
         )
         pts[0] = start
-        olive_stem(pts, 0.0033, 0.00064)
+        olive_stem(pts, 0.0033, 0.00064, finish)
         a = grow.random() * 2 * pi
         for k in range(1, steps + 1):
             a += grow.uniform(1.04, 1.84)
@@ -666,6 +674,56 @@ def build():
         rosette(
             c + 0.078 * np.array([cos(i * 2.1), sin(i * 2.1), 0]), 0.131 + 0.025 * i, 19
         )
+
+    # The foreground boughs share the vine bark in the original render.
+    foreground = vine_beds(trim, dark, sand, rng)
+
+    # An olive branch dips into the frame in front of the left wall.
+    # Keep space between the lower sprays so the stucco shows through.
+    boughs = [
+        [
+            (-0.93, -7.38, 3.12),
+            (-0.41, -7.47, 3.025),
+            (-0.17, -7.46, 2.972),
+            (0.09, -7.54, 2.952),
+            (0.32, -7.63, 2.86),
+        ],
+        [
+            (-0.41, -7.47, 3.025),
+            (-0.354, -7.64, 2.948),
+            (-0.31, -7.77, 2.797),
+            (-0.287, -7.88, 2.63),
+        ],
+        [(-0.17, -7.46, 2.972), (-0.032, -7.32, 2.851), (0.103, -7.21, 2.778)],
+        [(-0.93, -7.38, 3.12), (-0.792, -7.14, 2.688), (-0.678, -7.04, 2.489)],
+    ]
+    for i, anchors in enumerate(boughs):
+        points = np.array(anchors) + [-0.311, 0, 0.133]
+        olive_stem(points, 0.022 if i == 0 else 0.009, 0.0025, foreground)
+        for a, b in zip(points, points[1:]):
+            for f in np.linspace(0.12, 1, 4):
+                q = a + (b - a) * f
+                direction = np.array(
+                    [
+                        grow.uniform(-0.02, 0.234),
+                        grow.uniform(-0.188, 0.204),
+                        grow.uniform(-0.195, 0.126),
+                    ]
+                )
+                spray(q, direction, 1.14, 0.03, foreground)
+                if grow.random() < 0.49:
+                    spray(
+                        q + direction,
+                        direction * 0.48 + [0.061, 0, -0.082],
+                        1.18,
+                        0.026,
+                        foreground,
+                    )
+    flush_leaves()
+
+
+def vine_beds(trim, dark, sand, rng):
+    up = np.array([0.0, 0.0, 1.0])
     rig.world(
         lambda t, x, y, z, d: (
             t.mix(t.rng(z, -0.12, 0.32), (0.52, 0.75, 0.97), (0.036, 0.25, 0.642)),
@@ -698,6 +756,20 @@ def build():
     g.mesh(
         "outer canopy", masks, np.arange(len(masks)).reshape(-1, 4), shade, smooth=False
     )
+    bark = bougainvillea(rng)
+    # Poolside bounce catches the inside of the arch.
+    rig.area(
+        (-0.4, -1.68, 0.13),
+        (-0.6, 1.94, 2.16),
+        (3.6, 1.1),
+        114,
+        (0.39, 0.89, 1),
+        visible=False,
+    )
+    return bark
+
+
+def bougainvillea(rng):
     # Bougainvillea: wood, leaf clusters and papery, backlit bracts.
     bark, t, o = mat.new("old vine")
     grooves = t.noise(t.scale(t.pos(), (8, 8, 0.52)), 11, 5, 0.66, 0.38)
@@ -869,54 +941,4 @@ def build():
         flower,
         attrs={"colour": rng.random(len(petals))},
     )
-
-    # Poolside bounce catches the inside of the arch.
-    rig.area(
-        (-0.4, -1.68, 0.13),
-        (-0.6, 1.94, 2.16),
-        (3.6, 1.1),
-        114,
-        (0.39, 0.89, 1),
-        visible=False,
-    )
-    # An olive branch dips into the frame in front of the left wall.
-    # Keep space between the lower sprays so the stucco shows through.
-    boughs = [
-        [
-            (-0.93, -7.38, 3.12),
-            (-0.41, -7.47, 3.025),
-            (-0.17, -7.46, 2.972),
-            (0.09, -7.54, 2.952),
-            (0.32, -7.63, 2.86),
-        ],
-        [
-            (-0.41, -7.47, 3.025),
-            (-0.354, -7.64, 2.948),
-            (-0.31, -7.77, 2.797),
-            (-0.287, -7.88, 2.63),
-        ],
-        [(-0.17, -7.46, 2.972), (-0.032, -7.32, 2.851), (0.103, -7.21, 2.778)],
-        [(-0.93, -7.38, 3.12), (-0.792, -7.14, 2.688), (-0.678, -7.04, 2.489)],
-    ]
-    for i, anchors in enumerate(boughs):
-        points = np.array(anchors) + [-0.311, 0, 0.133]
-        olive_stem(points, 0.022 if i == 0 else 0.009, 0.0025)
-        for a, b in zip(points, points[1:]):
-            for f in np.linspace(0.12, 1, 4):
-                q = a + (b - a) * f
-                direction = np.array(
-                    [
-                        grow.uniform(-0.02, 0.234),
-                        grow.uniform(-0.188, 0.204),
-                        grow.uniform(-0.195, 0.126),
-                    ]
-                )
-                spray(q, direction, 1.14, 0.03)
-                if grow.random() < 0.49:
-                    spray(
-                        q + direction,
-                        direction * 0.48 + [0.061, 0, -0.082],
-                        1.18,
-                        0.026,
-                    )
-    flush_leaves()
+    return bark
