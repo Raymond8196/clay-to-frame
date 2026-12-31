@@ -64,5 +64,6 @@ el('play').onclick=()=>{
 };
 document.onkeydown=e=>{if(['SELECT','INPUT'].includes(e.target.tagName))return;
  if(['ArrowRight','ArrowLeft'].includes(e.key)){stop();update(Math.max(1,Math.min(14,idx+(e.key==='ArrowRight'?1:-1))))}};
-el('ref').value=1;update(14,true);
+const film = location.hash === '#film';
+el('ref').value=film?6:1;update(film?7:14,true);
 </script></html>

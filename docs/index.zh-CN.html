@@ -1,52 +1,116 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ClayToFrame · 旁轴相机的 14 轮渲染</title>
-<meta name="description" content="回放 RF-35 建模过程，浏览十个用 Python 搭建的 Blender 场景。">
-<meta property="og:image" content="gallery/social-preview.zh-CN.jpg">
-<style>
-*{box-sizing:border-box}
-body{margin:auto;padding:0 5vw;background:#151614;color:#f5f4ee;font:17px/1.55 Arial,sans-serif;max-width:1550px}
-header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
-header,footer{font:15px monospace;border-bottom:1px solid #454640;padding:24px 0}
-b,a{color:#ffcc79}a{text-underline-offset:5px}
-h1,h2{letter-spacing:-.028em;line-height:1.04;margin:0}
-h1{font-size:clamp(38px,5.25vw,86px)}h2{font-size:clamp(32px,4vw,66px)}
-p{color:#c5c6bd;max-width:57ch}
-section{margin:5vw 0;display:grid;grid-template-columns:1fr 2fr;align-items:center;gap:4vw}
-video,img{display:block;width:100%}
-video{border-radius:5px}
-.cta{display:inline-block;background:#ffcc79;color:#10110e;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:4px;margin-top:10px}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px;margin:26px 0 48px}
-figure{margin:0}figure img{height:auto;border-radius:4px}
-figcaption{font:14px monospace;margin:10px 0;color:#c3c4bd}
-footer{border-top:1px solid #454640;border-bottom:0;font-size:13px}
-@media(max-width:820px){section,.grid{grid-template-columns:1fr}header{font-size:13px}section{margin:36px 0}video{margin-top:14px}}
-nav{gap:16px}figcaption{line-height:1.75} .kicker{font:14px monospace;color:#ffcc79;letter-spacing:2px;margin-bottom:16px}section>*{min-width:0} @media(max-width:500px){nav{font-size:12px}header{gap:12px}section{gap:20px}}
-</style>
-<header><b>◩ &nbsp; CLAYTOFRAME</b><nav><a href="#portfolio">作品</a><a href="gallery/rf/index.zh-CN.html">逐轮回放</a><a href="index.html" lang="en">English</a><a href="https://github.com/Raymond8196/clay-to-frame">GitHub ↗</a></nav></header>
+<title>ClayToFrame · 一台旁轴相机的 14 轮渲染</title>
+<meta name="description" content="从灰模到成片，逐轮看图修改。查看每一轮的 Python 源码，也可以自己换个机位重拍。">
+<meta property="og:title" content="ClayToFrame · 一台旁轴相机的 14 轮渲染">
+<meta property="og:description" content="从灰模到成片，逐轮看图修改。查看每一轮的 Python 源码，也可以自己换个机位重拍。">
+<meta property="og:image" content="https://raymond8196.github.io/clay-to-frame/gallery/social-preview.zh-CN.jpg">
+<meta property="og:image:alt" content="ClayToFrame · RF-35 旁轴相机">
+<link rel="stylesheet" href="site.css">
+<header>
+  <b><span>◩</span> CLAYTOFRAME</b>
+  <nav>
+    <a href="#portfolio">作品</a>
+    <a href="gallery/rf/index.zh-CN.html">逐轮回放</a>
+    <a href="index.html" lang="en">English</a>
+    <a href="https://github.com/Raymond8196/clay-to-frame/">GitHub ↗</a>
+  </nav>
+</header>
 <main>
-<section>
-<div><div class="kicker">RF–35 &nbsp; / &nbsp; PYTHON + BLENDER</div>
-<h1>一台旁轴<br>十四轮渲染</h1>
-<p>从第一版灰模，到黑漆、皮革缝线和镜头镀膜。每一轮都可以查看当时的图片和 Python 源码。</p>
-<a class="cta" href="gallery/rf/index.zh-CN.html">拖动对比 14 轮渲染 →</a></div>
-<video controls playsinline preload="metadata" poster="gallery/rf/img/14.jpg" aria-label="44 秒无声演示，内嵌中文字幕" src="gallery/demo.zh-CN.mp4"></video>
-</section>
-<h2 id="portfolio">相机之外</h2>
-<p>点击图片放大，点击文件名打开场景脚本。几何和材质均由代码生成。</p>
-<div class="grid">
-<figure><a href="gallery/airlock.jpg"><img loading="lazy" src="gallery/airlock.jpg" alt="七号气闸 · 拉丝钢与冷暖灯带" width="1600" height="900"></a><figcaption>01 / 七号气闸 · 拉丝钢与冷暖灯带 · <a href="../scenes/airlock.py">airlock.py</a></figcaption></figure>
-<figure><a href="gallery/dahlia.jpg"><img loading="lazy" src="gallery/dahlia.jpg" alt="雨后大丽花 · 透光花瓣与露珠" width="1600" height="900"></a><figcaption>02 / 雨后大丽花 · 透光花瓣与露珠 · <a href="../scenes/dahlia.py">dahlia.py</a></figcaption></figure>
-<figure><a href="gallery/alpine.jpg"><img loading="lazy" src="gallery/alpine.jpg" alt="破晓 · 雪线与岩层" width="2560" height="1440"></a><figcaption>03 / 破晓 · 雪线与岩层 · <a href="../scenes/alpine.py">alpine.py</a> · <a href="gallery/studies/index.html#alpine-zh">27 轮记录 ↗</a></figcaption></figure>
-<figure><a href="gallery/amber.jpg"><img loading="lazy" src="gallery/amber.jpg" alt="琥珀 · 棱纹玻璃与香水" width="1600" height="900"></a><figcaption>04 / 琥珀 · 棱纹玻璃与香水 · <a href="../scenes/amber.py">amber.py</a></figcaption></figure>
-<figure><a href="gallery/orbit.jpg"><img loading="lazy" src="gallery/orbit.jpg" alt="轨道 · 292 片金属薄片" width="1600" height="900"></a><figcaption>05 / 轨道 · 292 片金属薄片 · <a href="../scenes/orbit.py">orbit.py</a></figcaption></figure>
-<figure><a href="gallery/courtyard.jpg"><img loading="lazy" src="gallery/courtyard.jpg" alt="花影庭院 · 灰泥拱廊与水波" width="2560" height="1440"></a><figcaption>06 / 花影庭院 · 灰泥拱廊与水波 · <a href="../scenes/courtyard.py">courtyard.py</a> · <a href="gallery/studies/index.html#courtyard-zh">21 轮记录 ↗</a></figcaption></figure>
-<figure><a href="gallery/rain.jpg"><img loading="lazy" src="gallery/rain.jpg" alt="雨夜 · 窗上水痕" width="1600" height="900"></a><figcaption>07 / 雨夜 · 窗上水痕 · <a href="../scenes/rain.py">rain.py</a></figcaption></figure>
-<figure><a href="gallery/lemons.jpg"><img loading="lazy" src="gallery/lemons.jpg" alt="静物 · 柠檬与亚麻" width="1600" height="900"></a><figcaption>08 / 静物 · 柠檬与亚麻 · <a href="../scenes/lemons.py">lemons.py</a></figcaption></figure>
-<figure><a href="gallery/mushrooms.jpg"><img loading="lazy" src="gallery/mushrooms.jpg" alt="林下 · 透光菌褶" width="1600" height="900"></a><figcaption>09 / 林下 · 透光菌褶 · <a href="../scenes/mushrooms.py">mushrooms.py</a></figcaption></figure>
-<figure><a href="gallery/cafe.jpg"><img loading="lazy" src="gallery/cafe.jpg" alt="午后 · 咖啡与花" width="1600" height="900"></a><figcaption>10 / 午后 · 咖啡与花 · <a href="../scenes/cafe.py">cafe.py</a></figcaption></figure>
-</div></main>
-<footer>© 2026 Raymond8196 · <a href="gallery/COPYRIGHT.md">展示图片与视频保留版权</a> <a href="gallery/rf/index.zh-CN.html">查看 RF-35 实验记录 →</a></footer>
+  <section class="hero">
+    <div>
+      <div class="eyebrow">RF–35 &nbsp; / &nbsp; PYTHON + BLENDER</div>
+      <h1>一台旁轴相机<br><em>十四轮渲染</em></h1>
+      <p>从灰模到黑漆机身和镀膜镜片。跟着 AI 看每次改了什么，逐轮对照渲染图和 Python 源码。</p>
+      <div class="actions">
+        <a class="cta" href="gallery/rf/index.zh-CN.html">回放 14 轮 →</a>
+        <a href="#try">本地试跑</a>
+        <a href="#prompt">一句话创作</a>
+      </div>
+    </div>
+    <figure>
+      <video controls playsinline preload="metadata" poster="gallery/rf/img/14.jpg" aria-label="RF-35 制作过程，内嵌中文字幕" src="gallery/demo.zh-CN.mp4"></video>
+      <figcaption>00:44 &nbsp; / &nbsp; 无声短片 · 中文字幕</figcaption>
+    </figure>
+  </section>
+
+  <section class="repair">
+    <div class="pair">
+      <figure><a href="gallery/rf/img/06.jpg"><img src="gallery/rf/img/06.jpg" width="832" height="468" alt="胶卷标签的 1 缺了一笔"></a>
+        <figcaption>06 / 标签缺笔</figcaption></figure>
+      <figure><a href="gallery/rf/img/07.jpg"><img src="gallery/rf/img/07.jpg" width="832" height="468" alt="修复后的 135-36"></a>
+        <figcaption>07 / 修复字形</figcaption></figure>
+    </div>
+    <div>
+      <div class="eyebrow">胶卷特写 &nbsp; / &nbsp; 06 → 07</div>
+      <h2>胶卷上的 1 去哪了？</h2>
+      <p>“135-36”的长笔画穿进了弧形片筒。把字形细分成短线段，再沿筒面包覆，数字就完整了。</p>
+      <a href="gallery/rf/index.zh-CN.html#film">拖动查看修复前后 →</a>
+    </div>
+  </section>
+
+  <section class="steps">
+    <article id="try">
+      <h2>在本机拍一张 RF-35</h2>
+      <p>在 macOS 或 Linux 上使用 Git 和 uv。无需 AI 账号。场景能读写本机文件，请只运行可信的 Python 脚本。</p>
+      <pre>git clone https://github.com/Raymond8196/clay-to-frame.git
+cd clay-to-frame
+uv venv --python 3.13 .venv
+uv pip install -r requirements.txt
+uv pip check
+source .venv/bin/activate
+python run.py scenes/rf.py stage=look w=640 spp=8 lang=zh-CN
+python page.py scenes/rounds out/journal --lang zh-CN</pre>
+      <p>打开 <code>out/journal/index.html</code> 看过程稿。</p>
+      <details>
+        <summary>换机位并保存工程</summary>
+        <pre>python run.py scenes/rf.py stage=look cam=film w=640 spp=8 blend=out/rf.blend lang=zh-CN
+python page.py scenes/rounds out/journal --lang zh-CN</pre>
+        <p>刷新过程页查看两个机位。在 Blender 中打开 <code>out/rf.blend</code>。</p>
+      </details>
+    </article>
+    <article id="prompt">
+      <h2>让 AI 做自己的图</h2>
+      <p>让能看图、执行命令的编程助手打开独立的仓库副本。确认文件访问范围后，试试这句话。</p>
+      <blockquote>请按 SKILL.md 从安装到验收，做一张清晨窗光下蓝釉陶壶和茶杯的写实照片，保留每次灰模调整、返修稿和可编辑的 Blender 工程。</blockquote>
+      <p>从一句话到成片可能需要多轮渲染。Python 工具单独运行不会调用 AI。</p>
+      <a href="https://github.com/Raymond8196/clay-to-frame/blob/main/SKILL.md">查看助手工作流程 →</a>
+    </article>
+  </section>
+
+  <section class="more" id="portfolio">
+    <h2>相机之外</h2>
+    <p>点击图片放大，点击文件名查看场景脚本。</p>
+    <div class="grid">
+<figure><a href="gallery/airlock.jpg"><img loading="lazy" src="gallery/airlock.jpg" alt="七号气闸 · 拉丝钢与冷暖灯带" width="1600" height="900"></a><figcaption>01 / 七号气闸 · 拉丝钢与冷暖灯带 · <a href="https://github.com/Raymond8196/clay-to-frame/blob/main/scenes/airlock.py">airlock.py</a></figcaption></figure>
+<figure><a href="gallery/dahlia.jpg"><img loading="lazy" src="gallery/dahlia.jpg" alt="雨后大丽花 · 透光花瓣与露珠" width="1600" height="900"></a><figcaption>02 / 雨后大丽花 · 透光花瓣与露珠 · <a href="https://github.com/Raymond8196/clay-to-frame/blob/main/scenes/dahlia.py">dahlia.py</a></figcaption></figure>
+<figure><a href="gallery/alpine.jpg"><img loading="lazy" src="gallery/alpine.jpg" alt="破晓 · 雪线与岩层" width="2560" height="1440"></a><figcaption>03 / 破晓 · 雪线与岩层 · <a href="https://github.com/Raymond8196/clay-to-frame/blob/main/scenes/alpine.py">alpine.py</a> · <a href="gallery/studies/index.html#alpine-zh">27 轮记录 ↗</a></figcaption></figure>
+<figure><a href="gallery/amber.jpg"><img loading="lazy" src="gallery/amber.jpg" alt="琥珀 · 棱纹玻璃与香水" width="1600" height="900"></a><figcaption>04 / 琥珀 · 棱纹玻璃与香水 · <a href="https://github.com/Raymond8196/clay-to-frame/blob/main/scenes/amber.py">amber.py</a></figcaption></figure>
+<figure><a href="gallery/orbit.jpg"><img loading="lazy" src="gallery/orbit.jpg" alt="轨道 · 292 片金属薄片" width="1600" height="900"></a><figcaption>05 / 轨道 · 292 片金属薄片 · <a href="https://github.com/Raymond8196/clay-to-frame/blob/main/scenes/orbit.py">orbit.py</a></figcaption></figure>
+<figure><a href="gallery/courtyard.jpg"><img loading="lazy" src="gallery/courtyard.jpg" alt="花影庭院 · 灰泥拱廊与水波" width="2560" height="1440"></a><figcaption>06 / 花影庭院 · 灰泥拱廊与水波 · <a href="https://github.com/Raymond8196/clay-to-frame/blob/main/scenes/courtyard.py">courtyard.py</a> · <a href="gallery/studies/index.html#courtyard-zh">21 轮记录 ↗</a></figcaption></figure>
+<figure><a href="gallery/rain.jpg"><img loading="lazy" src="gallery/rain.jpg" alt="雨夜 · 窗上水痕" width="1600" height="900"></a><figcaption>07 / 雨夜 · 窗上水痕 · <a href="https://github.com/Raymond8196/clay-to-frame/blob/main/scenes/rain.py">rain.py</a></figcaption></figure>
+<figure><a href="gallery/lemons.jpg"><img loading="lazy" src="gallery/lemons.jpg" alt="静物 · 柠檬与亚麻" width="1600" height="900"></a><figcaption>08 / 静物 · 柠檬与亚麻 · <a href="https://github.com/Raymond8196/clay-to-frame/blob/main/scenes/lemons.py">lemons.py</a></figcaption></figure>
+<figure><a href="gallery/mushrooms.jpg"><img loading="lazy" src="gallery/mushrooms.jpg" alt="林下 · 透光菌褶" width="1600" height="900"></a><figcaption>09 / 林下 · 透光菌褶 · <a href="https://github.com/Raymond8196/clay-to-frame/blob/main/scenes/mushrooms.py">mushrooms.py</a></figcaption></figure>
+<figure><a href="gallery/cafe.jpg"><img loading="lazy" src="gallery/cafe.jpg" alt="午后 · 咖啡与花" width="1600" height="900"></a><figcaption>10 / 午后 · 咖啡与花 · <a href="https://github.com/Raymond8196/clay-to-frame/blob/main/scenes/cafe.py">cafe.py</a></figcaption></figure>
+    </div>
+    <h2>你想怎么重拍？</h2>
+    <p>选一张作品，说出想改的细节和要保留的部分。无需写代码。</p>
+    <a href="https://github.com/Raymond8196/clay-to-frame/issues/new?template=visual_case.md">出一道改拍题或反馈画面问题 →</a>
+  </section>
+</main>
+<footer>
+  <span>© 2026 Raymond8196</span>
+  <a href="https://github.com/Raymond8196/clay-to-frame/blob/main/docs/gallery/PRESS.md">宣传素材</a>
+  <a href="https://github.com/Raymond8196/clay-to-frame/blob/main/docs/gallery/COPYRIGHT.md">图片与视频版权</a>
+</footer>
+<script>
+// Keep the clone browsable offline. A Pages site only serves docs/.
+if (location.protocol === 'file:') {
+  for (const link of document.querySelectorAll('a[href*="/blob/main/"]')) {
+    link.href = '../' + link.getAttribute('href').split('/blob/main/')[1];
+  }
+}
+</script>
 </html>
