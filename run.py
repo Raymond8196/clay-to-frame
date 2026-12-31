@@ -148,11 +148,21 @@ def render(path, directory, options):
 
     r = sc.render
     exr = directory / "last.exr"
-    r.filepath = str(exr)
     if "blend" in options:
+        # Factory workspaces can remember the local home in the file browser.
+        # Blender serializes the whole fixed-size buffer, including bytes after
+        # the terminator. Overwrite the old value before shortening the path.
+        for screen in bpy.data.screens:
+            for area in screen.areas:
+                for space in area.spaces:
+                    if space.type == "FILE_BROWSER" and space.params:
+                        space.params.directory = b"/" * len(space.params.directory)
+                        space.params.directory = b"//"
+        r.filepath = "//renders/frame-"
         bpy.ops.wm.save_as_mainfile(
             filepath=str(Path(options["blend"]).absolute()), compress=True
         )
+    r.filepath = str(exr)
     bpy.ops.render.render(write_still=True)
     png = directory / f"{number:02d}_{stage}_{camera}.png"
     exposure = post.develop(str(exr), str(png), **develop)

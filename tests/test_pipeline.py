@@ -83,6 +83,27 @@ class PipelineTests(unittest.TestCase):
         with Image.open(self.root / "out/img/template-101.jpg") as im:
             im.verify()
 
+    def test_saved_project_uses_portable_paths(self):
+        scene = self.root / "template.py"
+        shutil.copy(ROOT / "scenes" / scene.name, scene)
+        self.run_script("run.py", scene, "w=96", "spp=1", "blend=demo.blend")
+        self.assertTrue((self.root / "rounds/template/last.exr").is_file())
+        check = self.root / "check.py"
+        check.write_text("""
+import bpy
+from pathlib import Path
+bpy.ops.wm.open_mainfile(filepath=str(Path("demo.blend").resolve()), use_scripts=False)
+assert bpy.context.scene.camera
+assert bpy.context.scene.render.filepath.startswith("//renders/")
+for screen in bpy.data.screens:
+    for area in screen.areas:
+        for space in area.spaces:
+            if space.type == "FILE_BROWSER" and space.params:
+                assert space.params.directory == b"//", space.params.directory
+""")
+
+        self.run_script(check)
+
     def test_portrait_visibility(self):
         # The side cube fits the factory landscape camera but falls outside a portrait crop.
         scene = self.root / "portrait.py"
