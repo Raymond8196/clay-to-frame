@@ -1,0 +1,291 @@
+# SPDX-FileCopyrightText: 2026 Raymond8196
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""A sunlit riad with hand-plastered arches, a courtyard pool and cedar doors."""
+
+import math
+import numpy as np
+from math import sin, cos, pi
+from kit import geo as g, mat, rig
+
+CAMS = {"hero": dict(loc=(2.15, -10.6, 2.02), target=(0, 1.8, 1.63), lens=35, fstop=11)}
+DEVELOP = dict(ev=-0.35, bloom=0.14, vig=0.12, grain=0.007)
+
+
+def build():
+    rng = np.random.default_rng(276)
+
+    def plaster(name, color):
+        m, t, o = mat.new(name)
+        pos = t.pos()
+        n = t.noise(pos, 96, 4)
+        mat.fin(
+            t,
+            o,
+            t.tone(
+                t.tone(t.tone(t.mix(0, color, color), 0.39, pos, 1.25), 0.31, pos, 8),
+                0.33,
+                pos,
+                103,
+            ),
+            t.rng(n, 0.3, 0.7, 0.66, 0.86),
+            t.bump(
+                t.noise(pos, 480, 3),
+                0.32,
+                0.0008,
+                t.bump(n, 0.46, 0.003, t.bump(t.noise(pos, 3.4, 6), 0.35, 0.011)),
+            ),
+        )
+        return m
+
+    lime = plaster("chalk", (0.83, 0.695, 0.49))
+    peach = plaster("terracotta", (0.68, 0.197, 0.084))
+    sand = plaster("stone", (0.67, 0.48, 0.29))
+
+    def box(pos, size, m=lime):
+        return g.put(g.rbox("plaster", size, m, 0.022), pos)
+
+    def arcade(x, y, z, m):
+        # A single continuous profile avoids internal faces at the spring line.
+        r = 1.14
+        a = np.linspace(0, math.pi, 72)
+        pts = [(-1.43, 0), (-1.43, 4.38), (1.43, 4.38), (1.43, 0)]
+        pts.extend([(r, 0), *zip(r * np.cos(a), 2.12 + r * np.sin(a)), (-r, 0)])
+        g.put(g.extrude("arch", pts, 0.55, m, 0.018), (x, y, z), (90, 0, 0))
+
+    for i in range(-1, 1):
+        arcade(i * 2.86, 2.42, 0, peach)
+    # Bluestone floor and shaded passage behind the arcade.
+    walnut = mat.wood(
+        "oiled cedar", (0.04, 0.011, 0.003), (0.31, 0.091, 0.019), axis=2, s=3
+    )
+    iron = mat.metal("patinated iron", (0.048, 0.039, 0.029), 0.36, dirt=0.78, s=3)
+    brass = mat.metal("brass", (0.66, 0.323, 0.097), 0.33, dirt=0.64, s=3)
+    dark = mat.plain("door recess", (0.009, 0.005, 0.002), 0.91)
+    ochre = plaster("apricot", (0.38, 0.112, 0.039))
+
+    def trim(loc, size, m, r=0.005):
+        return g.put(g.rbox("trim", size, m, r), loc)
+
+    box((0, 3.27, -0.25), (26, 5.7, 0.42), sand)
+    for k in range(8):
+        for j in range(-8, 6):
+            trim(
+                (j * 0.663 + (k % 2) * 0.331, 0.791 + k * 0.584, -0.023),
+                (0.659, 0.58, 0.046),
+                sand,
+                0.004,
+            )
+    box((0, 5.47, 2.5), (18, 0.36, 5), ochre)
+    box((-0.45, 3.84, 3.92), (8, 3.5, 0.28), ochre)
+    for i in range(-7, 4):
+        trim((i * 0.634, 3.8, 3.66), (0.18, 3.16, 0.264), walnut)
+    for i in range(-6, 3):
+        trim((i * 0.66, 1.81, 3.965), (0.173, 0.6, 0.20), walnut, 0.012)
+    box((-0.64, 2.13, 4.429), (7.32, 0.79, 0.105), sand)
+    box((-0.64, 2.15, 4.507), (7.22, 0.71, 0.065), peach)
+
+    def door(x):
+        # Offset the two leaves and bolt heads from the plaster reveal.
+        trim((x, 5.246, 1.44), (1.97, 0.125, 2.89), dark)
+        for j in range(14):
+            u = x + (j - 6.5) * 0.122
+            trim((u, 5.123, 1.36), (0.118, 0.14, 2.7), walnut)
+            for z in [0.29, 0.48, 1.2, 1.74, 2.37, 2.56]:
+                g.put(
+                    g.lathe(
+                        "stud",
+                        [
+                            (0.002, 0),
+                            (0.016, 0),
+                            (0.016, 0.007),
+                            (0.009, 0.017),
+                            (0.001, 0.017),
+                        ],
+                        brass,
+                        seg=12,
+                    ),
+                    (u, 5.048, z),
+                    (90, 0, 0),
+                )
+        for d in [-1, 1]:
+            for dx in [0.886, 1.014]:
+                trim((x + d * dx, 5.10, 1.44), (0.111, 0.29, 2.89), walnut)
+            trim((x + d * 0.035, 5.034, 1.36), (0.06, 0.056, 2.7), walnut)
+            for z in [0.19, 2.67]:
+                trim((x + d * 0.441, 5.015, z), (0.74, 0.077, 0.095), walnut)
+            u = x + d * 0.175
+            trim((u, 4.992, 1.365), (0.127, 0.059, 0.185), iron)
+            a = np.linspace(0, 2 * pi, 40)
+            g.tube(
+                "knocker",
+                np.c_[u + 0.068 * np.cos(a), a * 0 + 4.95, 1.31 + 0.08 * np.sin(a)],
+                0.012,
+                brass,
+            )
+        for z in [2.743, 2.882]:
+            trim((x, 5.08, z), (2.2, 0.32, 0.125), walnut)
+        trim((x, 4.88, 0.046), (2.24, 0.57, 0.083), sand, 0.011)
+
+    door(-0.62)
+    door(-4.15)
+
+    def lantern(x, y, z, chain):
+        warm, t, o = mat.new("seed glass")
+        mat.fin(
+            t,
+            o,
+            (0.9, 0.45, 0.16),
+            0.32,
+            None,
+            Emission_Color=(1, 0.41, 0.091, 1),
+            Emission_Strength=1.72,
+        )
+        g.put(
+            g.lathe(
+                "lamp",
+                [(0.001, 0), (0.121, 0.092), (0.121, 0.41), (0.001, 0.535)],
+                warm,
+                seg=8,
+            ),
+            (x, y, z),
+        )
+        for h in [0.085, 0.11, 0.39, 0.42]:
+            g.put(
+                g.lathe(
+                    "collar",
+                    [(0.001, h), (0.133, h), (0.133, h + 0.022), (0.001, h + 0.022)],
+                    iron,
+                    seg=8,
+                ),
+                (x, y, z),
+            )
+        for a in np.arange(8) * pi / 4:
+            g.tube(
+                "cage",
+                [
+                    (x + r * cos(a), y + r * sin(a), z + h)
+                    for r, h in [
+                        (0, 0),
+                        (0.124, 0.09),
+                        (0.124, 0.42),
+                        (0, 0.56),
+                        (0, chain),
+                    ]
+                ],
+                0.008,
+                iron,
+            )
+        g.put(
+            g.lathe(
+                "finial",
+                [(0.001, -0.08), (0.033, -0.024), (0.038, 0), (0.003, 0.025)],
+                brass,
+                seg=16,
+            ),
+            (x, y, z),
+        )
+
+    for x in [-3.04, -0.22]:
+        lantern(x, 3.12, 2.42, 1.44)
+    for x in [-4.29, -1.43, 1.43]:
+        trim((x, 2.134, 0.111), (0.655, 0.645, 0.222), ochre, 0.013)
+        trim((x, 2.134, 0.232), (0.64, 0.608, 0.046), sand)
+        trim((x, 2.134, 2.112), (0.652, 0.635, 0.083), peach)
+    box((-6.0, 2.8, 3.5), (3.1, 6.2, 7), lime)
+    box((-5, -1.8, 0.02), (4, 8, 0.22))
+    box((5.05, -1.8, -0.1), (4, 8, 0.2))
+    for i in range(20):
+        h = (i + 1) * 0.18
+        box((4.15, -2.86 + i * 0.29, (h - 0.043) / 2), (1.95, 0.294, h - 0.043))
+        trim((4.15, -2.883 + i * 0.29, h - 0.0215), (1.956, 0.33, 0.047), sand, 0.008)
+    box((5.43, 0.1, 2.4), (0.65, 7.5, 4.8), peach)
+    box((3.38, 3.59, 1.8), (3.90, 1.66, 3.6))
+    box((1.85, 2.145, 2.19), (0.84, 0.55, 4.38), peach)
+    box((2.72, 2.145, 1.8), (0.9, 0.55, 3.6), peach)
+    box((3.048, -0.49, 0.056), (0.33, 4.79, 0.132), sand)
+    for i in range(10):
+        box((-2.7 + i * 0.592, 0.16, -0.079), (0.588, 0.7, 0.183), sand)
+    for d in [-1, 1]:
+        box((3.1 * d, -3, -0.39), (0.52, 6.42, 0.8), sand)
+    box((0, -3.2, -0.8), (7, 7, 0.27), mat.plain("aqua", (0.032, 0.40, 0.39), 0.66))
+    water, t, o = mat.new("wind")
+    ripple = t.noise(t.scale(t.pos(), (1, 3, 1)), 3.6, 5, 0.52, 0.19)
+    mat.fin(
+        t,
+        o,
+        (0.28, 0.86, 0.83),
+        t.rng(ripple, 0.2, 0.8, 0.02, 0.085),
+        t.bump(ripple, 0.6, 0.023),
+        Transmission_Weight=0.94,
+        IOR=1.33,
+    )
+    box((0, -3.2, -0.19), (6.1, 6.5, 0.14), water)
+
+    def pot(x, y, z, r):
+        clay = plaster("earth", (0.55, 0.13, 0.044))
+        p = [
+            (0.01, 0),
+            (0.235, 0, 0.016),
+            (0.235, 0.04, 0.016),
+            (0.45, 0.42, 0.46),
+            (0.24, 0.78, 0.12),
+            (0.24, 0.798, 0.008),
+            (0.27, 0.81, 0.009),
+            (0.27, 0.85, 0.012),
+            (0.20, 0.85),
+            (0.19, 0.7),
+            (0.01, 0.65),
+        ]
+        g.put(g.lathe("urn", [np.array(q) * r for q in p], clay), (x, y, z))
+        leaf = mat.plain("sage", (0.085, 0.19, 0.06), 0.6)
+        for k in range(37):
+            a = k * 2.4
+            b = k / 37
+            d = np.array([math.cos(a), math.sin(a), 0])
+            v = []
+            for f in np.linspace(0, 1, 13):
+                center = np.array([x, y, z]) + r * (
+                    (0.12 + f**1.6 * (0.12 + b * 0.74)) * d
+                    + [0, 0, 0.72 + f * (1.3 - b * 0.5) - b * 0.65 * f**3]
+                )
+                for i in [-1, 0, 1]:
+                    v.append(
+                        center
+                        + r
+                        * (1 - f**2)
+                        * (
+                            0.078 * i * np.cross(d, [0, 0, 1])
+                            + np.array([0, 0, 0.029 * i * i])
+                        )
+                    )
+            g.mesh("agave", v, g.gridf(3, 13), leaf)
+
+    pot(-2.48, 0.63, 0.0, 1.18)
+    pot(2.05, 1.13, 0, 0.72)
+    rig.world(
+        lambda t, x, y, z, d: (
+            t.mix(t.rng(z, -0.12, 0.32), (0.52, 0.75, 0.97), (0.075, 0.281, 0.63)),
+            0.71,
+        )
+    )
+    rig.sun(-49, 39, 9.7, 0.52, (1, 0.838, 0.615))
+    # A palm outside the frame casts broken shadows over the plaster.
+    shade = mat.plain("palm", (0.04, 0.085, 0.02))
+    for a in np.linspace(-1.1, 1.5, 8):
+
+        def spine(f):
+            return np.array(
+                [
+                    -6.92 + 3.4 * f * math.cos(a),
+                    -2.46 + f * 2.8 * math.sin(a),
+                    6.1 + 1.15 * math.sin(f * 3.9),
+                ]
+            )
+
+        g.tube("stem", [spine(f) for f in np.linspace(0, 1, 36)], 0.022, shade)
+        for f in np.linspace(0.06, 1, 36):
+            for sign in [-1, 1]:
+                offset = np.array([-math.sin(a), math.cos(a), 0]) * sign
+                start = spine(f)
+                end = spine(f + 0.14) + offset * (1.1 - f * 0.83) - [0, 0, 0.66]
+                g.mesh("frond", [start, spine(f + 0.031), end], [(0, 1, 2)], shade)

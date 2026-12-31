@@ -18,13 +18,13 @@ Open [docs/index.html](docs/index.html) locally for the film and [interactive co
 
 ## Six more scenes
 
-Open an image at full size or follow the script link to build it. Each preview was rendered at 1600 × 900. The number beside each script is the sample limit.
+Open an image at full size or follow the script link to build it. Daybreak and Courtyard were rendered at 2560 × 1440. The other four previews are 1600 × 900. The number beside each script is the sample limit.
 
 | | |
 |---|---|
 | [![Airlock 07 · Brushed steel](docs/gallery/airlock.jpg)](docs/gallery/airlock.jpg)<br>**Airlock 07 · Brushed steel** · [`airlock.py`](scenes/airlock.py) · 48 spp | [![Dahlia · Translucent petals](docs/gallery/dahlia.jpg)](docs/gallery/dahlia.jpg)<br>**Dahlia · Translucent petals** · [`dahlia.py`](scenes/dahlia.py) · 64 spp |
-| [![Daybreak · Snow and rock](docs/gallery/alpine.jpg)](docs/gallery/alpine.jpg)<br>**Daybreak · Snow and rock** · [`alpine.py`](scenes/alpine.py) · 40 spp | [![Amber · Fluted glass](docs/gallery/amber.jpg)](docs/gallery/amber.jpg)<br>**Amber · Fluted glass** · [`amber.py`](scenes/amber.py) · 64 spp |
-| [![Orbit · 292 metal fins](docs/gallery/orbit.jpg)](docs/gallery/orbit.jpg)<br>**Orbit · 292 metal fins** · [`orbit.py`](scenes/orbit.py) · 64 spp | [![Noon · Lime plaster and water](docs/gallery/courtyard.jpg)](docs/gallery/courtyard.jpg)<br>**Noon · Lime plaster and water** · [`courtyard.py`](scenes/courtyard.py) · 40 spp |
+| [![Daybreak · Snow and rock](docs/gallery/alpine.jpg)](docs/gallery/alpine.jpg)<br>**Daybreak · Snow and rock** · [`alpine.py`](scenes/alpine.py) · 64 spp · [13 renders](docs/gallery/studies/README.md#alpine) | [![Amber · Fluted glass](docs/gallery/amber.jpg)](docs/gallery/amber.jpg)<br>**Amber · Fluted glass** · [`amber.py`](scenes/amber.py) · 64 spp |
+| [![Orbit · 292 metal fins](docs/gallery/orbit.jpg)](docs/gallery/orbit.jpg)<br>**Orbit · 292 metal fins** · [`orbit.py`](scenes/orbit.py) · 64 spp | [![Courtyard · Lime plaster and water](docs/gallery/courtyard.jpg)](docs/gallery/courtyard.jpg)<br>**Courtyard · Lime plaster and water** · [`courtyard.py`](scenes/courtyard.py) · 64 spp · [15 renders](docs/gallery/studies/README.md#courtyard) |
 
 ```bash
 python run.py scenes/airlock.py stage=final w=1600 spp=48

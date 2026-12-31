@@ -1,31 +1,55 @@
 # SPDX-FileCopyrightText: 2026 Raymond8196
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Noon in a limewashed courtyard. Repeated arches, stairs and a shallow pool."""
+"""A sunlit riad with hand-plastered arches, a courtyard pool and cedar doors."""
 
 import math
 import numpy as np
+from math import sin, cos, pi
 from kit import geo as g, mat, rig
 
-CAMS = {"hero": dict(loc=(2.15, -10.6, 2.02), target=(0, 1.8, 1.63), lens=35, fstop=11)}
-DEVELOP = dict(ev=-0.35, bloom=0.14, vig=0.12, grain=0.007)
+CAMS = {
+    "hero": dict(loc=(1.48, -10.96, 2.12), target=(0, 1.8, 1.68), lens=34, fstop=11)
+}
+DEVELOP = dict(ev=-0.39, bloom=0.14, vig=0.152, grain=0.01)
 
 
 def build():
+    rng = np.random.default_rng(276)
+
     def plaster(name, color):
         m, t, o = mat.new(name)
         pos = t.pos()
         n = t.noise(pos, 96, 4)
+        # Pigment mottling and water marks collect near the foot of the wall.
+        wet = t.rng(
+            t.m("ADD", t.xyz(pos)[2], t.mul(0.24, t.noise(pos, 5, 6))),
+            0.08,
+            0.44,
+            0.52,
+            0,
+        )
+        aged = t.mix(wet, color, tuple(0.42 * v for v in color))
         mat.fin(
             t,
             o,
-            t.tone(t.tone(t.mix(0, color, color), 0.29, pos, 2.3), 0.32, pos, 58),
+            t.tone(
+                t.tone(t.tone(aged, 0.48, pos, 1.25), 0.31, pos, 8),
+                0.33,
+                pos,
+                103,
+            ),
             t.rng(n, 0.3, 0.7, 0.66, 0.86),
-            t.bump(n, 0.4, 0.004),
+            t.bump(
+                t.noise(pos, 480, 3),
+                0.32,
+                0.0008,
+                t.bump(n, 0.55, 0.0049, t.bump(t.noise(pos, 3.4, 6), 0.48, 0.014)),
+            ),
         )
         return m
 
-    lime = plaster("chalk", (0.93, 0.82, 0.63))
-    peach = plaster("terracotta", (0.74, 0.225, 0.103))
+    lime = plaster("chalk", (0.83, 0.695, 0.49))
+    peach = plaster("terracotta", (0.68, 0.197, 0.084))
     sand = plaster("stone", (0.67, 0.48, 0.29))
 
     def box(pos, size, m=lime):
@@ -41,18 +65,185 @@ def build():
 
     for i in range(-1, 1):
         arcade(i * 2.86, 2.42, 0, peach)
-    box((0, 3.27, -0.21), (26, 5.7, 0.42))
-    for i in range(-4, 2):
-        box((i * 0.85, 4.84, 3.54), (0.20, 4.77, 0.25), sand)
-    box((0, 6.5, 1.8), (23, 0.42, 3.8))
-    for i in range(-4, 2):
-        box((i * 0.85, 3.96, 3.77), (0.16, 4.1, 0.22))
+    # Bluestone floor and shaded passage behind the arcade.
+    walnut = mat.wood(
+        "oiled cedar", (0.04, 0.011, 0.003), (0.31, 0.091, 0.019), axis=2, s=3
+    )
+    iron = mat.metal("patinated iron", (0.048, 0.039, 0.029), 0.36, dirt=0.78, s=3)
+    brass = mat.metal("brass", (0.66, 0.323, 0.097), 0.33, dirt=0.64, s=3)
+    dark = mat.plain("door recess", (0.009, 0.005, 0.002), 0.91)
+    ochre = plaster("apricot", (0.38, 0.112, 0.039))
+
+    def trim(loc, size, m, r=0.005):
+        return g.put(g.rbox("trim", size, m, r), loc)
+
+    box((0, 3.27, -0.25), (26, 5.7, 0.42), sand)
+    for k in range(8):
+        for j in range(-8, 6):
+            trim(
+                (j * 0.663 + (k % 2) * 0.331, 0.791 + k * 0.584, -0.023),
+                (0.659, 0.58, 0.046),
+                sand,
+                0.004,
+            )
+    box((-1.80, 5.47, 1.866), (7.42, 0.36, 3.732), ochre)
+    box((-1.42, 3.84, 3.92), (6.31, 3.5, 0.28), ochre)
+    for i in range(-7, 3):
+        trim((i * 0.634, 3.8, 3.66), (0.18, 3.16, 0.264), walnut)
+    for i in range(-6, 3):
+        trim((i * 0.66, 1.81, 3.965), (0.173, 0.6, 0.20), walnut, 0.012)
+    box((-1.015, 2.13, 4.429), (6.72, 0.79, 0.105), sand)
+    box((-1.015, 2.15, 4.507), (6.61, 0.71, 0.065), peach)
+
+    def door(x):
+        # Offset the two leaves and bolt heads from the plaster reveal.
+        trim((x, 5.246, 1.44), (1.97, 0.125, 2.89), dark)
+        for j in range(14):
+            u = x + (j - 6.5) * 0.122
+            trim((u, 5.123, 1.36), (0.118, 0.14, 2.7), walnut)
+            for z in [0.29, 0.48, 1.2, 1.74, 2.37, 2.56]:
+                g.put(
+                    g.lathe(
+                        "stud",
+                        [
+                            (0.002, 0),
+                            (0.016, 0),
+                            (0.016, 0.007),
+                            (0.009, 0.017),
+                            (0.001, 0.017),
+                        ],
+                        brass,
+                        seg=12,
+                    ),
+                    (u, 5.048, z),
+                    (90, 0, 0),
+                )
+        for d in [-1, 1]:
+            for dx in [0.886, 1.014]:
+                trim((x + d * dx, 5.10, 1.44), (0.111, 0.29, 2.89), walnut)
+            trim((x + d * 0.035, 5.034, 1.36), (0.06, 0.056, 2.7), walnut)
+            for z in [0.19, 2.67]:
+                trim((x + d * 0.441, 5.015, z), (0.74, 0.077, 0.095), walnut)
+            u = x + d * 0.175
+            trim((u, 4.992, 1.365), (0.127, 0.059, 0.185), iron)
+            a = np.linspace(0, 2 * pi, 40)
+            g.tube(
+                "knocker",
+                np.c_[u + 0.068 * np.cos(a), a * 0 + 4.95, 1.31 + 0.08 * np.sin(a)],
+                0.012,
+                brass,
+            )
+        for z in [2.743, 2.882]:
+            trim((x, 5.08, z), (2.2, 0.32, 0.125), walnut)
+        trim((x, 4.88, 0.046), (2.24, 0.57, 0.083), sand, 0.011)
+
+    door(-0.62)
+    door(-4.15)
+    rig.area((-0.54, 2.68, 2.97), (-1.7, 5, 1.45), (3.51, 1.75), 81, (1, 0.713, 0.455))
+
+    def lantern(x, y, z, chain):
+        warm, t, o = mat.new("seed glass")
+        mat.fin(
+            t,
+            o,
+            t.mix(t.noise(t.pos(), 29), (0.48, 0.157, 0.041), (0.83, 0.53, 0.22)),
+            t.rng(t.noise(t.pos(), 95), 0.29, 0.71, 0.22, 0.48),
+            t.bump(t.noise(t.pos(), 84), 0.31, 0.002),
+            Emission_Color=(1, 0.41, 0.091, 1),
+            Emission_Strength=0.59,
+        )
+        g.put(
+            g.lathe(
+                "lamp",
+                [(0.001, 0), (0.121, 0.092), (0.121, 0.41), (0.001, 0.535)],
+                warm,
+                seg=8,
+            ),
+            (x, y, z),
+        )
+        for h in [0.085, 0.11, 0.39, 0.42]:
+            g.put(
+                g.lathe(
+                    "collar",
+                    [
+                        (0.001, h),
+                        (0.133, h, 0.003),
+                        (0.133, h + 0.022, 0.003),
+                        (0.001, h + 0.022),
+                    ],
+                    iron,
+                    seg=8,
+                ),
+                (x, y, z),
+            )
+        for a in np.arange(8) * pi / 4:
+            g.tube(
+                "cage",
+                [
+                    (x + r * cos(a), y + r * sin(a), z + h)
+                    for r, h in [
+                        (0, 0),
+                        (0.124, 0.09),
+                        (0.124, 0.42),
+                        (0, 0.56),
+                        (0, chain),
+                    ]
+                ],
+                0.008,
+                iron,
+            )
+        g.put(
+            g.lathe(
+                "finial",
+                [(0.001, -0.08), (0.033, -0.024), (0.038, 0), (0.003, 0.025)],
+                brass,
+                seg=16,
+            ),
+            (x, y, z),
+        )
+
+    for x in [-3.04, -0.22]:
+        lantern(x, 3.12, 2.42, 1.44)
+    for x in [-4.29, -1.43, 1.43]:
+        trim((x, 2.134, 0.111), (0.655, 0.645, 0.222), ochre, 0.013)
+        trim((x, 2.134, 0.232), (0.64, 0.608, 0.046), sand)
+        trim((x, 2.134, 2.112), (0.652, 0.635, 0.083), peach)
     box((-6.0, 2.8, 3.5), (3.1, 6.2, 7), lime)
-    box((-5, -1.8, 0.02), (4, 8, 0.22))
+    box((-5, -1.8, -0.005), (4, 8, 0.214))
+    for j in range(11):
+        trim((-4.966, -5.43 + 0.73 * j, 0.112), (3.93, 0.724, 0.047), lime, 0.008)
     box((5.05, -1.8, -0.1), (4, 8, 0.2))
+    # A narrow glazed insert sits behind the drip edge of each stone tread.
+    mosaic, t, o = mat.new("cobalt glaze")
+    n = t.noise(t.pos(), 58, 4)
+    col = t.mix(t.rand(), (0.045, 0.135, 0.146), (0.14, 0.289, 0.23))
+    mat.fin(
+        t,
+        o,
+        t.tone(col, 0.45, t.pos(), 32),
+        t.rng(n, 0.31, 0.68, 0.15, 0.35),
+        t.bump(n, 0.2, 0.0015),
+    )
     for i in range(20):
         h = (i + 1) * 0.18
-        box((4.15, -2.86 + i * 0.29, h / 2), (1.95, 0.308, h))
+        box((4.15, -2.86 + i * 0.29, (h - 0.043) / 2), (1.95, 0.294, h - 0.043))
+        for j in range(14):
+            trim(
+                (3.253 + j * 0.138, -3.012 + i * 0.29, h - 0.113),
+                (0.134, 0.021, 0.113),
+                mosaic,
+                0.004,
+            )
+        trim((4.15, -2.883 + i * 0.29, h - 0.0215), (1.956, 0.33, 0.047), sand, 0.008)
+    for j in range(5):
+        trim((5.11, -2.56 + 1.16 * j, 0.54 + 0.72 * j), (0.092, 0.296, 0.159), ochre)
+        trim((5.064, -2.56 + 1.16 * j, 0.54 + 0.72 * j), (0.019, 0.225, 0.094), iron)
+        for k in range(3):
+            trim(
+                (5.047, -2.56 + 1.16 * j, 0.51 + 0.72 * j + 0.029 * k),
+                (0.022, 0.21, 0.009),
+                brass,
+            )
     box((5.43, 0.1, 2.4), (0.65, 7.5, 4.8), peach)
     box((3.38, 3.59, 1.8), (3.90, 1.66, 3.6))
     box((1.85, 2.145, 2.19), (0.84, 0.55, 4.38), peach)
@@ -62,28 +253,73 @@ def build():
         box((-2.7 + i * 0.592, 0.16, -0.079), (0.588, 0.7, 0.183), sand)
     for d in [-1, 1]:
         box((3.1 * d, -3, -0.39), (0.52, 6.42, 0.8), sand)
-    box((0, -3.2, -0.8), (7, 7, 0.27), mat.plain("aqua", (0.032, 0.40, 0.39), 0.66))
-    water, t, o = mat.new("wind")
-    ripple = t.noise(t.scale(t.pos(), (1, 3, 1)), 3.6, 5, 0.52, 0.19)
+    # A curved wave mesh refracts the tile bed. The caustic network is a
+    # material approximation because the standard CPU rig disables caustics.
+    tile, t, o = mat.new("celadon mosaic")
+    pos = t.pos()
+    tile_id = t.voro(pos, 7.2, out=1, rnd=0)
+    glaze = t.mix(t.xyz(tile_id)[0], (0.018, 0.182, 0.176), (0.058, 0.41, 0.36))
+    joint = t.voro(pos, 7.2, feature="DISTANCE_TO_EDGE", rnd=0)
+    color = t.mix(t.rng(joint, 0, 0.024), (0.284, 0.462, 0.396), glaze)
+    warp = t(
+        "TexNoise", {"Vector": pos, "Scale": 2.83, "Detail": 3.8, "Roughness": 0.51}
+    ).outputs[1]
+    vec = t(
+        "VectorMath", {0: pos, 1: t.scale(warp, (0.32, 0.32, 0.05))}, operation="ADD"
+    ).outputs[0]
+    caustics = t.rng(t.voro(vec, 3.91, feature="DISTANCE_TO_EDGE"), 0, 0.095, 1, 0)
     mat.fin(
         t,
         o,
-        (0.28, 0.86, 0.83),
-        t.rng(ripple, 0.2, 0.8, 0.02, 0.085),
-        t.bump(ripple, 0.6, 0.023),
-        Transmission_Weight=0.94,
-        IOR=1.33,
+        color,
+        t.rng(warp, 0.2, 0.8, 0.22, 0.47),
+        t.bump(joint, 0.32, 0.003),
+        Emission_Color=color,
+        Emission_Strength=t.m("ADD", 0.18, t.mul(caustics, 0.84)),
     )
-    box((0, -3.2, -0.19), (6.1, 6.5, 0.14), water)
+    box((0, -3.35, -0.923), (6.8, 7.06, 0.24), tile)
+    box((0, -0.133, -0.486), (5.75, 0.09, 0.718), tile)
+    for d in [-1, 1]:
+        box((2.86 * d, -3.23, -0.484), (0.077, 6.25, 0.693), tile)
+    water, t, o = mat.new("pool")
+    ripple = t.noise(t.scale(t.pos(), (1.8, 4.2, 1)), 5, 4, 0.52, 0.21)
+    shader = mat.fin(
+        t,
+        o,
+        (0.51, 0.96, 0.97),
+        t.rng(ripple, 0.24, 0.72, 0.005, 0.027),
+        t.bump(ripple, 0.27, 0.0027),
+        Transmission_Weight=1,
+        IOR=1.333,
+    )
+    tr = t("BsdfTransparent", {0: (0.39, 0.83, 0.92, 1)})
+    t.l.new(
+        t(
+            "MixShader",
+            {
+                0: t("LightPath").outputs["Is Shadow Ray"],
+                1: shader.outputs[0],
+                2: tr.outputs[0],
+            },
+        ).outputs[0],
+        o.inputs[0],
+    )
+    x, y = np.meshgrid(np.linspace(-2.86, 2.86, 441), np.linspace(-6.21, -0.159, 492))
+    z = np.zeros_like(x) - 0.098
+    for j in range(26):
+        a = rng.uniform(0, pi)
+        k = rng.uniform(7, 41)
+        z += 0.014 / k * np.sin((x * cos(a) + y * sin(a)) * k + rng.uniform(0, 2 * pi))
+    g.mesh("ripples", np.stack((x, y, z), -1), g.gridf(441, 492), water)
 
     def pot(x, y, z, r):
-        clay = plaster("earth", (0.55, 0.13, 0.044))
+        clay = plaster("earth", (0.327, 0.082, 0.028))
         p = [
             (0.01, 0),
             (0.235, 0, 0.016),
             (0.235, 0.04, 0.016),
-            (0.45, 0.42, 0.46),
-            (0.24, 0.78, 0.12),
+            (0.437, 0.395, 0.486),
+            (0.225, 0.78, 0.15),
             (0.24, 0.798, 0.008),
             (0.27, 0.81, 0.009),
             (0.27, 0.85, 0.012),
@@ -91,34 +327,88 @@ def build():
             (0.19, 0.7),
             (0.01, 0.65),
         ]
-        g.put(g.lathe("urn", [np.array(q) * r for q in p], clay), (x, y, z))
-        leaf = mat.plain("sage", (0.085, 0.19, 0.06), 0.6)
+        urn = g.lathe("urn", [np.array(q) * r for q in p], clay, seg=180, seg_f=54)
+        pts = g.coords(urn)
+        pts[:, :2] *= (
+            1
+            + 0.003 * np.sin(pts[:, 2] * 201 / r)
+            + 0.003 * np.sin(pts[:, 2] * 74 / r)
+            + 0.017 * g.fbm(pts, 4, 4)
+        )[:, None]
+        g.set_coords(urn, pts)
+        g.put(urn, (x, y, z))
+        for u in (0.774,):
+            a = np.linspace(0, 2 * pi, 100)
+            g.tube(
+                "thrown ridge",
+                np.c_[
+                    x + r * (0.231 + (0.78 - u) * 0.54) * np.cos(a),
+                    y + r * (0.231 + (0.78 - u) * 0.54) * np.sin(a),
+                    z + r * u + a * 0,
+                ],
+                r * 0.009,
+                clay,
+            )
+        leaf, t, o = mat.new("blue agave")
+        band = t.attr("rim")
+        n = t.noise(t.pos(), 89, 5)
+        c = t.mix(t.rand(), (0.031, 0.085, 0.026), (0.178, 0.264, 0.126))
+        c = t.mix(t.rng(band, 0.87, 1), c, (0.396, 0.38, 0.132))
+        bs = mat.fin(
+            t,
+            o,
+            t.tone(c, 0.36, t.pos(), 21),
+            t.rng(n, 0.24, 0.69, 0.31, 0.63),
+            t.bump(n, 0.34, 0.0019),
+        )
+        mat.add_translucent(t, o, bs, c, 0.22)
         for k in range(37):
-            a = k * 2.4
+            a = k * 2.4 + rng.uniform(-0.14, 0.14)
+            curl = rng.uniform(-0.095, 0.095)
             b = k / 37
             d = np.array([math.cos(a), math.sin(a), 0])
             v = []
             for f in np.linspace(0, 1, 13):
                 center = np.array([x, y, z]) + r * (
                     (0.12 + f**1.6 * (0.12 + b * 0.74)) * d
-                    + [0, 0, 0.72 + f * (1.3 - b * 0.5) - b * 0.65 * f**3]
+                    + [0, 0, 0.72 + f * (1.21 - b * 0.49 + curl) - b * 0.65 * f**3]
                 )
-                for i in [-1, 0, 1]:
+                for i in [-1, -0.925, -0.48, 0, 0.48, 0.925, 1]:
                     v.append(
                         center
                         + r
                         * (1 - f**2)
                         * (
-                            0.078 * i * np.cross(d, [0, 0, 1])
-                            + np.array([0, 0, 0.029 * i * i])
+                            0.067 * i * np.cross(d, [0, 0, 1])
+                            + np.array(
+                                [0, 0, 0.021 * i * i + 0.019 * f * i * sin(5 * a)]
+                            )
                         )
                     )
-            g.mesh("agave", v, g.gridf(3, 13), leaf)
+            g.mesh(
+                "agave",
+                v,
+                g.gridf(7, 13),
+                leaf,
+                attrs={"rim": np.tile([1, 0.86, 0.42, 0, 0.42, 0.86, 1], 13)},
+            )
 
-    pot(-2.48, 0.63, 0.0, 1.18)
-    pot(2.05, 1.13, 0, 0.72)
-    rig.world(lambda *_: ((0.14, 0.43, 0.86), 0.74))
-    rig.sun(-63, 37, 8, 0.54, (1, 0.875, 0.688))
+    pot(-2.48, 0.75, 0, 1.04)
+    pot(1.82, 0.974, 0, 0.62)
+    rig.world(
+        lambda t, x, y, z, d: (
+            t.mix(t.rng(z, -0.12, 0.32), (0.52, 0.75, 0.97), (0.036, 0.25, 0.642)),
+            0.704,
+        )
+    )
+    rig.sun(-46, 32, 10.6, 0.69, (1, 0.822, 0.58))
+    # Shallow soil beds around the vine bases and a scatter of fallen bracts.
+    for x in [-4.23, 2.54]:
+        offset = 0.136 if x < 0 else 0
+        trim((x, 1.5, offset + 0.012), (0.454, 0.425, 0.037), dark)
+        for d in [-1, 1]:
+            trim((x + 0.23 * d, 1.50, offset + 0.046), (0.047, 0.52, 0.12), sand)
+            trim((x, 1.5 + 0.233 * d, offset + 0.046), (0.451, 0.049, 0.12), sand)
     # A palm outside the frame casts broken shadows over the plaster.
     shade = mat.plain("palm", (0.04, 0.085, 0.02))
     for a in np.linspace(-1.1, 1.5, 8):
@@ -126,9 +416,9 @@ def build():
         def spine(f):
             return np.array(
                 [
-                    -6.92 + 3.4 * f * math.cos(a),
+                    -6.63 + 3.53 * f * math.cos(a),
                     -2.46 + f * 2.8 * math.sin(a),
-                    6.1 + 1.15 * math.sin(f * 3.9),
+                    5.72 + 1.22 * math.sin(f * 3.9),
                 ]
             )
 
@@ -139,3 +429,220 @@ def build():
                 start = spine(f)
                 end = spine(f + 0.14) + offset * (1.1 - f * 0.83) - [0, 0, 0.66]
                 g.mesh("frond", [start, spine(f + 0.031), end], [(0, 1, 2)], shade)
+
+    # Bougainvillea: wood, leaf clusters and papery, backlit bracts.
+    bark = mat.plain("vine", (0.102, 0.047, 0.016), 0.79, s=3)
+
+    def foliage(name, lo, hi, transmission):
+        m, t, o = mat.new(name)
+        p = t.pos()
+        n = t.noise(p, 177, 3)
+        c = t.mix(t.attr("colour"), lo, hi)
+        bs = mat.fin(
+            t,
+            o,
+            t.tone(c, 0.34, p, 72),
+            t.rng(n, 0.25, 0.74, 0.36, 0.67),
+            t.bump(n, 0.32, 0.0006),
+        )
+        mat.add_translucent(t, o, bs, c, transmission)
+        return m
+
+    green = foliage("vine foliage", (0.009, 0.028, 0.003), (0.178, 0.265, 0.014), 0.29)
+    flower = foliage("bougainvillea", (0.385, 0.0014, 0.041), (1, 0.039, 0.255), 0.39)
+    leaves, bracts, twigs = [], [], []
+
+    def sprig(points, radius):
+        g.tube("cane", points, radius, bark, seg=8)
+
+    # The trained plant climbs the right jamb and drapes across the lintel.
+    for side in [1, -1]:
+        foot = 2.54 if side == 1 else -4.26
+        height = 4.26 if side == 1 else 4.55
+        trunks = []
+        for j in range(4):
+            a = np.linspace(0, 1, 40)
+            path = np.c_[
+                foot + 0.054 * np.sin(10 * a + j) + 0.15 * j * (a**2) * -side,
+                1.5 + 0.054 * np.cos(17 * a + j),
+                a * height,
+            ]
+            trunks.append(path)
+            sprig(path, 0.031 - j * 0.004)
+        for j in range(45 if side == 1 else 19):
+            h = rng.uniform(2.62, height)
+            run = rng.uniform(0.35, 3.63 if side == 1 else 1.94) * rng.choice(
+                [-0.32, 1, 1, 1, 1]
+            )
+            if j < 9:
+                h = rng.uniform(1.47, 3.07)
+                run = rng.uniform(-0.34, 1.025)
+            droop = rng.uniform(0.3, 1.34)
+            if j < 7:
+                droop += 0.93
+            a = np.linspace(0, 1, 18)
+            x = foot - side * (run * a + 0.11 * np.sin(9 * a + j) * a)
+            y = 1.47 - 0.53 * a * rng.random() + 0.122 * np.sin(7 * a + 2 * j)
+            z = (
+                h
+                + (height - h) * a**0.83
+                + (0.28 + 0.17 * sin(j)) * np.sin(pi * a)
+                - droop * a**3
+            )
+            path = np.c_[x, y, z]
+            stem = trunks[j % 4]
+            path[0] = stem[np.argmin(abs(stem[:, 2] - h))]
+            sprig(path, 0.012)
+            for u, p in enumerate(path[3:]):
+                if rng.random() > 0.76:
+                    continue
+                direction = rng.normal(size=3) * [0.121, 0.086, 0.102]
+                tip = p + direction
+                sprig([p, tip], 0.0035)
+                for k in range(14):
+                    leaf = tip + rng.uniform(-1, 1, 3) * [0.113, 0.085, 0.113]
+                    leaves.append(leaf)
+                    twigs.append((tip, leaf))
+                if rng.random() < (0.68 if side == 1 else 0.51):
+                    center = tip + [0, -0.129, 0.036]
+                    twigs.append((tip, center))
+                    for k in range(rng.integers(7, 14)):
+                        bloom = center + rng.uniform(-1, 1, 3) * [0.111, 0.064, 0.101]
+                        twigs.append((center, bloom))
+                        bracts.extend([bloom] * 3)
+
+    # Batch the fine petioles as slender tubes.
+    start, end = np.array(twigs).transpose(1, 0, 2)
+    axis = end - start
+    axis /= np.linalg.norm(axis, axis=1)[:, None]
+    u = np.cross(axis, [0, 0, 1])
+    u /= np.maximum(1e-7, np.linalg.norm(u, axis=1))[:, None]
+    v = np.cross(axis, u)
+    verts = [
+        q + 0.0017 * (u * cos(a) + v * sin(a))
+        for q in [start, end]
+        for a in np.arange(8) * pi / 4
+    ]
+    faces = (
+        g.gridf(8, 2, wrap=True)[None, :, :] + np.arange(len(start))[:, None, None] * 16
+    ).reshape(-1, 4)
+    g.mesh("petioles", np.stack(verts, axis=1), faces, bark)
+
+    def canopy(points, finish, size):
+        p = np.asarray(points)
+        n = len(p)
+        angle = rng.uniform(0, 2 * pi, n)
+        pitch = rng.uniform(-1.08, 1.35, n)
+        length = rng.uniform(0.61, 1.27, n)[:, None] * size
+        d = (
+            np.c_[
+                np.cos(angle) * np.cos(pitch),
+                np.sin(angle) * np.cos(pitch),
+                np.sin(pitch),
+            ]
+            * length
+        )
+        cross = np.c_[-np.sin(angle), np.cos(angle), angle * 0] * length
+        up = np.cross(d, cross) / length
+        verts = []
+        for u in np.linspace(0, 1, 6):
+            w = 0.354 * np.sin(u * pi) ** 0.78
+            for i in [-1, 0, 1]:
+                verts.append(
+                    p
+                    + u * d
+                    + w * i * cross
+                    + up * (0.128 * np.sin(pi * u) + 0.32 * w * i * i)
+                )
+        faces = (g.gridf(3, 6)[None, :, :] + np.arange(n)[:, None, None] * 18).reshape(
+            -1, 4
+        )
+        g.mesh(
+            "leaf spray",
+            np.stack(verts, axis=1),
+            faces,
+            finish,
+            attrs={"colour": np.repeat(rng.uniform(0, 1, n), 18)},
+        )
+
+    canopy(leaves, green, 0.109)
+    canopy(bracts, flower, 0.075)
+
+    petals = []
+    for x, y, z in [(2.34, 0.27, 0.014), (-2.35, 0.23, 0.014), (2.26, 1.32, 0.003)]:
+        for j in range(23):
+            u = x + rng.normal() * 0.296
+            v = y + rng.normal() * 0.119
+            if abs(u) > 2.74 or v < -0.11:
+                continue
+            a = rng.random() * pi * 2
+            along = np.array([0.043 * cos(a), 0.043 * sin(a), 0.002])
+            across = np.array([-0.013 * sin(a), 0.013 * cos(a), 0.006])
+            base = np.array([u, v, z])
+            petals.extend(
+                [
+                    base,
+                    base + 0.53 * along + across,
+                    base + along,
+                    base + 0.53 * along - across + [0, 0, 0.014],
+                ]
+            )
+    g.mesh(
+        "fallen bracts",
+        petals,
+        np.arange(len(petals)).reshape(-1, 4),
+        flower,
+        attrs={"colour": rng.random(len(petals))},
+    )
+
+    # Poolside bounce catches the inside of the arch.
+    rig.area(
+        (-0.4, -1.68, 0.13),
+        (-0.6, 1.94, 2.16),
+        (3.6, 1.1),
+        114,
+        (0.39, 0.89, 1),
+        visible=False,
+    )
+    # A nearby palm enters from above the camera-left wall.
+    for fan in range(1):
+
+        def rib(f):
+            return np.array(
+                [
+                    -3.33 + f * (2.56 - fan * 0.427),
+                    -4.86 - 0.6 * fan + 0.72 * f,
+                    3.96 + 0.59 * fan + 0.31 * sin(pi * f) - 0.71 * f**2,
+                ]
+            )
+
+        sprig([rib(u) for u in np.linspace(0, 1, 49)], 0.014)
+        verts = []
+        for i in range(47):
+            f = i / 48
+            for sign in [-1, 1]:
+                base = rib(f)
+                fall = rng.uniform(0.73, 1.18) * (1 - f**1.69)
+                reach = np.array([0.38 - 0.213 * sign, 0.64 * sign, -0.84]) * fall
+                for q in np.linspace(0, 1, 9):
+                    center = (
+                        base
+                        + q * reach
+                        + [0.13 * q, 0.018 * sin(4 * q), 0.17 * sin(q * pi) * fall]
+                    )
+                    for j in [-1, 0, 1]:
+                        verts.append(
+                            center
+                            + np.array([0.024 * j, 0, 0.011 * j * j])
+                            * np.sin(0.11 + q * 3.03) ** 0.6
+                        )
+        faces = (g.gridf(3, 9)[None, :, :] + np.arange(94)[:, None, None] * 27).reshape(
+            -1, 4
+        )
+        g.mesh(
+            "date palm",
+            verts,
+            faces,
+            green,
+            attrs={"colour": np.repeat(rng.uniform(0.06, 0.63, 94), 27)},
+        )
