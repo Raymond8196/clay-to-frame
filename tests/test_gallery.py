@@ -62,6 +62,58 @@ class OutputOwnershipTests(unittest.TestCase):
                 html = (self.out / "index.html").read_text(encoding="utf-8")
                 self.assertIn(f"<summary>{caption}</summary>", html)
 
+    def test_one_offline_page_has_both_captions_and_escaped_notes(self):
+        records = json.loads(self.rounds.read_text())
+        records[0].update(
+            lang="zh-CN",
+            note="杯沿 <检查>",
+            note_alt='Rim "</script> & $price',
+            lint=[["sharp-edge", "cup", "4.2x its own size in unbevelled edges"]],
+        )
+        self.rounds.write_text(json.dumps(records))
+        for lang in ("en", "zh-CN"):
+            build(self.src, self.out, lang=lang, require_translations=True)
+            html = (self.out / "index.html").read_text()
+            self.assertIn(f'<html lang="{lang}">', html)
+            self.assertIn('id="language"', html)
+            self.assertIn("01 / look", html)
+            self.assertIn("01 / 材质", html)
+            self.assertIn("杯沿 &lt;检查&gt;", html)
+            self.assertIn("Rim &quot;&lt;/script&gt; &amp; $price", html)
+            self.assertIn("未倒角边长之和为物体尺寸的 4.2 倍", html)
+            self.assertNotIn("杯沿", html.split("<script>")[1])
+        self.assertEqual(len(list((self.out / "img").iterdir())), 1)
+
+    def test_legacy_translations_are_optional_and_never_modify_the_archive(self):
+        records = json.loads(self.rounds.read_text())
+        records[0]["note"] = "原始记录"
+        self.rounds.write_text(json.dumps(records))
+        original = self.rounds.read_bytes()
+        build(self.src, self.out)
+        self.assertIn("原始记录", (self.out / "index.html").read_text())
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "Missing translation"):
+            build(self.src, self.out, require_translations=True)
+        notes = self.rounds.with_name("journal-notes.json")
+        notes.write_text('{"01.png": {"en": "First pass"}}')
+        with self.assertRaisesRegex(ValueError, "pair"):
+            build(self.src, self.out)
+        self.assertEqual(self.snapshot(), before)
+        notes.write_text('{"01.png": {"en":"First pass","zh-CN":"初稿"}}')
+        build(self.src, self.out, require_translations=True)
+        html = (self.out / "index.html").read_text()
+        self.assertIn('data-other="初稿">First pass</p>', html)
+        self.assertNotIn("原始记录", html)
+        self.assertEqual(self.rounds.read_bytes(), original)
+
+    def test_empty_gallery_has_a_language_switch(self):
+        self.rounds.write_text("[]")
+        build(self.src, self.out, lang="zh-CN")
+        html = (self.out / "index.html").read_text()
+        self.assertIn('data-ui="empty">暂无渲染记录。', html)
+        self.assertIn("No renders found.", html)
+        self.assertIn('id="language"', html)
+
     def test_unrelated_homepage_even_for_empty_input(self):
         self.rounds.write_text("[]")
         for html in ("personal site", '<meta name="generator" content="ClayToFrame">'):

@@ -6,7 +6,19 @@
 import math
 
 DEFAULTS = {"clay": (960, 16), "look": (1100, 40), "final": (1920, 160)}
-OPTIONS = {"cam", "stage", "w", "spp", "ev", "gpu", "note", "blend", "lang", "raw"}
+OPTIONS = {
+    "cam",
+    "stage",
+    "w",
+    "spp",
+    "ev",
+    "gpu",
+    "note",
+    "note_alt",
+    "blend",
+    "lang",
+    "raw",
+}
 
 
 class OptionError(ValueError):
@@ -26,6 +38,10 @@ def parse_options(args):
         options[key] = value
     if options.get("lang", "en") not in ("en", "zh-CN"):
         raise OptionError("lang must be en or zh-CN")
+    if "note_alt" in options and not (
+        options["note_alt"].strip() and options.get("note", "").strip()
+    ):
+        raise OptionError("note_alt requires a non-empty note and translation")
     if options.get("raw", "latest") not in ("latest", "keep"):
         raise OptionError("raw must be latest or keep")
     stage = options.setdefault("stage", "clay")

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Raymond8196
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""python run.py SCENE.py [stage=clay|look|final] [cam=NAME] [w=960] [spp=32] [lang=en|zh-CN] [raw=latest|keep] [note="what changed / what is still wrong"]
+"""python run.py SCENE.py [stage=clay|look|final] [cam=NAME] [w=960] [spp=32] [lang=en|zh-CN] [raw=latest|keep] [note="what changed"] [note_alt="translation"] [blend=out/scene.blend]
 Every render is archived in rounds/ next to the scene with its note, its lint report and a copy of the script."""
 
 import argparse
@@ -11,6 +11,7 @@ import io
 import json
 import linecache
 import math
+import shlex
 import shutil
 import sys
 import time
@@ -114,6 +115,16 @@ def render(path, directory, options):
         bpy.context.preferences.addons["cycles"].preferences,
         options.get("gpu"),
     )
+    if "blend" in options:
+        project = Path(options["blend"]).absolute()
+        if project.is_dir():
+            raise OptionError(f"Expected a Blender file, got a directory: {project}")
+        try:
+            project.parent.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            raise OptionError(
+                f"Cannot prepare Blender output {project}: {exc}"
+            ) from exc
     print(f"RENDER {backend}: {', '.join(devices)}", flush=True)
 
     # Only scan other scenes when starting this view or changing topics.
@@ -159,9 +170,7 @@ def render(path, directory, options):
                         space.params.directory = b"/" * len(space.params.directory)
                         space.params.directory = b"//"
         r.filepath = "//renders/frame-"
-        bpy.ops.wm.save_as_mainfile(
-            filepath=str(Path(options["blend"]).absolute()), compress=True
-        )
+        bpy.ops.wm.save_as_mainfile(filepath=str(project), compress=True)
     r.filepath = str(exr)
     bpy.ops.render.render(write_still=True)
     png = directory / f"{number:02d}_{stage}_{camera}.png"
@@ -192,6 +201,8 @@ def render(path, directory, options):
         "build": round(build_time),
         "verts": sum(len(m.vertices) for m in bpy.data.meshes),
     }
+    if "note_alt" in options:
+        record["note_alt"] = options["note_alt"]
     if options.get("raw") == "keep":
         raw = png.with_suffix(".exr")
         with exr.open("rb") as src, raw.open("xb") as dest:
@@ -217,8 +228,9 @@ def render(path, directory, options):
             if lang == "zh-CN"
             else ("For changes", "If ready", "issue")
         )
-        print(f'{revise} · python review.py "{png}" --revise "{issue}"')
-        print(f'{accept} · python review.py "{png}" --accept')
+        command = shlex.join([sys.executable, str(ROOT / "review.py"), str(png)])
+        print(f'{revise} · {command} --revise "{issue}"')
+        print(f"{accept} · {command} --accept")
 
 
 def main():

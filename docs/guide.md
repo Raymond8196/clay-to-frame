@@ -15,7 +15,7 @@ python -m pip check
 
 See [Ubuntu CI](../.github/workflows/test.yml) for Linux system libraries. Windows is unverified. Scene scripts execute Python code. Inspect unfamiliar scripts before running them.
 
-Pass `lang=zh-CN` to `run.py` and `--lang zh-CN` to `kit/lessons.py` or `page.py` for Chinese field notes, review prompts and gallery controls. CLI defaults are English. Diagnostics, keys, tags, names and original notes stay unchanged.
+The CLI defaults to English. Use `lang=zh-CN` in `run.py` or `--lang zh-CN` in `kit/lessons.py` for Chinese prompts and field notes. Technical identifiers and archived data stay unchanged.
 
 ## Document a build
 
@@ -26,6 +26,16 @@ Open `out/journal/index.html` to compare rounds. Each render archives a PNG and 
 `scenes/rounds/rf/rounds.json` records resolution, sample limit, exposure compensation (`ev`), development settings, devices, Blender version and source hashes. The `exposure` field contains image statistics. Keep the matching toolkit and dependencies to replay a scene. The snapshot contains only the entry script. The `kit_sha256` field identifies the Python sources in `kit/` and `run.py`.
 
 Use `cam=macro` for the lens close-up, `cam=film` for the canister, `w=640` for width, `spp=16` for samples, `ev=0.5` for exposure or `blend=rf.blend` to save an editable project. The latest Daybreak and Courtyard renders used `gpu=optix` on Linux with an RTX 3070. A small `gpu=metal` render has also been tested on macOS with Blender 5.3.1. CUDA is untested. An explicit GPU request enables only compatible devices on that backend and fails before scene construction if none are available. Omit `gpu` for CPU rendering.
+
+### Bilingual journals
+
+Each export includes English and Simplified Chinese in one offline `index.html`. Use the top-right link to switch while comparing frames. The reference, selected frame and divider stay in place. The initial language follows `--lang` (default `en`). Append `#en` or `#zh-CN` to open a specific language.
+
+Write `note=` in the render language and `note_alt=` in the other language. With the agent workflow, the agent writes both. The CLI makes no translation requests. Without a translation the original text appears in both views.
+
+For older rounds, put `journal-notes.json` next to the scene's `rounds.json`. Key each entry by its PNG filename and provide both `en` and `zh-CN` strings. For example, replace the placeholders in `{"01_clay_hero.png":{"en":"English caption","zh-CN":"Chinese caption"}}`. Entries take precedence in the journal only. No rerender or archive edits are required. To check every non-empty note before exporting, run `python page.py scenes/rounds out/journal --require-translations`. If a translation is missing, the previous gallery stays intact. Check both languages before sharing.
+
+Use `blend=out/rf.blend` even on the first pass. Missing parent directories are created before modelling.
 
 ### Inspect the finished model in four passes
 

@@ -10,6 +10,11 @@ body {margin:0 auto;max-width:1200px;padding:0 4vw 3rem;background:#151614;color
 header,.bar,footer {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 header,footer {padding:24px 0;border-bottom:1px solid #474841;font:14px monospace}
 header b,a,summary {color:#e9fa81}
+header b {margin-right:auto}
+#language {padding:7px 12px;border:1px solid #6a7058;border-radius:4px;text-decoration:none}
+#language:hover,#language:focus-visible {background:#e9fa81;color:#151614}
+.meta a span {color:inherit}
+.meta a {white-space:nowrap}
 h2 {margin:22px 0 14px;font-size:clamp(28px,4vw,50px);line-height:1.1;letter-spacing:-.04em}
 span,.meta,footer {color:#b8baaf}
 .cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:18px;margin:22px 0 50px}
@@ -33,9 +38,9 @@ ul {padding-left:18px;color:#b8baaf}
 .bar {padding:14px 0;border-bottom:1px solid #474841;font-size:13px}
 .bar button {padding:8px 14px;background:#e9fa81;color:#141513;border-radius:3px}
 .bar select {max-width:100%;font:inherit;color:inherit;background:#252624;padding:7px}
-@media(max-width:600px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{font-size:12px}header{font-size:12px}}
+@media(max-width:600px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{font-size:12px}header{font-size:12px}header [data-ui]{order:1;width:100%}}
 </style>
-<header><b>◩ &nbsp;CLAYTOFRAME</b> $heading</header>
+<header><b>◩ &nbsp;CLAYTOFRAME</b><span data-ui="heading">$heading</span><a id="language" hidden></a></header>
 <main><!-- rounds --></main>
 <template id="player">
   <div class="stage">
@@ -45,13 +50,46 @@ ul {padding-left:18px;color:#b8baaf}
     <input type="range" value="45" aria-label="$drag" title="$drag">
   </div>
   <div class="bar">
-    <label>$left <select aria-label="$reference"></select></label>
+    <label><span data-ui="left">$left</span> <select aria-label="$reference"></select></label>
     <button class="play">▶ $play</button>
     <output aria-live="polite"></output>
   </div>
 </template>
-<footer>ClayToFrame &nbsp; / &nbsp; $footer</footer>
+<footer>ClayToFrame &nbsp; / &nbsp; <span data-ui="footer">$footer</span></footer>
 <script>
+const messages = $messages;
+const language = document.querySelector('#language');
+const players = [];
+let ui = messages[document.documentElement.lang];
+
+function setLanguage() {
+  const requested = location.hash.slice(1);
+  const lang = Object.hasOwn(messages, requested) ? requested : '$lang';
+  if (lang !== document.documentElement.lang) {
+    for (const node of document.querySelectorAll('[data-other]')) {
+      const current = node.textContent;
+      node.textContent = node.dataset.other;
+      node.dataset.other = current;
+    }
+  }
+  document.documentElement.lang = lang;
+  ui = messages[lang];
+  document.title = 'ClayToFrame · ' + ui.title;
+  const other = lang === 'en' ? 'zh-CN' : 'en';
+  language.href = '#' + other;
+  language.lang = other;
+  language.textContent = messages[other].language;
+  language.hidden = false;
+  for (const node of document.querySelectorAll('[data-ui]')) {
+    node.textContent = ui[node.dataset.ui];
+  }
+  for (const details of document.querySelectorAll('details[data-count]')) {
+    const count = Number(details.dataset.count);
+    details.querySelector('summary').textContent = count + ' ' + (count === 1 ? ui.flag : ui.flags);
+  }
+  for (const refresh of players) refresh();
+}
+
 for (const section of document.querySelectorAll('section')) {
   const picks = [...section.querySelectorAll('.pick')];
   if (picks.length === 1) {
@@ -76,13 +114,13 @@ for (const section of document.querySelectorAll('section')) {
   function show(n) {
     index = n;
     display(n, find('.current'));
-    find('output').textContent = '$right ' + label(n);
+    find('output').textContent = ui.right + ' ' + label(n);
     picks.forEach((button, i) => button.setAttribute('aria-pressed', i === n));
   }
   function stop() {
     clearInterval(timer);
     timer = null;
-    play.textContent = '▶ $play';
+    play.textContent = '▶ ' + ui.play;
   }
   picks.forEach((button, n) => {
     reference.add(new Option(label(n), n));
@@ -92,7 +130,7 @@ for (const section of document.querySelectorAll('section')) {
   slider.oninput = () => {stop(); split(+slider.value)};
   play.onclick = () => {
     if (timer) return stop();
-    play.textContent = 'Ⅱ $pause';
+    play.textContent = 'Ⅱ ' + ui.pause;
     split(0);
     show(0);
     timer = setInterval(() => {
@@ -102,6 +140,16 @@ for (const section of document.querySelectorAll('section')) {
   };
   show(picks.length - 1);
   reference.onchange();
+  players.push(() => {
+    slider.title = ui.drag;
+    slider.setAttribute('aria-label', ui.drag);
+    reference.setAttribute('aria-label', ui.reference);
+    picks.forEach((button, n) => {reference.options[n].text = label(n)});
+    play.textContent = timer ? 'Ⅱ ' + ui.pause : '▶ ' + ui.play;
+    find('output').textContent = ui.right + ' ' + label(index);
+  });
 }
+window.addEventListener('hashchange', setLanguage);
+setLanguage();
 </script>
 </html>

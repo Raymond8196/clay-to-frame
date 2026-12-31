@@ -19,6 +19,7 @@ class OptionsTests(unittest.TestCase):
         for argument in (
             "stage=test",
             "lang=abc",
+            "note_alt=translation without original",
             "raw=yes",
             "camera=front",
             "cam=",

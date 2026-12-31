@@ -16,49 +16,15 @@ from urllib.parse import quote
 
 from PIL import Image
 
+from kit.journal import (
+    TEXT,
+    metadata_for,
+    notes_for,
+    paired,
+    translations_for,
+    warning_zh,
+)
 from kit.review import status
-
-# Only these fixed translations enter the HTML/JS template. Notes are user data.
-TEXT = {
-    "en": {
-        "title": "Render journal",
-        "heading": "RENDER JOURNAL",
-        "drag": "Drag to compare renders",
-        "reference": "Left reference",
-        "left": "Left",
-        "right": "Right",
-        "play": "Replay",
-        "pause": "Pause",
-        "footer": "Generated locally",
-        "script": "View script",
-        "flag": "check flagged",
-        "flags": "checks flagged",
-        "empty": "No renders found.",
-    },
-    "zh-CN": {
-        "title": "渲染记录",
-        "heading": "渲染记录",
-        "drag": "拖动对比两轮渲染",
-        "reference": "左侧参考图",
-        "left": "左侧",
-        "right": "右侧",
-        "play": "回放",
-        "pause": "暂停",
-        "footer": "本地生成",
-        "script": "查看源码",
-        "flag": "项检查提醒",
-        "flags": "项检查提醒",
-        "empty": "暂无渲染记录。",
-        "clay": "灰模",
-        "look": "材质",
-        "accepted": "已通过",
-        "pending": "待验收",
-        "revise": "需返修",
-        "unreviewed": "未验收",
-        "changed": "原图已更改",
-    },
-}
-
 
 INVENTORY = ".claytoframe.json"
 ASSET = re.compile(r"(?:img/[^/\\]+-[0-9]+\.jpg|source/[^/\\]+-[0-9]+\.py\.txt)")
@@ -100,7 +66,9 @@ def _inventory(out):
     return files, data["owns_source"]
 
 
-def build(src: Path, out: Path, include_source=False, lang="en"):
+def build(
+    src: Path, out: Path, include_source=False, lang="en", *, require_translations=False
+):
     """Check every replacement and deletion before publishing any staged file."""
     for path in (out, out / "img", out / "source", out / "index.html", out / INVENTORY):
         if path.is_symlink():
@@ -115,7 +83,7 @@ def build(src: Path, out: Path, include_source=False, lang="en"):
             _conflict(folder)
     with TemporaryDirectory(dir=out) as tmp:
         stage = Path(tmp)
-        _generate(src, stage, include_source, lang)
+        _generate(src, stage, include_source, lang, require_translations)
         current = {
             f.relative_to(stage).as_posix(): _digest(f)
             for f in stage.rglob("*")
@@ -160,14 +128,16 @@ def build(src: Path, out: Path, include_source=False, lang="en"):
             (stage / name).replace(out / name)
 
 
-def _generate(src, out, include_source, lang):
+def _generate(src, out, include_source, lang, require_translations):
     labels = TEXT[lang]
     images = out / "img"
     images.mkdir(parents=True, exist_ok=True)
     groups = defaultdict(list)
     for manifest in sorted(src.glob("*/rounds.json")):
         scene = manifest.parent.name
+        translations = translations_for(manifest)
         for record in json.loads(manifest.read_text(encoding="utf-8")):
+            notes = notes_for(record, translations, require_translations)
             source = manifest.parent / record["file"]
             if (
                 source.resolve().parent != manifest.parent.resolve()
@@ -183,14 +153,16 @@ def _generate(src, out, include_source, lang):
             if include_source and script.is_file() and not script.is_symlink():
                 (out / "source").mkdir(exist_ok=True)
                 (out / "source" / (name + ".py.txt")).write_bytes(script.read_bytes())
-                link = f'<a href="source/{quote(name)}.py.txt" target="_blank" rel="noopener">{labels["script"]} ↗</a>'
+                text = paired("span", lang, "View script", "查看源码")
+                link = f'<a href="source/{quote(name)}.py.txt" target="_blank" rel="noopener">{text} ↗</a>'
             warnings = "".join(
-                f"<li>{escape(' · '.join(w))}</li>" for w in record["lint"]
+                paired("li", lang, " · ".join(w), warning_zh(*w))
+                for w in record["lint"]
             )
             count = len(record["lint"])
             flag_label = labels["flag" if count == 1 else "flags"]
             checks = (
-                f"<details><summary>{count} {flag_label}</summary><ul>{warnings}</ul></details>"
+                f'<details data-count="{count}"><summary>{count} {flag_label}</summary><ul>{warnings}</ul></details>'
                 if warnings
                 else ""
             )
@@ -199,20 +171,23 @@ def _generate(src, out, include_source, lang):
                 if record["stage"] == "final"
                 else record["stage"]
             )
-            caption = f"{record['n']:02d} / {escape(labels.get(state, state))}"
-            details = [f"{record.get('seconds', '–')} s"]
-            if "w" in record and "h" in record:
-                details.append(f"{record['w']} × {record['h']}")
-            for field, unit in (("spp", "spp"), ("ev", "EV"), ("backend", "")):
-                if field in record:
-                    details.append(f"{record[field]} {unit}".rstrip())
-            metadata = escape(" · ".join(details))
+            number = f"{record['n']:02d}"
+            caption = paired(
+                "strong",
+                lang,
+                f"{number} / {state}",
+                f"{number} / {TEXT['zh-CN'].get(state, state)}",
+            )
+            metadata = paired(
+                "span", lang, metadata_for(record, False), metadata_for(record, True)
+            )
+            note = paired("p", lang, *notes)
             groups[scene, record["cam"]].append(f"""
             <article>
-              <button class="pick"><img src="img/{quote(name)}.jpg" alt="{escape(scene)} {caption}" loading="lazy">
-              <strong>{caption}</strong></button>
+              <button class="pick"><img src="img/{quote(name)}.jpg" alt="{escape(scene)} {number}" loading="lazy">
+              {caption}</button>
               <div class="meta">{metadata} &nbsp; {link}</div>
-              <p>{escape(record["note"])}</p>{checks}
+              {note}{checks}
             </article>""")
     sections = []
     for (scene, cam), cards in groups.items():
@@ -227,8 +202,11 @@ def _generate(src, out, include_source, lang):
     )
     html = (
         Template(template)
-        .substitute(lang=lang, **labels)
-        .replace("<!-- rounds -->", "".join(sections) or f"<p>{labels['empty']}</p>")
+        .substitute(lang=lang, messages=json.dumps(TEXT, ensure_ascii=False), **labels)
+        .replace(
+            "<!-- rounds -->",
+            "".join(sections) or f'<p data-ui="empty">{labels["empty"]}</p>',
+        )
     )
     (out / "index.html").write_text(html, encoding="utf-8")
 
@@ -242,10 +220,26 @@ if __name__ == "__main__":
         action="store_true",
         help="Copy archived scripts into the gallery. Review for private information first.",
     )
-    parser.add_argument("--lang", choices=TEXT, default="en")
+    parser.add_argument(
+        "--lang",
+        choices=TEXT,
+        default="en",
+        help="Initial journal language. Readers can switch offline.",
+    )
+    parser.add_argument(
+        "--require-translations",
+        action="store_true",
+        help="Fail before publishing if a non-empty note lacks a translation.",
+    )
     args = parser.parse_args()
     try:
-        build(args.src, args.out, args.include_source, args.lang)
+        build(
+            args.src,
+            args.out,
+            args.include_source,
+            args.lang,
+            require_translations=args.require_translations,
+        )
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print("wrote", args.out / "index.html")

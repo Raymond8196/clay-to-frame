@@ -15,7 +15,7 @@ python -m pip check
 
 若缺少 Linux 系统库，可参考 [Ubuntu CI 步骤](../.github/workflows/test.yml)。Windows 尚未验证。场景是可执行的 Python 文件，请先审阅不熟悉的源码。
 
-`run.py` 用 `lang=zh-CN`，`kit/lessons.py` 和 `page.py` 用 `--lang zh-CN`，可切换经验提示、验收提示及过程页。命令行默认英文。诊断、字段名、标签、场景名和原始笔记保持原文。
+命令行默认英文。`run.py` 用 `lang=zh-CN`，`kit/lessons.py` 用 `--lang zh-CN`，可切换经验和验收提示。技术标识和原始存档保持不变。
 
 ## 保留建模过程
 
@@ -29,6 +29,24 @@ python -m pip check
 雪山和庭院的最新成片使用 RTX 3070 和 `gpu=optix` 渲染。已在 macOS 的 Blender 5.3.1 上用 `gpu=metal` 测试小图，`gpu=cuda` 尚未实测。指定 GPU 后只启用该后端的可用设备，找不到时会在建模前报错。省略 `gpu` 可使用 CPU。
 
 常用参数：`cam=机位名`、`w=宽度`、`spp=采样数`、`ev=曝光`、`blend=文件名.blend`（另存工程，可在 Blender 里打开）。
+
+### 双语过程页
+
+每次导出都会生成一个支持中英文切换的离线 `index.html`。点击右上角切换语言，参考图、当前轮次和分隔线都保留。用 `--lang zh-CN` 默认打开中文，省略时默认英文。也可以在地址末尾加 `#en` 或 `#zh-CN` 指定语言。
+
+渲染时用 `note=` 写当前语言的说明，`note_alt=` 写另一种语言的译文。使用技能时由助手完成翻译。命令行不会联网翻译，缺少译文时两种界面都显示原文。
+
+```bash
+python run.py scenes/rf.py stage=clay lang=zh-CN note="检查镜筒比例" note_alt="Check the lens barrel proportions" blend=out/rf.blend
+```
+
+可以在第一轮直接保存工程，建模前会自动创建缺少的父目录。给旧稿补译时，在场景的 `rounds.json` 旁新建 `journal-notes.json`，以实际 PNG 文件名为键。网页优先使用这里的两种说明，无需重新渲染或修改原始存档。
+
+```json
+{"01_clay_hero.png":{"zh-CN":"检查镜筒比例","en":"Check the lens barrel proportions"}}
+```
+
+分享前运行 `python page.py scenes/rounds out/journal --lang zh-CN --require-translations`，逐条检查非空说明是否有译文。缺译时保留上一次生成的页面。分享前请核对两种语言的内容。
 
 ### 用四次渲染检查最终模型
 

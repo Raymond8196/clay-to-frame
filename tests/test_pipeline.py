@@ -5,6 +5,7 @@
 
 import hashlib
 import json
+import shlex
 import shutil
 import subprocess
 import sys
@@ -59,10 +60,13 @@ class PipelineTests(unittest.TestCase):
             "w=160",
             "spp=2",
             "note=陶杯 <test>",
+            "lang=zh-CN",
+            "note_alt=Ceramic cup",
             "raw=keep",
         )
         (record,) = json.loads((archive / "rounds.json").read_text())
         self.assertEqual(record["n"], 101)
+        self.assertEqual(record["note_alt"], "Ceramic cup")
         self.assertEqual(record["raw"], "101_look_hero.exr")
         self.assertEqual(
             (archive / record["raw"]).read_bytes(), (archive / "last.exr").read_bytes()
@@ -78,6 +82,7 @@ class PipelineTests(unittest.TestCase):
         self.run_script("page.py", "rounds", "out")
         page = (self.root / "out/index.html").read_text()
         self.assertIn("陶杯 &lt;test&gt;", page)
+        self.assertIn(">Ceramic cup</p>", page)
         self.assertIn("img/template-101.jpg", page)
         self.assertIn("160 × 90 · 2 spp · 0.0 EV · CPU", page)
         with Image.open(self.root / "out/img/template-101.jpg") as im:
@@ -86,13 +91,13 @@ class PipelineTests(unittest.TestCase):
     def test_saved_project_uses_portable_paths(self):
         scene = self.root / "template.py"
         shutil.copy(ROOT / "scenes" / scene.name, scene)
-        self.run_script("run.py", scene, "w=96", "spp=1", "blend=demo.blend")
+        self.run_script("run.py", scene, "w=96", "spp=1", "blend=out/工程 A/demo.blend")
         self.assertTrue((self.root / "rounds/template/last.exr").is_file())
         check = self.root / "check.py"
         check.write_text("""
 import bpy
 from pathlib import Path
-bpy.ops.wm.open_mainfile(filepath=str(Path("demo.blend").resolve()), use_scripts=False)
+bpy.ops.wm.open_mainfile(filepath=str(Path("out/工程 A/demo.blend").resolve()), use_scripts=False)
 assert bpy.context.scene.camera
 assert bpy.context.scene.render.filepath.startswith("//renders/")
 for screen in bpy.data.screens:
@@ -154,7 +159,8 @@ def build():
         self.assertIn("mean", record["exposure"])
 
     def test_final_review_cli(self):
-        scene = self.root / "study.py"
+        scene = self.root / "work 样例" / "study.py"
+        scene.parent.mkdir()
         scene.write_text("""import bpy
 CAMS = {"hero": dict(loc=(0,-1,0), target=(0,0,0))}
 REVIEW_REGIONS = {"hero": {"左侧": (0,0,0.5,1)}}
@@ -167,8 +173,14 @@ def build():
             "run.py", scene, "stage=final", "w=96", "spp=1", "lang=zh-CN"
         )
         self.assertLess(output.index("岩层像波纹"), output.index("BUILD START"))
-        archive = self.root / "rounds/study"
+        archive = scene.parent / "rounds/study"
         png = archive / "01_final_hero.png"
+        for flag in ("--accept", "--revise"):
+            hint = next(line for line in output.splitlines() if flag in line)
+            command = shlex.split(hint.split(" · ", 1)[1])
+            self.assertEqual(
+                command[:4], [sys.executable, str(ROOT / "review.py"), str(png), flag]
+            )
         folder = archive / "review" / png.stem
         with Image.open(folder / "01.png") as crop:
             self.assertEqual(crop.size, (48, 54))
@@ -185,10 +197,10 @@ def build():
         self.assertEqual(record["lesson_tags"], ["terrain", "fog"])
         self.assertEqual(record["review"]["status"], "revise")
         self.assertEqual(record["review"]["fixes"], ["缺少倒角"])
-        self.run_script("page.py", "rounds", "out")
+        self.run_script("page.py", archive.parent, "out")
         html = (self.root / "out/index.html").read_text()
         self.assertIn("01 / revise", html)
-        self.run_script("page.py", "rounds", "out", "--lang", "zh-CN")
+        self.run_script("page.py", archive.parent, "out", "--lang", "zh-CN")
         html = (self.root / "out/index.html").read_text()
         self.assertIn("01 / 需返修", html)
         self.assertIn('lang="zh-CN"', html)
@@ -210,6 +222,7 @@ def build():
     Path("built").touch()
 """)
         archive = self.root / "rounds/locked"
+        (self.root / "occupied").write_text("keep")
         with scene_lock(archive):
             self.run_script("run.py", scene, "w=64", "spp=1", error="already running")
             with scene_lock(self.root / "rounds/other"):
@@ -219,6 +232,8 @@ def build():
             ("cam=bad", "Invalid camera"),
             ("gpu=bad", "Unsupported Cycles backend"),
             ("w=1", "outside Blender range"),
+            ("blend=occupied/test.blend", "Cannot prepare Blender output"),
+            ("blend=rounds", "Expected a Blender file"),
         ]:
             with self.subTest(option=option):
                 self.run_script("run.py", scene, option, "spp=1", error=error)

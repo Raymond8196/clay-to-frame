@@ -18,7 +18,7 @@ When resuming work, inspect the scene’s `rounds.json`, process notes and lates
 
 For a new build, render the blockout before detailing. Capture the refined clay after adjusting the silhouette, parts and contact points. Keep a consistent hero view for comparisons and save close-ups separately. A clay pass over a finished script cannot document the original build.
 
-Use `note="specific change"` on each render. Append the command, visible result, keep/discard decision and next step to `process.md` in the scene archive. Retain failed experiments with their causes and scripts. For post-production add `raw=keep` on each render to archive a numbered EXR alongside the PNG. Allow extra disk space. Keep the original archive, toolkit version and assets alongside the gallery.
+For each render write the change in English with `note=` and provide your Simplified Chinese translation with `note_alt=`. With `lang=zh-CN` reverse the two. Keep the full process log in the user’s language. Append the command, visible result, keep/discard decision and next step to `process.md` in the scene archive. Retain failed experiments with their causes and scripts. For post-production add `raw=keep` on each render to archive a numbered EXR alongside the PNG. Allow extra disk space. Keep the original archive, toolkit version and assets alongside the gallery.
 
 ## Inspect and iterate
 
@@ -29,7 +29,9 @@ Use `note="specific change"` on each render. Append the command, visible result,
 | Detail | `python run.py scenes/x.py stage=look cam=macro` | The most revealing close-up |
 | Candidate | `python run.py scenes/x.py stage=final` | Delivery size and areas untouched by earlier fixes |
 
-Run one render per scene at a time. Images, entry scripts and checks go to `scenes/rounds/<scene>/`. Build a gallery with `python page.py scenes/rounds out/journal`.
+Run one render per scene at a time. Images, entry scripts and checks go to `scenes/rounds/<scene>/`. When the user requests an editable scene, add `blend=out/scene.blend` to the delivery render and reopen the saved file with scripts disabled to verify the active camera and render path.
+
+Build the offline gallery with `python page.py scenes/rounds out/journal --require-translations`. For older notes supply the missing translations in [journal-notes.json](../docs/guide.md#bilingual-journals). Preserve the original archive. Check both languages, including the change notes, before sharing.
 
 After each pass open the image. Compare against the best previous version of that camera. Check `w`, `h`, `spp` and `ev` in `rounds.json` before crediting a change. Record the best round and why. Investigate the most visible one to four defects against the field notes, retaining any other open issues. Measure uncertain contact, intersections or occlusion. Crop or add a closer camera when necessary.
 
