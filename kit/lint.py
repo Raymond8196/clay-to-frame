@@ -114,6 +114,18 @@ def visible(name, n=160, *, render_objects=None):
     return k / len(points)
 
 
+def _size_match(name, key):
+    """Keep named assemblies together without measuring 'panel' as part of 'pan'."""
+    if key.endswith("*"):
+        return name.startswith(key[:-1])
+    if name == key:
+        return True
+    if not key or not name.startswith(key):
+        return False
+    separators = " ._-"
+    return key[-1] in separators or name[len(key)] in separators
+
+
 def run(sizes=None, ignore=(), contact=None, must_see=()):
     W = []
     dg = bpy.context.evaluated_depsgraph_get()
@@ -199,7 +211,7 @@ def run(sizes=None, ignore=(), contact=None, must_see=()):
         P = [
             o
             for o in bpy.context.scene.objects
-            if o.name.startswith(n) and o.type == "MESH"
+            if o.type == "MESH" and _size_match(o.name, n)
         ]
         if not P:
             W.append(("size", n, "object not found"))

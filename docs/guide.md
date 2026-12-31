@@ -106,3 +106,5 @@ Copy `scenes/template.py` for a new scene. Define real dimensions, contact point
 | [Field notes](../references/pitfalls.en.md) | Failure modes and fixes from the example scenes, in English and Chinese |
 
 Use a tuple in `MUST_SEE` for all views, or give each camera its own targets, such as `{"hero": ("mug", "handle"), "macro": ("mug",)}`. Unlisted cameras use the optional `"*"` fallback or skip this check. Visibility estimates account for clay overrides, render visibility and camera-ray visibility. Inspect the rendered image to confirm the result.
+
+`SIZES` measures an exact name and its parts separated by a space, period, underscore or hyphen. For example, `body` includes `body_top` and `body.001`, while `pan` excludes `panel`. Use a trailing `*` for the earlier unrestricted prefix match, e.g. `fin*` includes `fin01`. `CONTACT` and `MUST_SEE` use exact names.

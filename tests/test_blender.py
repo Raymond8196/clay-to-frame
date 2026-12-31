@@ -47,6 +47,27 @@ class BlenderTests(unittest.TestCase):
                                     (face.center.z - height / 2) * face.normal.z, 0
                                 )
 
+    def test_size_names_do_not_capture_unrelated_meshes(self):
+        geo.rbox("pan", (0.26, 0.26, 0.04), None, 0)
+        geo.put(geo.rbox("panel", (1, 0.05, 1), None, 0), (0, 1, 0))
+        bpy.context.view_layer.update()
+
+        def sizes(key, expected):
+            return [w for w in lint.run({key: expected}) if w[0] == "size"]
+
+        self.assertEqual(sizes("pan", (0.26, 0.26, 0.04)), [])
+        self.assertIn("is ", sizes("pan", (0.5, 0.5, 0.04))[0][2])
+        self.assertIn("is ", sizes("pan*", (0.26, 0.26, 0.04))[0][2])
+        bpy.data.objects.remove(bpy.data.objects["pan"], do_unlink=True)
+        self.assertEqual(sizes("pan", (1, 0.05, 1))[0][2], "object not found")
+
+    def test_size_checks_still_measure_group_extents(self):
+        geo.rbox("body_top", (1, 1, 1), None, 0)
+        geo.put(geo.rbox("body_bottom", (1, 1, 1), None, 0), (0, 0, -1))
+        bpy.context.view_layer.update()
+        self.assertFalse([w for w in lint.run({"body": (1, 1, 2)}) if w[0] == "size"])
+        self.assertTrue([w for w in lint.run({"body": (1, 1, 1)}) if w[0] == "size"])
+
     def test_rf_shells(self):
         rf.housing(None, None, None, None, None, None)
         for name in ("base", "trim", "wrap", "ledge", "top"):

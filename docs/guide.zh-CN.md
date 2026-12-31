@@ -122,3 +122,5 @@ ln -s "$PWD" "$HOME/.claude/skills/clay-to-frame"
 | `examples/castle/` | 框架成形之前写的城堡，独立运行 |
 
 `MUST_SEE` 可按机位指定需要检查的部件，例如 `{"hero": ("mug", "handle"), "macro": ("mug",)}`。未列出的机位采用 `"*"` 的配置，未设默认值时跳过这项检查。旧式元组仍适用于所有机位。可见性检查会考虑灰模隐藏、渲染开关和相机可见性，依靠几何采样估算，仍需打开成图确认。
+
+`SIZES` 按名称及同组零件检查，分隔符可用空格、点、下划线或连字符。例如 `body` 包含 `body_top` 和 `body.001`，`pan` 不会包含 `panel`。要保留原来的任意前缀匹配，在末尾加 `*`，例如 `fin*` 包含 `fin01`。`CONTACT` 和 `MUST_SEE` 使用精确名称。
