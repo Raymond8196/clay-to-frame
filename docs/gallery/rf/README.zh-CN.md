@@ -35,3 +35,21 @@ python run.py scenes/rf.py stage=final cam=hero w=1920 spp=128 blend=rf.blend la
 [JSON](rounds.json) · [© Raymond8196](../COPYRIGHT.md)
 
 轮次仅计成功出图的运行。第 5 轮在出图前修正了矩阵参数与文字对象选择问题。[原始检查记录](rounds.json)保留了胶片齿孔的硬边提示，以及特写机位下部分物体不在画面内的提示。计时不含失败运行。
+
+<a id="four-shots"></a>
+
+## 同一份工程换机位
+
+[主视角](views/hero.jpg) · [俯拍](views/overhead.jpg) · [镜头](views/macro.jpg) · [胶卷](views/film.jpg)
+
+[![四个机位](shots.jpg)](shots.jpg)
+
+四张补拍使用同一份 `rf.blend`。复拍脚本只改变相机的位置、朝向、焦距、焦点和光圈。每轮都会核对其余物体的世界变换矩阵，结束后核对原工程文件的摘要。本次 629 个非相机物体的矩阵均未变化。图片为 1920 × 1080，采样上限 48，独立于原始 14 轮。
+
+先完成[本地示例](../../../README.zh-CN.md#在本机跑示例)里的两次渲染。在仓库根目录运行下面的命令，使用可信工程和新的输出目录。默认宽 640 像素，加 `--full` 复现宣传图规格。
+
+```bash
+python -m tools.rf_views out/rf.blend out/four-shots
+```
+
+[查看复拍脚本](../../../tools/rf_views.py)

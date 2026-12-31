@@ -35,3 +35,21 @@ python run.py scenes/rf.py stage=final cam=hero w=1920 spp=128 blend=rf.blend
 [JSON](rounds.json) · [© Raymond8196](../COPYRIGHT.md)
 
 The archive counts successful renders. A matrix argument and text-object selection were fixed before round 5 produced an image. The [raw checks](rounds.json) retain the sharp-edge warning on the punched film leader and visibility warnings from the two close-ups. Timings exclude unsuccessful runs.
+
+<a id="four-shots"></a>
+
+## Reshoot a saved scene
+
+[Main](views/hero.jpg) · [Overhead](views/overhead.jpg) · [Lens](views/macro.jpg) · [Film](views/film.jpg)
+
+[![Four camera angles](shots.jpg)](shots.jpg)
+
+These later shots came from one `rf.blend`, separate from the 14 build passes. The script changes camera position, orientation, lens, focus and aperture. It checks non-camera world transforms after each render and the input file digest at the end. All 629 other transforms held steady in this run at 1920 × 1080 with a 48-sample cap.
+
+Complete both [quick start renders](../../../README.md#run-the-example) first. Run this from the repository root with a trusted file and a new output directory. The default is 640 pixels wide. Add `--full` for the press resolution.
+
+```bash
+python -m tools.rf_views out/rf.blend out/four-shots
+```
+
+[View the reshoot script](../../../tools/rf_views.py)
