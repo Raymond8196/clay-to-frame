@@ -18,6 +18,8 @@ class OptionsTests(unittest.TestCase):
     def test_reject_invalid_options(self):
         for argument in (
             "stage=test",
+            "lang=abc",
+            "raw=yes",
             "camera=front",
             "cam=",
             "w=-8",

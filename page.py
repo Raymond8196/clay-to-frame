@@ -9,12 +9,52 @@ import re
 from collections import defaultdict
 from html import escape
 from pathlib import Path
+from string import Template
 from tempfile import TemporaryDirectory
 from urllib.parse import quote, unquote
 
 from PIL import Image
 
 from kit.review import status
+
+# Only these fixed translations enter the HTML/JS template. Notes are user data.
+TEXT = {
+    "en": {
+        "title": "Render journal",
+        "heading": "RENDER JOURNAL",
+        "drag": "Drag to compare renders",
+        "reference": "Left reference",
+        "left": "Left",
+        "right": "Right",
+        "play": "Replay",
+        "pause": "Pause",
+        "footer": "Generated locally",
+        "script": "View script",
+        "flags": "checks flagged",
+        "empty": "No renders found.",
+    },
+    "zh-CN": {
+        "title": "渲染记录",
+        "heading": "渲染记录",
+        "drag": "拖动对比两轮渲染",
+        "reference": "左侧参考图",
+        "left": "左侧",
+        "right": "右侧",
+        "play": "回放",
+        "pause": "暂停",
+        "footer": "本地生成",
+        "script": "查看源码",
+        "flags": "项检查提醒",
+        "empty": "暂无渲染记录。",
+        "clay": "灰模",
+        "look": "材质",
+        "accepted": "已通过",
+        "pending": "待验收",
+        "revise": "需返修",
+        "unreviewed": "未验收",
+        "changed": "原图已更改",
+    },
+}
 
 
 def _previous_assets(index):
@@ -23,7 +63,10 @@ def _previous_assets(index):
     if not index.is_file():
         return set()
     html = index.read_text(encoding="utf-8")
-    if "<title>ClayToFrame · Render journal</title>" not in html:
+    if (
+        '<meta name="generator" content="ClayToFrame">' not in html
+        and "<title>ClayToFrame · Render journal</title>" not in html
+    ):
         return set()
     assets = set()
     for folder, pattern in (
@@ -37,7 +80,7 @@ def _previous_assets(index):
     return assets
 
 
-def build(src: Path, out: Path, include_source=False):
+def build(src: Path, out: Path, include_source=False, lang="en"):
     """Publish a complete build, pruning only files from our previous gallery."""
     out.mkdir(parents=True, exist_ok=True)
     for name in ("img", "source", "index.html"):
@@ -50,7 +93,7 @@ def build(src: Path, out: Path, include_source=False):
     previous = _previous_assets(index)
     with TemporaryDirectory(dir=out) as tmp:
         stage = Path(tmp)
-        _generate(src, stage, include_source)
+        _generate(src, stage, include_source, lang)
         for folder in ("img", "source"):
             for asset in (stage / folder).glob("*"):
                 relative = asset.relative_to(stage)
@@ -65,7 +108,8 @@ def build(src: Path, out: Path, include_source=False):
         (stage / "index.html").replace(index)
 
 
-def _generate(src, out, include_source):
+def _generate(src, out, include_source, lang):
+    labels = TEXT[lang]
     images = out / "img"
     images.mkdir(parents=True, exist_ok=True)
     groups = defaultdict(list)
@@ -87,18 +131,21 @@ def _generate(src, out, include_source):
             if include_source and script.is_file() and not script.is_symlink():
                 (out / "source").mkdir(exist_ok=True)
                 (out / "source" / (name + ".py.txt")).write_bytes(script.read_bytes())
-                link = f'<a href="source/{quote(name)}.py.txt" target="_blank" rel="noopener">View script ↗</a>'
+                link = f'<a href="source/{quote(name)}.py.txt" target="_blank" rel="noopener">{labels["script"]} ↗</a>'
             warnings = "".join(
                 f"<li>{escape(' · '.join(w))}</li>" for w in record["lint"]
             )
             checks = (
-                f"<details><summary>{len(record['lint'])} checks flagged</summary><ul>{warnings}</ul></details>"
+                f"<details><summary>{len(record['lint'])} {labels['flags']}</summary><ul>{warnings}</ul></details>"
                 if warnings
                 else ""
             )
-            caption = f"{record['n']:02d} / {escape(record['stage'])}"
-            if record["stage"] == "final":
-                caption = f"{record['n']:02d} / {escape(status(record, source))}"
+            state = (
+                status(record, source)
+                if record["stage"] == "final"
+                else record["stage"]
+            )
+            caption = f"{record['n']:02d} / {escape(labels.get(state, state))}"
             details = [f"{record.get('seconds', '–')} s"]
             if "w" in record and "h" in record:
                 details.append(f"{record['w']} × {record['h']}")
@@ -124,8 +171,10 @@ def _generate(src, out, include_source):
         .joinpath("gallery.html")
         .read_text(encoding="utf-8")
     )
-    html = template.replace(
-        "<!-- rounds -->", "".join(sections) or "<p>No renders found.</p>"
+    html = (
+        Template(template)
+        .substitute(lang=lang, **labels)
+        .replace("<!-- rounds -->", "".join(sections) or f"<p>{labels['empty']}</p>")
     )
     (out / "index.html").write_text(html, encoding="utf-8")
 
@@ -139,6 +188,7 @@ if __name__ == "__main__":
         action="store_true",
         help="Copy archived scripts into the gallery. Review for private information first.",
     )
+    parser.add_argument("--lang", choices=TEXT, default="en")
     args = parser.parse_args()
-    build(args.src, args.out, args.include_source)
+    build(args.src, args.out, args.include_source, args.lang)
     print("wrote", args.out / "index.html")

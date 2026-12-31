@@ -6,7 +6,7 @@
 import math
 
 DEFAULTS = {"clay": (960, 16), "look": (1100, 40), "final": (1920, 160)}
-OPTIONS = {"cam", "stage", "w", "spp", "ev", "gpu", "note", "blend"}
+OPTIONS = {"cam", "stage", "w", "spp", "ev", "gpu", "note", "blend", "lang", "raw"}
 
 
 class OptionError(ValueError):
@@ -24,6 +24,10 @@ def parse_options(args):
         if key in options:
             raise OptionError(f"Duplicate option: {key}")
         options[key] = value
+    if options.get("lang", "en") not in ("en", "zh-CN"):
+        raise OptionError("lang must be en or zh-CN")
+    if options.get("raw", "latest") not in ("latest", "keep"):
+        raise OptionError("raw must be latest or keep")
     stage = options.setdefault("stage", "clay")
     if stage not in DEFAULTS:
         raise OptionError(f"Unknown stage {stage!r}. Choose from {', '.join(DEFAULTS)}")

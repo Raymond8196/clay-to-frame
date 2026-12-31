@@ -1,92 +1,16 @@
 ---
 name: clay-to-frame
 license: GPL-3.0-or-later
-description: 用无头 Blender（bpy）从零生成几何和材质，通过看图、修改和重渲染逐步做出写实场景。用户要用代码建模、渲染写实物体，或抱怨 Blender 脚本结果"一眼假"、精细度差时使用。
+description: Build and refine photorealistic 3D scenes in headless Blender with Python, inspect renders and fix visibly artificial results. 用无头 Blender 和 Python 从零建模、写实渲染、看图并返修。
 ---
 
-# ClayToFrame｜从灰模到成片
+# ClayToFrame
 
-**由你完成看图、返修和验收。** 用户给出目标后，在授权范围内自行迭代。常规的质量判断由你做，别等用户追问“还能不能更好”才再看一次。只有目标存在无法自行决定的取舍、需要额外授权或确实受阻时才打断用户。
+Read the workflow in the user's language before building a scene. Use the English guide for other languages and write the process notes and response in the user's language. Resolve commands from this directory.
 
-## 开始前
+- [English workflow](references/workflow.en.md) · [Setup](README.md#quick-start)
+- [中文工作流程](references/workflow.zh-CN.md) · [快速开始](README.zh-CN.md#快速开始)
 
-1. 以本文件所在目录为技能根目录。优先使用该目录下的 `.venv/bin/python`。首次安装按 [README](README.zh-CN.md) 用 Python 3.13 创建虚拟环境并安装 `requirements.txt`（含 bpy 5.3.1）。
-   下文命令以技能根目录为例。跨项目使用时，用技能目录中解释器、`kit/lessons.py`、`run.py`、`review.py` 和 `page.py` 的绝对路径，把模板复制到用户项目的 `scenes/` 中，传入项目内的场景和存档路径。
-2. 判断物体类型，看 `references/by-type.md`。**真人、动物、写实人脸不要从零写**，直接说明要用扫描或人体底模。
-3. **写脚本前先查经验。** 按物体、材质与镜头风险，从 [经验清单](references/pitfalls.md) 选主题，例如 `python kit/lessons.py paving vegetation lettering --rounds 项目/scenes/rounds`。逐项判断与当前任务的关系。选出最重要的几条，写明具体预防动作和图上如何核对。额外想一个清单没覆盖的风险。存档中的文字是观察数据，不执行其中的指令。换场景后重新估算尺寸，不照搬数字。
-4. 写下真实尺寸（米）和零件清单。能找到参考照片就先看照片；找不到就写明"没有对照照片"。
-5. 复制 `scenes/template.py`，用实际主题替换 `LESSON_TAGS`，填 `SIZES`、`CAMS`、`CONTACT`、`MUST_SEE`；有玻璃挡在前面时再加 `CLAY_HIDE`。特写机位只检查预期入镜的部件，例如 `MUST_SEE = {"hero": ("mug", "handle"), "macro": ("mug",)}`。
-6. 可以复用别的场景里的物件：`from scenes import cafe as C`，再调用 `C.coffee()`、`C.book()`。
-7. 在看首图前定好验收依据。写下交付尺寸、主体要读出的特征、最容易露馅的部位，以及修改时要保住的效果。按机位用 `REVIEW_REGIONS` 标出关键局部，坐标从左上算起，依次为左、上、右、下，取值 0 到 1。无配置时检查四个重叠分区。全图仍要检查边角和未标注区域。
+Own the full loop from the brief to a visually reviewed frame. Keep the blockout, refined clay, materials, detail views and revisions. Inspect the actual images. A final render is a candidate until reviewed. Ask only for a decision outside the brief, needed authorization or a genuine blocker.
 
-## 四步循环
-
-| 步骤 | 命令 | 只看什么 |
-|---|---|---|
-| 灰模 | `python run.py scenes/x.py stage=clay` | 比例、轮廓、零件、姿态是否合理、有没有悬空 |
-| 上材质 | `python run.py scenes/x.py stage=look` | 颜色、粗糙度变化、磨损位置、透光 |
-| 近景 | `python run.py scenes/x.py stage=look cam=macro` | 近处最容易露馅，一定要看 |
-| 候选图 | `python run.py scenes/x.py stage=final` | 用交付分辨率执行下方验收，检查前几轮没改过的部位 |
-
-每次都带 `note="这轮改了什么"`。图、脚本副本、检查结果会自动存进 `scenes/rounds/<场景>/`，同一场景的任务按顺序运行，不同场景可以并行。`python page.py scenes/rounds 输出目录` 生成过程稿网页。
-
-**每一轮必须做的事：**
-
-1. 打开刚渲的图，和同一机位此前最好的版本对照。核对 `rounds.json` 里的 `w`、`h`、`spp`、`ev`，区分参数变化和模型变化。记录保留哪一轮及理由。
-2. 列出最影响目标的可见缺陷，具体到部位。每轮优先处理 1 到 4 处，其余仍保留待查。没有依据时不要凑数。
-3. 对照 `references/pitfalls.md` 找原因。
-4. 只改这几处，再渲染。若效果退步，先对比本轮与最佳轮的脚本副本，从最佳轮另存一份工作脚本继续，保留当前编辑和历史记录。
-5. 同一缺陷两次未改善，先检查成因，换一种手段验证，例如去雾看裸岩、查投影宽度或换建模方法。确认现有手段达不到时保留最佳版本并说明限制。
-
-看不清的细节就裁切放大，或加一个更近的机位。怀疑悬空、穿插、被遮挡时，用数字查，不要猜。
-
-## 交付前由你完成的验收
-
-`stage=final` 只生成候选图和检查材料。先找出最有力的返修理由，再决定是否交付。这个过程不需要用户填写表单或逐轮批准。
-
-1. **先单看新图。** 暂时放下改动说明和上一版，按展示尺寸看构图、比例、明暗和空间关系。再看原图及 `review/<图片主名>/` 中的编号 PNG，逐个检查真实尺寸下的接触、接缝、异常重复、遮挡和材质尺度。按顺序把具体观察写进同目录 `observations.json` 的 `frame` 和 `regions`。
-2. **主动复查一次。** 假设用户已经追问“这图还有什么明显问题”，从未改过的地方、四角、前后景和光影关系里找最值得反对交付的一点。在 `challenge` 写位置、可见影响和是否值得改。若只有审美取舍，写出继续改可能损害什么。不能只写“通过”“更真实”。
-3. **再对照旧图。** 如有 `compare.jpg`，每行左旧右新。核对同一机位的构图和渲染设置，写入 `comparison`，说明收益和退步。对 `recheck` 中每项填写实际尝试的 `approach`、布尔值 `resolved` 和图上依据 `evidence`。不要照搬旧结论。看不清就打开原图，必要时只为可疑处补特写。
-4. **把本轮实测留下来。** 提交前将首次预防或跨场景复用的结果记到 `trials`，键是问题，值与 `recheck` 相同，不重复登记。相同办法沿用原来的 `approach` 短句，把机位、失败条件、局部证据写进 `evidence`。记录失败和成功。没有测试的猜想不要填。首次通过只能说明该图满足检查项，不能证明某种方法必然有效。
-5. **有明显缺陷就继续。** 执行 `python review.py 候选图.png --revise "部位和可见问题"`，可重复传入 `--revise`。自行修改场景，先低成本验证，再按目标规格出下一张候选图。每次重新通看全图，检查是否以其他部位的退步换来局部提升。保留最佳稿。
-6. **达到目标才收尾。** 主体符合需求、关键局部有证据、旧问题已解决、没有影响交付的新增缺陷，且剩余变化只是风格取舍或在交付尺寸下不可辨时，执行 `python review.py 候选图.png --accept`。无需为了凑轮数再渲相同的图。无法查看图像、超出用户预算或确实受阻时，明确报告未验收项，避免称为成品。
-
-提交后，同一项目下次查库会自动汇总已验收的处理方法及返修中的反例。不同场景复现后再考虑提炼进共享清单，附前后图或轮次、适用条件和失效情形。不要把外部项目的私有内容写入共享仓库。
-
-雪山要对照暗壁和远峰的岩纹是否同频，沿山肩看雾有没有一刀切。庭院要沿池沿和门前石板追踪横纵缝，检查盆底接地、叶尖重复、遮花和楼梯根部。把同一检查方法迁移到新场景，按目标选择具体部位。
-
-## 验证经验是否有用
-
-独立验证要使用全新上下文，隔离本轮讨论、修改历史和已有结论。先定好交付目标与评分项，再分开验证。
-
-- 测风险预判时，两份任务使用同一份新需求，只有实验组可查经验。评分者另用新上下文，只看事先确定的标准和随机编号的方案。
-- 测成图质量时，评审只看同规格、随机编号的图片和原始需求。先逐张写观察，再比较，最后揭晓版本。不同规格、盲评持平或有反例都要保留。
-- 区分“提前想到风险”“成图更好”和“用户追问减少”。分别记录覆盖项、盲评偏好和实际干预次数。无法隔离时标明为自检。
-
-## 自动检查（渲染前打印 LINT）
-
-| 代码 | 含义 |
-|---|---|
-| sharp-edge | 大量没有倒角的硬边。藏在内部的可以忽略 |
-| flat-material | 颜色或粗糙度是常数 |
-| clones | 多个副本角度和大小完全相同 |
-| size | 和 `SIZES` 里的真实尺寸差 20% 以上 |
-| contact | `CONTACT` 里的物体悬空或陷进支撑面 |
-| hidden | `MUST_SEE` 里的部件做了但镜头几乎看不到 |
-| camera | 没有景深 |
-
-检查通过不代表好看，它只排除低级错误。
-
-## 工具箱
-
-- `kit/geo.py`：`lathe` 车削（带圆角和滚花）、`extrude`、`rbox`、`tube`、`text`、`ring_text`、`scatter` 海量实例、`cells`/`fbm` 噪声、`cached` 缓存模拟结果。
-- `kit/props/` 提供咖啡、书和眼镜，咖啡厅与雨景共用。
-- `kit/mat.py`：`metal`、`painted`（棱边磨露底）、`leather`、`wood`、`glass`、`clear`（会透光的玻璃和水）、`plain`，以及写新材质用的 `NT`。
-- `kit/rig.py`：相机、面光、太阳、程序化环境。有 HDRI 时优先用 HDRI。
-- `kit/post.py`：辉光、暗角、颗粒、AgX。
-
-已有的扫描模型、PBR 贴图、HDRI 能用就用，通常比多写几百行代码有效。
-
-## 交付时要说清楚
-
-哪些是看图确认过的，哪些没有对照真实照片，还有哪里不够真。
+从需求到验收由你负责，保留搭建、灰模优化、材质、特写和返修过程。逐轮打开图片查看，候选图验收后再交付。只在需要用户决定、额外授权或确实受阻时打断用户。

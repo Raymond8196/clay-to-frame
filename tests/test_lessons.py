@@ -86,6 +86,10 @@ class LessonTests(unittest.TestCase):
         self.assertEqual(lines.count("亮面可辨"), 2)
         self.assertIn("阴影处断线", lines)
         self.assertNotIn("garden", lines)
+        english = "\n".join(lessons.brief(["test-floor"], self.root, "en"))
+        self.assertIn("resolved in 2 scene(s), open in 1", english)
+        self.assertIn("阴影处断线", english)
+        self.assertIn("verified", english)
         self.assertFalse(lessons.brief(["other-topic"], self.root))
 
     def test_invalid_or_changed_files_are_not_evidence(self):

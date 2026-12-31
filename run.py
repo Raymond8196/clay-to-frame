@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Raymond8196
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""python run.py SCENE.py [stage=clay|look|final] [cam=NAME] [w=960] [spp=32] [note="what changed / what is still wrong"]
+"""python run.py SCENE.py [stage=clay|look|final] [cam=NAME] [w=960] [spp=32] [lang=en|zh-CN] [raw=latest|keep] [note="what changed / what is still wrong"]
 Every render is archived in rounds/ next to the scene with its note, its lint report and a copy of the script."""
 
 import argparse
@@ -11,6 +11,7 @@ import io
 import json
 import linecache
 import math
+import shutil
 import sys
 import time
 import tokenize
@@ -117,8 +118,9 @@ def render(path, directory, options):
 
     # Only scan other scenes when starting this view or changing topics.
     previous = next((row for row in reversed(records) if row.get("cam") == camera), {})
-    if previous.get("lesson_tags") != tags:
-        for check in lessons.brief(tags, directory.parent):
+    lang = options.get("lang", "en")
+    if previous.get("lesson_tags") != tags or previous.get("lang", "zh-CN") != lang:
+        for check in lessons.brief(tags, directory.parent, lang):
             print("LESSON", check, flush=True)
     scene.build()
     rig.camera(**scene.CAMS[camera])
@@ -161,6 +163,7 @@ def render(path, directory, options):
         "stage": stage,
         "cam": camera,
         "lesson_tags": tags,
+        "lang": lang,
         "w": r.resolution_x,
         "h": r.resolution_y,
         "spp": sc.cycles.samples,
@@ -179,6 +182,11 @@ def render(path, directory, options):
         "build": round(build_time),
         "verts": sum(len(m.vertices) for m in bpy.data.meshes),
     }
+    if options.get("raw") == "keep":
+        raw = png.with_suffix(".exr")
+        with exr.open("rb") as src, raw.open("xb") as dest:
+            shutil.copyfileobj(src, dest)
+        record["raw"] = raw.name
     if stage == "final":
         record["review"] = review.candidate(png, camera, regions, records)
     records.append(record)
@@ -186,10 +194,21 @@ def render(path, directory, options):
     print("SAVED", png, exposure, record["seconds"], "s")
     if stage == "final":
         draft = review.prepare(png, record["review"])
-        print("CANDIDATE · inspect the full frame and numbered crops, then compare.")
-        print("Record evidence in", draft)
-        print(f'For changes: python review.py "{png}" --revise "issue"')
-        print(f'If ready: python review.py "{png}" --accept')
+        if lang == "zh-CN":
+            print("候选图 · 先看整图与编号裁片，再对照旧图。")
+            print("记录观察", draft)
+        else:
+            print(
+                "CANDIDATE · inspect the full frame and numbered crops, then compare."
+            )
+            print("Record evidence in", draft)
+        revise, accept, issue = (
+            ("需要修改", "确认通过", "问题")
+            if lang == "zh-CN"
+            else ("For changes", "If ready", "issue")
+        )
+        print(f'{revise} · python review.py "{png}" --revise "{issue}"')
+        print(f'{accept} · python review.py "{png}" --accept')
 
 
 def main():

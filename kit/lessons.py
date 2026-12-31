@@ -22,13 +22,14 @@ def tags_for(scene, stem):
     return list(dict.fromkeys(t.strip().casefold() for t in tags))
 
 
-def handbook(topics):
+def handbook(topics, lang="zh-CN"):
     """The human-readable tables are the index. Match complete tags only."""
-    if not PITFALLS.is_file():
+    path = PITFALLS if lang == "zh-CN" else PITFALLS.with_name("pitfalls.en.md")
+    if not path.is_file():
         # Older standalone projects sometimes copy only the toolkit and runner.
         return
-    for line in PITFALLS.read_text(encoding="utf-8").splitlines():
-        if not line.startswith("| ") or line.startswith("| 主题 |"):
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("| ") or line.startswith(("| 主题 |", "| Topics |")):
             continue
         fields = [field.strip() for field in line.strip("|").split("|")]
         if len(fields) != 4:
@@ -102,11 +103,14 @@ def _cases(directory, topics):
                 yield from _verified_checks(row, path.parent)
 
 
-def brief(tags, directory):
+def brief(tags, directory, lang="zh-CN"):
+    if lang not in ("en", "zh-CN"):
+        raise ValueError(f"Unknown language: {lang}")
+    zh = lang == "zh-CN"
     topics = {t.casefold() for t in tags}
     if not topics:
         return []
-    lines = list(handbook(topics))
+    lines = list(handbook(topics, lang))
     # A scene with ten revisions is still one example. Keep failures visible.
     groups = {}
     for scene, file, issue, method, resolved, evidence in _cases(directory, topics):
@@ -118,15 +122,28 @@ def brief(tags, directory):
             failed = len(entries) - passed
             lines.append(
                 f"本地尝试 · {method} · 有效 {passed} 个场景，未解决 {failed} 个场景"
+                if zh
+                else f"Local trial · {method} · resolved in {passed} scene(s), open in {failed}"
             )
         else:
-            lines.append(f"本地观察 · {issue} · 未记录方法")
+            lines.append(
+                f"本地观察 · {issue} · 未记录方法"
+                if zh
+                else f"Local observation · {issue} · no approach recorded"
+            )
         for (scene, ok), (file, symptom, evidence) in entries.items():
-            outcome = "已复核" if ok else "未解决"
+            outcome = (
+                ("已复核" if ok else "未解决")
+                if zh
+                else ("verified" if ok else "unresolved")
+            )
             lines.append(f"  {scene}/{file} · {outcome} · {symptom} · {evidence}")
     if lines:
         lines.insert(
-            0, "按实际机位验证。历史数值只适用于当时的场景，观察记录不能证明因果。"
+            0,
+            "按实际机位验证。历史数值只适用于当时的场景，观察记录不能证明因果。"
+            if zh
+            else "Check the current view. Measurements are scene-specific. Observations do not establish causation.",
         )
     return lines
 
@@ -135,9 +152,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("topics", nargs="+", help="Topics from references/pitfalls.md")
     parser.add_argument("--rounds", type=Path, default=Path("scenes/rounds"))
+    parser.add_argument("--lang", choices=("en", "zh-CN"), default="en")
     args = parser.parse_args()
-    matches = brief(args.topics, args.rounds)
+    matches = brief(args.topics, args.rounds, args.lang)
     print(
         "\n".join(matches)
-        or "No matches. Check references/by-type.md and references/pitfalls.md."
+        or (
+            "未匹配主题。请查阅 references/by-type.md 和 references/pitfalls.md。"
+            if args.lang == "zh-CN"
+            else "No matches. Check references/by-type.en.md and references/pitfalls.en.md."
+        )
     )

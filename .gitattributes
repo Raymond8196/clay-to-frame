@@ -1,0 +1,4 @@
+# Keep archived code snapshots accessible without skewing language statistics.
+docs/gallery/**/source/** linguist-generated=true
+docs/gallery/**/*.jpg binary
+docs/gallery/**/*.mp4 binary

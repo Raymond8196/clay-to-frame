@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="$lang">
+<meta name="generator" content="ClayToFrame">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ClayToFrame · Render journal</title>
+<title>ClayToFrame · $title</title>
 <style>
 * {box-sizing:border-box}
 body {margin:0 auto;max-width:1200px;padding:0 4vw 3rem;background:#151614;color:#f5f4ee;font:16px/1.5 Arial,sans-serif}
@@ -34,22 +35,22 @@ ul {padding-left:18px;color:#b8baaf}
 .bar select {max-width:100%;font:inherit;color:inherit;background:#252624;padding:7px}
 @media(max-width:600px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{font-size:12px}header{font-size:12px}}
 </style>
-<header><b>◩ &nbsp;CLAYTOFRAME</b> RENDER JOURNAL</header>
+<header><b>◩ &nbsp;CLAYTOFRAME</b> $heading</header>
 <main><!-- rounds --></main>
 <template id="player">
   <div class="stage">
     <img class="current" alt="">
     <img class="before" alt="">
     <div class="line"></div>
-    <input type="range" value="45" aria-label="Drag to compare renders" title="Drag to compare renders">
+    <input type="range" value="45" aria-label="$drag" title="$drag">
   </div>
   <div class="bar">
-    <label>Left <select aria-label="Left reference"></select></label>
-    <button class="play">▶ Replay</button>
+    <label>$left <select aria-label="$reference"></select></label>
+    <button class="play">▶ $play</button>
     <output aria-live="polite"></output>
   </div>
 </template>
-<footer>ClayToFrame &nbsp; / &nbsp; Generated locally</footer>
+<footer>ClayToFrame &nbsp; / &nbsp; $footer</footer>
 <script>
 for (const section of document.querySelectorAll('section')) {
   const picks = [...section.querySelectorAll('.pick')];
@@ -75,13 +76,13 @@ for (const section of document.querySelectorAll('section')) {
   function show(n) {
     index = n;
     display(n, find('.current'));
-    find('output').textContent = 'Right ' + label(n);
+    find('output').textContent = '$right ' + label(n);
     picks.forEach((button, i) => button.setAttribute('aria-pressed', i === n));
   }
   function stop() {
     clearInterval(timer);
     timer = null;
-    play.textContent = '▶ Replay';
+    play.textContent = '▶ $play';
   }
   picks.forEach((button, n) => {
     reference.add(new Option(label(n), n));
@@ -91,7 +92,7 @@ for (const section of document.querySelectorAll('section')) {
   slider.oninput = () => {stop(); split(+slider.value)};
   play.onclick = () => {
     if (timer) return stop();
-    play.textContent = 'Ⅱ Pause';
+    play.textContent = 'Ⅱ $pause';
     split(0);
     show(0);
     timer = setInterval(() => {

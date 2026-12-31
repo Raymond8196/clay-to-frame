@@ -1,13 +1,18 @@
-# 每轮渲染的存档和模拟缓存，体积大，可重新生成
-scenes/rounds/
+# Local render history contains original images, scripts and review notes.
+rounds/
 scenes/cache/
 *.exr
 *.blend
 *.blend1
 __pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
 .venv/
 v/
 .DS_Store
+.env
+.env.local
 
 # Generated review gallery
 /out/

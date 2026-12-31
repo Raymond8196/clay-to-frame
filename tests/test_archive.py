@@ -24,6 +24,8 @@ class ArchiveTests(unittest.TestCase):
             self.assertEqual(next_round(directory, [{"n": 100}]), 101)
             (directory / "107_look_hero.py").touch()
             self.assertEqual(next_round(directory, [{"n": 100}]), 108)
+            (directory / "108_clay_hero.exr").touch()
+            self.assertEqual(next_round(directory, []), 109)
 
 
 class JournalTests(unittest.TestCase):
@@ -92,7 +94,8 @@ class JournalTests(unittest.TestCase):
                 )
             manifest = scene / "rounds.json"
             manifest.write_text(json.dumps(records))
-            build(root / "rounds", out, include_source=True)
+            build(root / "rounds", out, include_source=True, lang="zh-CN")
+            self.assertIn("查看源码", (out / "index.html").read_text())
             self.assertEqual(len(list((out / "source").glob("*.py.txt"))), 2)
             unrelated = out / "img/user-99.jpg"
             unrelated.write_bytes(b"original")

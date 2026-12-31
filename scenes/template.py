@@ -1,30 +1,39 @@
 # SPDX-FileCopyrightText: 2026 Raymond8196
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""一句话说明物体和场景"""
+"""Describe the subject and setting in one sentence. 用一句话说明物体和场景。"""
 
-import math, numpy as np, bpy
-from kit.geo import *
+import numpy as np
+
 from kit import mat, rig
+from kit.geo import lathe, put, rbox, tube
 
-SIZES = {"mug": (0.082, 0.082, 0.095)}  # 真实尺寸（米），名字对应下面的物体
-CONTACT = {"mug": 0.0}  # 静置物体应当接触的高度
+SIZES = {"mug": (0.082, 0.082, 0.095)}  # Object dimensions in metres / 真实尺寸（米）
+CONTACT = {"mug": 0.0}  # Support height / 接触面的高度
 MUST_SEE = {
     "hero": ("mug", "handle"),
     "macro": ("mug",),
 }
 LESSON_TAGS = ("ceramic",)
 CAMS = {
-    "hero": dict(loc=(0.22, -0.42, 0.20), target=(0, 0, 0.045), lens=70, fstop=5.6),
-    "macro": dict(
-        loc=(0.10, -0.20, 0.13), target=(0.02, -0.03, 0.07), lens=80, fstop=8
-    ),
+    "hero": {
+        "loc": (0.22, -0.42, 0.20),
+        "target": (0, 0, 0.045),
+        "lens": 70,
+        "fstop": 5.6,
+    },
+    "macro": {
+        "loc": (0.10, -0.20, 0.13),
+        "target": (0.02, -0.03, 0.07),
+        "lens": 80,
+        "fstop": 8,
+    },
 }
-DEVELOP = dict(ev=0.0)
+DEVELOP = {"ev": 0.0}
 
 
 def build():
-    # 1. 材质：颜色、粗糙度、凹凸都要有变化
+    # 1. Vary color, roughness and relief / 颜色、粗糙度、凹凸都要有变化
     m, t, o = mat.new("stoneware")
     co = t.obj()
     z = t.xyz(co)[2]
@@ -51,7 +60,7 @@ def build():
         t.mix(edge, (0.85,) * 3, (0.22,) * 3),
         t.bump(t.noise(co, 150, 5), 0.12, 0.0004),
     )
-    # 2. 形体：零件分开做，每个角都带圆角
+    # 2. Model separate parts with rounded edges / 零件分开做，每个角都带圆角
     lathe(
         "mug",
         [
@@ -88,7 +97,7 @@ def build():
         ),
         (0, 0.1, -0.0151),
     )
-    # 3. 光：侧面大窗光加弱补光
+    # 3. Window light and soft fill / 侧面大窗光加弱补光
     rig.room(s=0.3)
     for i in range(3):
         rig.area(

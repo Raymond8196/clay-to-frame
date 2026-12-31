@@ -53,10 +53,21 @@ class PipelineTests(unittest.TestCase):
         for n in range(1, 100):
             (archive / f"{n:02d}_look_hero.png").write_bytes(original)
         self.run_script(
-            "run.py", scene, "stage=look", "w=160", "spp=2", "note=陶杯 <test>"
+            "run.py",
+            scene,
+            "stage=look",
+            "w=160",
+            "spp=2",
+            "note=陶杯 <test>",
+            "raw=keep",
         )
         (record,) = json.loads((archive / "rounds.json").read_text())
         self.assertEqual(record["n"], 101)
+        self.assertEqual(record["raw"], "101_look_hero.exr")
+        self.assertEqual(
+            (archive / record["raw"]).read_bytes(), (archive / "last.exr").read_bytes()
+        )
+        self.assertFalse((archive / record["raw"]).samefile(archive / "last.exr"))
         self.assertEqual(old.read_bytes(), original)
         png = archive / record["file"]
         self.assertEqual(png.with_suffix(".py").read_bytes(), scene.read_bytes())
@@ -131,7 +142,9 @@ def build():
     print("BUILD START",flush=True)
     bpy.ops.mesh.primitive_cube_add(size=0.1)
 """)
-        output = self.run_script("run.py", scene, "stage=final", "w=96", "spp=1")
+        output = self.run_script(
+            "run.py", scene, "stage=final", "w=96", "spp=1", "lang=zh-CN"
+        )
         self.assertLess(output.index("岩层像波纹"), output.index("BUILD START"))
         archive = self.root / "rounds/study"
         png = archive / "01_final_hero.png"
@@ -154,6 +167,18 @@ def build():
         self.run_script("page.py", "rounds", "out")
         html = (self.root / "out/index.html").read_text()
         self.assertIn("01 / revise", html)
+        self.run_script("page.py", "rounds", "out", "--lang", "zh-CN")
+        html = (self.root / "out/index.html").read_text()
+        self.assertIn("01 / 需返修", html)
+        self.assertIn('lang="zh-CN"', html)
+        self.assertIn("拖动对比", html)
+        self.assertNotIn("raw", record)
+        result = self.run_script(
+            "run.py", scene, "stage=clay", "w=96", "spp=1", "lang=en"
+        )
+        self.assertLess(
+            result.index("Repeating rock strata"), result.index("BUILD START")
+        )
         self.assertNotIn("缺少倒角", html)
 
     def test_preflight_and_lock_prevent_build(self):

@@ -38,7 +38,7 @@ def next_round(directory: Path, records: list[dict]) -> int:
     highest = max((record["n"] for record in records), default=0)
     for path in directory.iterdir():
         prefix, separator, _ = path.stem.partition("_")
-        if separator and prefix.isdecimal() and path.suffix in {".png", ".py"}:
+        if separator and prefix.isdecimal() and path.suffix in {".png", ".py", ".exr"}:
             highest = max(highest, int(prefix))
     return highest + 1
 
