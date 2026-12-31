@@ -8,6 +8,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from urllib.parse import urljoin
 
 PITFALLS = Path(__file__).resolve().parents[1] / "references" / "pitfalls.md"
 
@@ -39,6 +40,12 @@ def _entries(path):
             tags, symptom, cause, action = fields
         else:
             continue
+        # The printed checks are read from arbitrary project directories.
+        action = re.sub(
+            r"\]\((\.\.?/[^)]+)\)",
+            lambda match: "](" + urljoin(path.resolve().as_uri(), match[1]) + ")",
+            action,
+        )
         yield (
             key,
             set(re.split(r"[,、\s]+", tags.casefold())),

@@ -3,11 +3,14 @@
 
 """Check the files a new user receives. No network or installed skill required."""
 
+import os
 import re
+import shutil
 import subprocess
 import sys
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import unquote, urlsplit
 
 from kit import lessons
@@ -16,6 +19,99 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DistributionTests(unittest.TestCase):
+    def test_lesson_links_work_from_another_project(self):
+        with TemporaryDirectory() as project:
+            for lang in ("en", "zh-CN"):
+                output = subprocess.check_output(
+                    [
+                        sys.executable,
+                        "-S",
+                        ROOT / "kit/lessons.py",
+                        "terrain",
+                        "camera",
+                        "paving",
+                        "--lang",
+                        lang,
+                    ],
+                    cwd=project,
+                    text=True,
+                )
+                links = re.findall(r"\]\(([^)]+)\)", output)
+                self.assertTrue(links)
+                self.assertTrue(
+                    any(urlsplit(link).fragment == "alpine" for link in links)
+                )
+                for link in links:
+                    url = urlsplit(link)
+                    self.assertEqual(url.scheme, "file")
+                    target = Path(unquote(url.path))
+                    self.assertTrue(target.is_file() and target.is_relative_to(ROOT))
+
+    @unittest.skipUnless(shutil.which("git"), "Git is required to check ignore rules")
+    def test_generated_images_are_ignored_but_scenes_can_be_committed(self):
+        with TemporaryDirectory() as folder:
+            shutil.copy(ROOT / ".gitignore", folder)
+            subprocess.run(["git", "init", "-q"], cwd=folder, check=True)
+            ignored = subprocess.check_output(
+                [
+                    "git",
+                    "check-ignore",
+                    "output/imagegen/draft.png",
+                    "output/imagegen/draft.txt",
+                    "scenes/new.py",
+                    "docs/gallery/new.jpg",
+                ],
+                cwd=folder,
+                text=True,
+            )
+            self.assertEqual(
+                ignored.splitlines(),
+                ["output/imagegen/draft.png", "output/imagegen/draft.txt"],
+            )
+
+    @unittest.skipUnless(shutil.which("bash"), "The castle wrapper uses Bash")
+    def test_castle_stops_on_render_failure_and_propagates_post_exit(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "tmp_sun rise.exr").write_text("old")
+            (root / "castle.py").write_text(
+                "import sys\nassert sys.argv[1:] == ['sun rise.png','cam=wide','w=80','spp=1','clay=1']\n"
+                "sys.exit(17)\n"
+            )
+            (root / "post.py").write_text(
+                "import pathlib,sys\npathlib.Path('called').touch()\n"
+                "assert sys.argv[1:]==['tmp_sun rise.exr','sun rise.png','ev=0']\nsys.exit(23)\n"
+            )
+
+            def run():
+                return subprocess.run(
+                    [
+                        "bash",
+                        ROOT / "examples/castle/r.sh",
+                        "sun rise",
+                        "wide",
+                        "80",
+                        "1",
+                        "clay=1",
+                        "--",
+                        "ev=0",
+                    ],
+                    cwd=root,
+                    env={
+                        **os.environ,
+                        "PATH": str(Path(sys.executable).parent)
+                        + os.pathsep
+                        + os.environ["PATH"],
+                    },
+                    check=False,
+                ).returncode
+
+            self.assertEqual(run(), 17)
+            self.assertFalse((root / "called").exists())
+            (root / "castle.py").write_text("")
+            self.assertEqual(run(), 23)
+            self.assertTrue((root / "called").exists())
+
     def test_handbooks_have_local_topics_and_matching_ids(self):
         def rows(file, pattern):
             ids = set()
