@@ -63,6 +63,8 @@ python kit/lessons.py paving vegetation lettering --lang zh-CN --rounds scenes/r
 
 ### 候选图如何验收
 
+**从中断处继续。** 在 `rounds.json` 找到目标机位最近一张候选图。状态为 `pending` 时，可运行 `python review.py 候选图.png` 重建缺失的检查材料，已有草稿会保留。看图并补齐未完成的观察后再决定。已记录的决定要保留，`revise` 按待修清单继续。若原图或对照图已变，先核实变更原因。
+
 `stage=final` 会记录一张待验收的图。运行脚本的视觉 AI 或人负责看图和改场景。使用本仓库的技能时，AI 应主动完成复核和返修。命令行不会调用外部模型，也不会给画面自动打分。
 
 1. 先看整图及 `rounds/场景名/review/图片主名/` 下的原尺寸编号裁片。在 `observations.json` 里填写整体观察、各局部的具体证据和最可能需要再修的地方。

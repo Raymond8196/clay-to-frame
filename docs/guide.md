@@ -60,6 +60,8 @@ Subsequent queries read the local journals. They exclude pending reviews and cha
 
 ### Review a candidate
 
+**Resuming a session.** Find the latest final for your camera in `rounds.json`. For a `pending` frame, rerun `python review.py path/to/candidate.png` without a decision flag to regenerate missing inspection material. The command retains the existing draft. Inspect the image and complete the open fields before deciding. If the decision is already recorded, preserve it. Follow the listed fixes on a `revise` frame. A changed original or baseline needs investigation before review.
+
 `stage=final` creates a pending candidate. A vision agent using [SKILL.md](../SKILL.md) should inspect, revise and recheck it before delivery. The CLI makes no model calls or aesthetic judgments.
 
 1. Inspect the frame and the numbered, native-resolution crops in `rounds/<scene>/review/<image stem>/`. Fill in `frame`, `regions` and the strongest remaining objection in `challenge` in the adjacent `observations.json`.
