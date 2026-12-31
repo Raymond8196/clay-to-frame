@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
-from kit.archive import next_round, scene_lock
+from kit.archive import next_round, scene_lock, write_manifest
 from kit.options import OptionError, camera_settings, configure_device, parse_options
 
 
@@ -82,7 +82,7 @@ def configure_render(sc, scene, options):
 def render(path, directory, options):
     import bpy
 
-    from kit import lint, mat, post, rig
+    from kit import lint, mat, post, review, rig
 
     start = time.monotonic()
     stage = options["stage"]
@@ -97,6 +97,8 @@ def render(path, directory, options):
     toolkit = toolkit_digest()
     scene = load_scene(path, source)
     camera, required = camera_settings(scene, options)
+    if stage == "final":
+        regions = review.regions_for(scene, camera)
     develop = dict(getattr(scene, "DEVELOP", {}))
     develop["ev"] = float(options.get("ev", develop.get("ev", 0)))
     if not math.isfinite(develop["ev"]):
@@ -167,13 +169,17 @@ def render(path, directory, options):
         "build": round(build_time),
         "verts": sum(len(m.vertices) for m in bpy.data.meshes),
     }
+    if stage == "final":
+        record["review"] = review.candidate(png, camera, regions, records)
     records.append(record)
-    temporary = manifest.with_suffix(".json.tmp")
-    temporary.write_text(
-        json.dumps(records, ensure_ascii=False, indent=1), encoding="utf-8"
-    )
-    temporary.replace(manifest)
+    write_manifest(manifest, records)
     print("SAVED", png, exposure, record["seconds"], "s")
+    if stage == "final":
+        draft = review.prepare(png, record["review"])
+        print("CANDIDATE · inspect the full frame and numbered crops, then compare.")
+        print("Record evidence in", draft)
+        print(f'For changes: python review.py "{png}" --revise "issue"')
+        print(f'If ready: python review.py "{png}" --accept')
 
 
 def main():

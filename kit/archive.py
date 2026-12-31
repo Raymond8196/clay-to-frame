@@ -3,6 +3,7 @@
 
 """Round numbers are shared across all stages and cameras of a scene."""
 
+import json
 import os
 from contextlib import contextmanager
 from pathlib import Path
@@ -40,3 +41,12 @@ def next_round(directory: Path, records: list[dict]) -> int:
         if separator and prefix.isdecimal() and path.suffix in {".png", ".py"}:
             highest = max(highest, int(prefix))
     return highest + 1
+
+
+def write_manifest(manifest, records):
+    """Publish a complete journal while holding the scene lock."""
+    temporary = manifest.with_suffix(".json.tmp")
+    temporary.write_text(
+        json.dumps(records, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
+    temporary.replace(manifest)

@@ -10,6 +10,16 @@ from kit import geo as g, mat, rig
 CAMS = {
     "hero": dict(loc=(1.48, -10.96, 2.12), target=(0, 1.8, 1.68), lens=34, fstop=3.2)
 }
+# Keep the edges of the frame in the review, including the pool corner.
+REVIEW_REGIONS = {
+    "hero": {
+        "Paving / joints and pool edge": (0.335, 0.605, 0.72, 0.94),
+        "Olive tree / contact and shadow": (0.11, 0.35, 0.47, 0.808),
+        "Aloes / leaf tips, pot and ground": (0.512, 0.515, 0.79, 0.87),
+        "Foreground / foliage and flowers": (0, 0, 0.34, 0.35),
+        "Steps / shadow and coping gaps": (0.72, 0.48, 1, 1),
+    }
+}
 DEVELOP = dict(ev=-0.39, bloom=0.14, vig=0.152, grain=0.01)
 
 

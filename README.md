@@ -62,6 +62,21 @@ python run.py scenes/rf.py stage=final w=1920 spp=128 blend=rf.blend
 python page.py scenes/rounds out --include-source
 ```
 
+### Review a candidate
+
+`stage=final` creates a pending candidate. A vision agent using [SKILL.md](SKILL.md) should inspect, revise and recheck it before delivery. The CLI makes no model calls or aesthetic judgments.
+
+1. Inspect the frame and the numbered, native-resolution crops in `rounds/<scene>/review/<image stem>/`. Fill in `frame`, `regions` and the strongest remaining objection in `challenge` in the adjacent `observations.json`.
+2. Then inspect `compare.jpg` if present. The left column shows the latest accepted image for that camera, falling back to the previous final or look. The right column shows the candidate. Record gains and regressions in `comparison`. For each open issue under `recheck`, supply a boolean `resolved` and visual `evidence`.
+3. Run **one** of the following commands with the actual PNG path. After a revision, render again. Unresolved issues carry forward to the next candidate for that camera.
+
+```bash
+python review.py scenes/rounds/rf/04_final_hero.png --revise "Lower engraving hidden by bezel"
+python review.py scenes/rounds/rf/04_final_hero.png --accept
+```
+
+Omit the flag to rebuild crops while retaining the draft. The default crops cover four overlapping quadrants. For custom regions use `REVIEW_REGIONS = {"hero": {"coping": (0.3, 0.6, 0.8, 0.9)}}` with normalized left, top, right and bottom coordinates from the top left. See [Daybreak](scenes/alpine.py) and [Courtyard](scenes/courtyard.py). The gallery shows the decision. Detailed observations stay in the local archive.
+
 ## Use as an agent skill
 
 After installing the dependencies, run the relevant pair of commands from the repository root. Link the entire checkout so the agent can find the scripts and references. Check for an existing installation first.

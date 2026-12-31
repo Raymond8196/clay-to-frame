@@ -13,6 +13,15 @@ CLAY_HIDE = ("inversion", "spindrift")
 CAMS = {
     "hero": {"loc": (0, -19, 3.25), "target": (0, 0, 5.03), "lens": 41, "fstop": 11}
 }
+# Crop boxes in the hero image, normalized from its top left.
+REVIEW_REGIONS = {
+    "hero": {
+        "Rock face / parallel bands and channels": (0.19, 0.24, 0.565, 0.575),
+        "Summit / windblown snow and cutoffs": (0.30, 0.035, 0.625, 0.32),
+        "Right shoulder / cloud edge and terrain": (0.535, 0.445, 0.955, 0.788),
+        "Valley / separation and haze": (0.15, 0.645, 0.615, 1),
+    }
+}
 DEVELOP = {"ev": -0.023, "bloom": 0.169, "grain": 0.012, "vig": 0.225}
 
 

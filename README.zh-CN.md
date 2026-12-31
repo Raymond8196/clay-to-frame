@@ -63,6 +63,21 @@ python run.py scenes/rf.py stage=final w=1920 spp=128 blend=rf.blend
 python page.py scenes/rounds out --include-source
 ```
 
+### 候选图如何验收
+
+`stage=final` 会记录一张待验收的图。运行脚本的视觉 AI 或人负责看图和改场景。使用本仓库的技能时，AI 应主动完成复核和返修。命令行不会调用外部模型，也不会给画面自动打分。
+
+1. 先看整图及 `rounds/场景名/review/图片主名/` 下的原尺寸编号裁片。在 `observations.json` 里填写整体观察、各局部的具体证据和最可能需要再修的地方。
+2. 有 `compare.jpg` 时再看左旧右新的对照，填写 `comparison`。优先对照同机位最近通过的图，其次为上一张候选图或材质图。逐项填写 `recheck` 的 `resolved` 和 `evidence`。
+3. 对这张图执行下列命令之一。返修后继续渲染，未解决的问题会带到同机位下一张候选图。完整流程见 [SKILL.md](SKILL.md#交付前由你完成的验收)。
+
+```bash
+python review.py scenes/rounds/rf/04_final_hero.png --revise "镜头下缘刻字被遮挡"
+python review.py scenes/rounds/rf/04_final_hero.png --accept
+```
+
+按实际轮次替换路径。省略选项可重建裁片并保留已有观察。默认按重叠的四个分区裁切。可在场景中声明 `REVIEW_REGIONS = {"hero": {"池沿": (0.3, 0.6, 0.8, 0.9)}}`，按左、上、右、下给出归一化坐标，原点在左上角。参考[雪山](scenes/alpine.py)与[庭院](scenes/courtyard.py)。网页展示验收状态，详细观察保留在本地存档。
+
 ## 作为 AI 技能使用
 
 先完成上面的克隆和依赖安装。在仓库根目录执行对应命令，将整个仓库链接到个人技能目录。已有同名技能时先检查原链接。

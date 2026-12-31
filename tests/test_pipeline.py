@@ -120,6 +120,37 @@ def build():
         self.assertTrue(record["devices"])
         self.assertIn("mean", record["exposure"])
 
+    def test_final_review_cli(self):
+        scene = self.root / "study.py"
+        scene.write_text("""import bpy
+CAMS = {"hero": dict(loc=(0,-1,0), target=(0,0,0))}
+REVIEW_REGIONS = {"hero": {"左侧": (0,0,0.5,1)}}
+def build():
+    bpy.ops.mesh.primitive_cube_add(size=0.1)
+""")
+        self.run_script("run.py", scene, "stage=final", "w=96", "spp=1")
+        archive = self.root / "rounds/study"
+        png = archive / "01_final_hero.png"
+        folder = archive / "review" / png.stem
+        with Image.open(folder / "01.png") as crop:
+            self.assertEqual(crop.size, (48, 54))
+        draft = folder / "observations.json"
+        self.run_script("review.py", png, "--accept", error="Missing visual evidence")
+        data = json.loads(draft.read_text())
+        self.assertEqual(data["regions"], {"左侧": ""})
+        data.update(
+            frame="主体居中", challenge="棱边过锐", regions={"左侧": "直角边缘可见"}
+        )
+        draft.write_text(json.dumps(data))
+        self.run_script("review.py", png, "--revise", "缺少倒角")
+        record = json.loads((archive / "rounds.json").read_text())[0]
+        self.assertEqual(record["review"]["status"], "revise")
+        self.assertEqual(record["review"]["fixes"], ["缺少倒角"])
+        self.run_script("page.py", "rounds", "out")
+        html = (self.root / "out/index.html").read_text()
+        self.assertIn("01 / revise", html)
+        self.assertNotIn("缺少倒角", html)
+
     def test_preflight_and_lock_prevent_build(self):
         scene = self.root / "locked.py"
         scene.write_text("""from pathlib import Path

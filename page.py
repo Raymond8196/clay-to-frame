@@ -14,6 +14,8 @@ from urllib.parse import quote, unquote
 
 from PIL import Image
 
+from kit.review import status
+
 
 def _previous_assets(index):
     # Read the links from the last successful build, including pre-upgrade
@@ -95,6 +97,8 @@ def _generate(src, out, include_source):
                 else ""
             )
             caption = f"{record['n']:02d} / {escape(record['stage'])}"
+            if record["stage"] == "final":
+                caption = f"{record['n']:02d} / {escape(status(record, source))}"
             details = [f"{record.get('seconds', '–')} s"]
             if "w" in record and "h" in record:
                 details.append(f"{record['w']} × {record['h']}")
