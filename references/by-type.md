@@ -1,5 +1,7 @@
 # 各类物体能不能从零写
 
+[English](by-type.en.md) · [经验清单](pitfalls.md)
+
 | 类型 | 判断 | 做法 | 测试依据 |
 |---|---|---|---|
 | 建筑、砌体 | 能 | 按真实工法逐块生成，按主机位检查接缝和接触影，再散布植被 | 城堡、[庭院](../docs/gallery/studies/README.zh-CN.md#courtyard) |
