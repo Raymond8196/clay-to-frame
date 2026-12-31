@@ -52,6 +52,16 @@ class OutputOwnershipTests(unittest.TestCase):
             build(self.src, self.out, **options)
         self.assertEqual(before, self.snapshot())
 
+    def test_warning_counts_in_both_languages(self):
+        records = json.loads(self.rounds.read_text())
+        for count, english in ((1, "1 check flagged"), (2, "2 checks flagged")):
+            records[0]["lint"] = [["sharp-edge", "rim", "check"]] * count
+            self.rounds.write_text(json.dumps(records))
+            for lang, caption in (("en", english), ("zh-CN", f"{count} 项检查提醒")):
+                build(self.src, self.out, lang=lang)
+                html = (self.out / "index.html").read_text(encoding="utf-8")
+                self.assertIn(f"<summary>{caption}</summary>", html)
+
     def test_unrelated_homepage_even_for_empty_input(self):
         self.rounds.write_text("[]")
         for html in ("personal site", '<meta name="generator" content="ClayToFrame">'):

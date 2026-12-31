@@ -54,7 +54,7 @@ footer{padding-top:18px}
 <p id="note"></p>
 <div id="strip"></div>
 </main>
-<footer><span id="guide"></span><br>© 2026 Raymond8196 · GPL-3.0-or-later (code) · All rights reserved (images)</footer>
+<footer><span id="guide"></span><br>© 2026 Raymond8196 · <span id="rights"></span></footer>
 <script src="frames.js"></script>
 <script>
 const el = id => document.getElementById(id);
@@ -109,7 +109,7 @@ function show(n,compare=false){
   el('full').href=r.img;
   el('source').href=r.source;
   if(r.source.startsWith('data:'))el('source').download=scene+'-'+r.file.replace('.png','.py');
-  el('stats').textContent=r.w+' × '+r.h+'  /  '+r.spp+' spp  /  '+r.seconds+' s  /  '+r.backend;
+  el('stats').textContent=r.w+' × '+r.h+'  /  '+r.spp+label(' spp  /  ',' 次采样  /  ')+r.seconds+label(' s  /  ',' 秒  /  ')+r.backend;
   document.querySelector('h2').textContent=pad(r.n)+'   '+r.title[+zh];
   el('note').textContent=r.notes[+zh];
   Array.from(el('strip').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
@@ -125,6 +125,8 @@ function loadScene(){
   el('home').href=label('../../index.html','../../index.zh-CN.html');
   el('lang').href='#'+scene+label('-zh','-en');
   el('lang').textContent=label('简体中文','English');
+  el('lang').lang=label('zh-CN','en');
+  el('rights').textContent=label('GPL-3.0-or-later (code) · All rights reserved (images)','代码采用 GPL-3.0-or-later · 图片保留所有权利');
   el('alpine').textContent=label('Daybreak','雪山破晓');
   el('courtyard').textContent=label('Courtyard','花影庭院');
   for(const name of ['alpine','courtyard']){

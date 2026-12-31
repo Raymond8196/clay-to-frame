@@ -20,7 +20,7 @@ aside{padding:13px 0;font-size:14px}select{max-width:100%}#strip{display:grid;gr
 .info{margin:12px 0 6px}p{margin:5px 0 18px;color:#cec5b8}.sub,footer{font:13px/1.7 monospace;color:#b2aa9b}footer{margin:20px 0;border-top:1px solid #49443d;border-bottom:0;letter-spacing:0}a{text-underline-offset:4px}
 @media(max-width:740px){#strip{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.tag{font-size:11px;padding:3px;top:6px}#la{left:5px}#lb{right:5px}aside{gap:6px}button,select{padding:6px 8px;font-size:13px}header{font-size:11px}h2{font-size:18px}p{font-size:14px}}
 </style>
-<header><a href="../../index.html">← CLAYTOFRAME</a><a href="index.zh-CN.html">简体中文</a><span>RF–35 &nbsp;/&nbsp; 14 RENDERS</span></header>
+<header><a href="../../index.html">← CLAYTOFRAME</a><a id="language" lang="zh-CN" href="index.zh-CN.html">简体中文</a><span>RF–35 &nbsp;/&nbsp; 14 RENDERS</span></header>
 <nav><h1>Building a rangefinder</h1><button id="play">▶ Play 14 rounds</button></nav>
 <div id="stage"><img id="last" alt="Current round"><img id="first" alt="Comparison image"><div id="bar"></div><span class="tag" id="la"></span><span class="tag" id="lb"></span><input id="slide" type="range" min="0" max="100" value="44" aria-label="Drag to compare"></div>
 <aside><label>Compare with <select id="ref"></select></label><button id="original">Reference vs final</button><button id="single">Full frame</button><a id="src" target="_blank" rel="noopener">View script ↗</a></aside>
@@ -65,5 +65,6 @@ el('play').onclick=()=>{
 document.onkeydown=e=>{if(['SELECT','INPUT'].includes(e.target.tagName))return;
  if(['ArrowRight','ArrowLeft'].includes(e.key)){stop();update(Math.max(1,Math.min(14,idx+(e.key==='ArrowRight'?1:-1))))}};
 const film = location.hash === '#film';
+if(film) el('language').hash='film';
 el('ref').value=film?6:1;update(film?7:14,true);
 </script></html>

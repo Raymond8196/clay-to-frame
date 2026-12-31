@@ -31,6 +31,7 @@ TEXT = {
         "pause": "Pause",
         "footer": "Generated locally",
         "script": "View script",
+        "flag": "check flagged",
         "flags": "checks flagged",
         "empty": "No renders found.",
     },
@@ -45,6 +46,7 @@ TEXT = {
         "pause": "暂停",
         "footer": "本地生成",
         "script": "查看源码",
+        "flag": "项检查提醒",
         "flags": "项检查提醒",
         "empty": "暂无渲染记录。",
         "clay": "灰模",
@@ -185,8 +187,10 @@ def _generate(src, out, include_source, lang):
             warnings = "".join(
                 f"<li>{escape(' · '.join(w))}</li>" for w in record["lint"]
             )
+            count = len(record["lint"])
+            flag_label = labels["flag" if count == 1 else "flags"]
             checks = (
-                f"<details><summary>{len(record['lint'])} {labels['flags']}</summary><ul>{warnings}</ul></details>"
+                f"<details><summary>{count} {flag_label}</summary><ul>{warnings}</ul></details>"
                 if warnings
                 else ""
             )

@@ -81,6 +81,36 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(len(scripts), 10)
         self.assertTrue((ROOT / ".github/ISSUE_TEMPLATE/visual_case.md").is_file())
 
+    def test_archive_translations_use_the_same_frames_and_scripts(self):
+        for study in ("twin", "replay", "rf"):
+            folder = DOCS / "gallery" / study
+            en, zh = (
+                Page(folder / name) for name in ("index.html", "index.zh-CN.html")
+            )
+            with self.subTest(study=study):
+                self.assertIn("index.zh-CN.html", en.links)
+                self.assertIn("index.html", zh.links)
+                self.assertIn("../../index.html", en.links)
+                self.assertIn("../../index.zh-CN.html", zh.links)
+                if study == "rf":
+                    # The RF-35 player creates image and script links at runtime.
+                    continue
+
+                def assets(page):
+                    return [x for x in page.links if x.startswith(("img/", "source/"))]
+
+                self.assertTrue(assets(en))
+                self.assertEqual(assets(en), assets(zh))
+                notes = re.findall(
+                    r"<p>(.*?)</p>",
+                    (folder / "index.zh-CN.html").read_text(encoding="utf-8"),
+                )
+                self.assertEqual(
+                    len(notes), sum(link.startswith("img/") for link in en.links)
+                )
+                for note in notes:
+                    self.assertRegex(note, r"[\u4e00-\u9fff]")
+
     def test_site_and_readme_have_the_same_steps_and_prompt(self):
         for suffix in (".zh-CN", ""):
             md = (ROOT / f"README{suffix}.md").read_text(encoding="utf-8")
