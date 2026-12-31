@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Raymond8196
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Pack only the media approved in docs/gallery/PRESS.md, plus both notices."""
+"""Pack the approved media, bilingual press notes and rights notice."""
 
 import argparse
 from pathlib import Path
@@ -11,14 +11,32 @@ GALLERY = Path(__file__).resolve().parents[1] / "docs/gallery"
 MEDIA = (
     "demo.mp4",
     "demo.zh-CN.mp4",
+    "short.mp4",
+    "short.zh-CN.mp4",
     "social-preview.jpg",
     "social-preview.zh-CN.jpg",
+    "rf/shots.jpg",
+    "rf/build.jpg",
+    "rf/film-fix.jpg",
+    *(f"rf/views/{name}.jpg" for name in ("hero", "overhead", "macro", "film")),
     *(f"rf/img/{n:02}.jpg" for n in (1, 2, 3, 6, 7, 14)),
+    "clock/change.jpg",
+    "clock/before.jpg",
+    "clock/after.jpg",
+    "tea/brief.jpg",
+    "tea/brief.zh-CN.jpg",
+    "tea/img/08.jpg",
+    "alpine.jpg",
+    "courtyard.jpg",
+    "amber.jpg",
+    "rain.jpg",
+    "rain_drops.jpg",
+    "fireworks.jpg",
 )
 
 
 def pack(destination: Path):
-    files = ("PRESS.md", "COPYRIGHT.md", *MEDIA)
+    files = ("PRESS.md", "PRESS.zh-CN.md", "COPYRIGHT.md", *MEDIA)
     for name in files:
         path = GALLERY / name
         if path.resolve() != path or not path.is_file():

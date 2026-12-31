@@ -35,4 +35,4 @@ python -m unittest discover -s tests -v
 
 - 在本地打开[演示站](docs/index.zh-CN.html)。静态站点根目录为 `docs/`，发布前按项目子路径 `/clay-to-frame/` 检查。仓库所有者批准发布前只在本地预览。
 - 请首次接触项目的体验者从自己语言的 README 开始，找到成图、换机位、找到可编辑工程。若使用助手，由体验者自己出题和提出一次修改。记录第一次卡住的位置、安装协助、美术指导、首次交付能否直接使用，以及修改时其他细节是否保持。自动化检查单独报告。
-- 运行 `python tools/press.py out/ClayToFrame-press.zip`，将[允许转载的素材](docs/gallery/PRESS.md)和署名、版权说明一起打包。每次导出请用新文件名。内部日志、工程和原始渲染另行保存。
+- 运行 `python tools/press.py out/ClayToFrame-press.zip`，将[允许转载的素材](docs/gallery/PRESS.zh-CN.md)和署名、版权说明一起打包。每次导出请用新文件名。内部日志、工程和原始渲染另行保存。

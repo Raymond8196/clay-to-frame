@@ -1,0 +1,472 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Le Passage · a rainy evening at a clockmaker's shop. All dimensions in metres."""
+import math, numpy as np, bpy
+from math import pi,sin,cos,radians
+from kit.geo import *
+from kit import mat,rig
+
+LESSON_TAGS=('architecture','paving','vegetation','lettering','lighting','rain','glass','focus','wood','paint','reproducibility')
+SIZES={'barrel':(1,1,.25),'front tyre':(.69,.69,.045),'door rail':(1.05,.10,.42)}
+CONTACT={'front tyre':.11,'rear tyre':.11,'bracket base':.76}
+MUST_SEE={'hero':('barrel','long hand','front tyre','rear tyre','bracket base','architrave'),'macro':('long hand','short hand')}
+CLAY_HIDE=('_glass','_puddle','_drops')
+CAMS={'hero':dict(loc=(1.46,-7.64,1.04),target=(.025,0,1.276),lens=26.65,fstop=4),
+      'macro':dict(loc=(-.91,-3.72,2.40),target=(-2.68,-1.54,2.48),lens=47,fstop=5)}
+REVIEW_REGIONS={'hero':{'clock':(.04,.095,.34,.55),'shop':(.20,.08,.61,.65),'bicycle':(.60,.35,.96,.78),'street':(.04,.715,.96,1)}}
+DEVELOP=dict(ev=0,bloom=.22,vig=.2,grain=.018)
+BOUNCES=5
+X,Z,R=-1.02,1.94,1.29
+C=(-2.68,-1.54,2.48)
+D=.995
+
+def box(n,m,x,y,z,w,d,h,b=.005,rot=(0,0,0),p=None):
+    return put(rbox(n,(w,d,h),m,b,2),(x,y,z),rot,parent=p)
+def group(n,pos,rot=(0,0,0),p=None,scale=None):
+    return put(link(bpy.data.objects.new(n,None)),pos,rot,scale,p)
+def disk(n,m,x,y,z,r,d,p=None,rot=(90,0,0),be=.003):
+    return put(lathe(n,[(.00001,-d/2),(r,-d/2,be),(r,d/2,be),(.00001,d/2)],m,96),(x,y,z),rot,parent=p)
+def curve(n,m,path,r,p=None,seg=10):
+    return put(tube(n,path,r,m,seg,False),parent=p)
+def circle(n,m,x,y,z,r,t,p=None,a=0,b=360):
+    return curve(n,m,[(x+r*cos(u),y,z+r*sin(u)) for u in np.linspace(radians(a),radians(b),97)],t,p,14)
+def fan(n,m,x,y,z,r,w,d,a=0,b=180):
+    pts=[(rr*cos(t),rr*sin(t)) for rr,l,h in ((r,a,b),(r+w,b,a)) for t in np.linspace(radians(l),radians(h),65)]
+    return put(extrude(n,pts,d,m,min(w*.11,.004),2),(x,y,z),(90,0,0))
+def masonry_mat(name,dark,light,rough,wet=False):
+    m,t,o=mat.new(name)
+    co=t.pos()
+    x,y,z=t.xyz(co)
+    unit=t.attr('unit')
+    f=t.noise(co,6,6,.67,.31)
+    broad=t.noise(t.scale(co,(1.1,1.22,.46)),1.68,5,.56,.52)
+    micro=t.noise(co,117,4,.63)
+    chips=t.noise(co,42,6,.73)
+    muddy=t.m('ADD',t.mul(unit,.63),t.mul(f,.37))
+    col=t.mix(t.rng(muddy,.115,.89),dark,light)
+    col=t.tone(col,.89,co,34,.44,1.51)
+    col=t.mix(t.rng(broad,.32,.57,.71,.04),col,(.015,.014,.011))
+    col=t.mix(t.rng(z,.12,.91,.56,.0),col,(.017,.024,.015)) if not wet else col
+    col=t.mix(t.rng(micro,.30,.72,.41,0),col,(.013,.012,.008))
+    b=t.bump(micro,.29,.00169)
+    b=t.bump(chips,.38,.008,b)
+    b=t.bump(f,.25,.017,b)
+    r=t.rng(f,.32,.67,rough-.122,rough+.137)
+    mat.fin(t,o,col,r,b,Coat_Weight=.31 if wet else .043,Coat_Roughness=.118 if wet else .3)
+    return m
+def water_mat():
+    m,t,o=mat.new('standing rain')
+    p=t.pos()
+    ripple=t.noise(t.scale(p,(1,2.9,.7)),4.0,4,.54)
+    n=t.bump(ripple,.35,.003)
+    b=mat.fin(t,o,(.89,.94,.96),t.rng(t.noise(p,7,4),.24,.76,.017,.089),n,Transmission_Weight=1,IOR=1.337)
+    tr=t('BsdfTransparent',{0:(.96,.97,.93,1)})
+    ray=t('LightPath').outputs
+    mix=t('MixShader',{0:t.m('MAXIMUM',ray['Is Diffuse Ray'],ray['Is Shadow Ray']),1:b.outputs[0],2:tr.outputs[0]})
+    t.l.new(mix.outputs[0],o.inputs[0])
+    return m
+def glow(name,c,ev):
+    m,t,o=mat.new(name)
+    n=t('Emission',{'Color':(*c,1),'Strength':ev})
+    t.l.new(n.outputs[0],o.inputs[0])
+    return m
+def colours():
+    global wall,wood,brass,glass,black,ivory,stone,walnut,brick,sett,grout,water
+    global ebony,rubber,saddle,chrome,enamel,globe,porcelain,ink,leaves
+    brick=masonry_mat('kiln brick',(.084,.032,.019),(.46,.162,.061),.58)
+    sett=masonry_mat('porphyry',(.018,.024,.026),(.173,.157,.138),.216,True)
+    wall=masonry_mat('limewash',(.294,.222,.146),(.538,.42,.28),.79)
+    stone=masonry_mat('lintels',(.192,.15,.095),(.4,.37,.29),.49)
+    grout=masonry_mat('river silt',(.021,.024,.02),(.108,.102,.085),.45,True)
+    wood=mat.painted('bottle green',(.012,.065,.052),(.18,.107,.036),.365,.7,.003,3)
+    walnut=mat.wood('burr walnut',(.06,.016,.004),(.29,.089,.022),.3,axis=2)
+    ebony=mat.wood('ebonised walnut',(.008,.004,.002),(.077,.031,.019),.29)
+    enamel=mat.painted('bicycle',(.016,.032,.038),(.24,.16,.069),.244,.38,.0012,1)
+    black=mat.plain('soft black',(.009,.009,.009),.34)
+    ink=mat.plain('lamp black',(.002,.002,.002),.64)
+    ivory=mat.plain('ivory',(.768,.647,.451),.32)
+    porcelain=mat.plain('cream enamel',(.864,.733,.464),.27,Emission_Color=(1,.642,.31,1),Emission_Strength=.44)
+    brass=mat.metal('patinated brass',(.867,.472,.135),.241,dirt=.84,s=4)
+    chrome=mat.metal('nickel',(.713,.68,.55),.229,s=1.3)
+    rubber=mat.plain('gum',(.42,.258,.144),.56)
+    saddle=mat.wood('saddle',(.068,.021,.008),(.284,.072,.016),.44)
+    glass=mat.clear('mouth blown',(.976,.992,.986),1.46,.6,.927)
+    water=water_mat()
+    globe=glow('opal glow',(1.0,.394,.096),10.8)
+def lighting():
+    rig.world(lambda *a:((.082,.205,.54),.68))
+    cool=(.26,.505,1.)
+    warm=(1,.381,.087)
+    # Cool diffuse skylight and reflected glow in the narrow passage.
+    rig.area((-1.72,-3,6.27),(1,-.45,.58),(4.7,5.5),187,cool)
+    rig.area((2.11,-5.42,2.96),(.21,0,1.62),(4.7,4.2),85,(.298,.51,1.))
+    rig.area((-1.88,-2.6,3.74),C,(.5,1.24),21,(1,.547,.204))
+    # Window display strip and spill.
+    rig.area((X,.126,1.846),(X,.384,1.026),(2.34,.104),33,(1,.517,.168),visible=False)
+    rig.area((X,-.05,1.48),(X,-2,-.13),(2.35,1.39),53,warm,visible=False)
+    rig.area((.98,.56,1.67),(.97,-1.7,.05),(.81,1.76),24,warm,visible=False)
+    rig.area((-.5,1.19,2.89),(-.38,2.94,1.44),(2.76,.46),85,warm)
+    rig.area((-.48,1.75,2.24),(-1.96,1.9,1.73),(.84,1.38),30,warm)
+    for x,y,z in [(-1.835,1.21,2.089),(.817,1.04,2.27),(-.67,1.46,2.44)]:
+        curve('cord',black,[(x,y,z),(x,y,3.45)],.007)
+        disk('socket',brass,x,y,z+.136,.048,.087,rot=(0,0,0))
+        p=[(.001,-.115),(.062,-.105,.015),(.122,-.069,.045),(.139,.022,.074),(.118,.072,.023),(.056,.101,.019),(.049,.127),(.001,.132)]
+        put(lathe('opal',p,globe,64),(x,y,z))
+        put(lathe('shade',[(.179,.083),(.18,.091),(.143,.123),(.057,.134),(.034,.176),(.024,.182)],brass,64),(x,y,z))
+        rig.area((x,y,z-.145),(x,y,.628),(.29,.29),17,warm,visible=False)
+    # Exterior gas lantern.
+    x,y,z=2.296,-.435,2.262
+    box('sconce',black,x,-.103,z+.287,.137,.16,.403)
+    curve('bracket',black,[(x,-.101,z+.471),(x,y,z+.471),(x,y,z+.292)],.021)
+    for h,r,m in [(-.247,.144,black),(-.212,.166,brass),(.19,.179,black),(.213,.189,brass)]:
+        disk('eave',m,x,y,z+h,r,.038,rot=(0,0,0))
+    put(lathe('bonnet',[(.215,.216),(.212,.238),(.179,.237),(.118,.266),(.066,.319),(.037,.369),(.006,.375)],black,8),(x,y,z))
+    put(lathe('illuminated glass',[(.001,-.216),(.118,-.204),(.153,.198),(.001,.196)],globe,8),(x,y,z))
+    for a in np.arange(8)*pi/4+pi/8:
+        curve('rib',black,[(x+r*cos(a),y+r*sin(a),z+h) for r,h in [(.13,-.219),(.163,.196)]],.01)
+    rig.area((x,y+.18,z),(x,0,z-.222),(.266,.309),11,warm,visible=False)
+    rig.area((x,y,z-.277),(x+.42,y,.08),(.376,.279),27,warm,visible=False)
+def building():
+    box('back wall',wall,0,3.4,2,11,.21,7)
+    box('ceiling',wall,0,1.75,3.48,10,3.55,.18)
+    box('floor',wood,0,1.7,0,10,3.5,.31)
+    box('left wall',wall,-4.05,.35,3,3.12,.7,7)
+    box('right wall',wall,3.8,.35,3,4.14,.7,7)
+    box('upper',wall,0,.35,5.9,10,.68,4.4)
+    for u in (-3.65,4.5):
+        box('passage',wall,u,-3.5,4,.36,8,9)
+    for x in [-2.40,.36,1.64]:
+        box('post',wood,x,0,1.76,.18,.34,3.48)
+    box('fascia',wood,-.38,0,3.55,4.32,.37,.46)
+    box('sill',wood,X,0,.33,2*R,.35,.66)
+    box('display',walnut,X,.35,.46,2*R+.01,.61,.60)
+    box('_glass display',glass,X,.02,1.94,2*R+.01,.009,2.63,.001)
+    fan('architrave',wood,X,.12,Z,R,.11,.27)
+    for s in (-1,1):
+        pts=[(s*R*cos(t),R*sin(t)) for t in np.linspace(0,pi/2,61)]+[(0,1.44),(s*R,1.44)]
+        put(extrude('spandrel',pts,.18,wood,.002),(X,.14,Z),(90,0,0))
+    box('door rail',wood,D,.065,.39,1.05,.10,.42)
+    box('door lintel',wood,D,.06,2.62,1.15,.15,.16)
+    for s in (-1,1):
+        box('stile',wood,D+s*.49,.06,1.42,.12,.15,2.41)
+    box('_glass door',glass,D,.099,1.94,1.06,.008,2.86)
+    box('step',stone,D,-.14,.15,1.42,.68,.08)
+def glyphs(label,m,pt,size,p=None,rot=(90,0,0),spacing=1.0):
+    o=put(text(label,size,m,.00072),pt,rot,parent=p)
+    o.data.space_character=spacing
+    return o
+def dial(g,large=False,mark=0):
+    # Coordinates expressed in metres on a 1 m clock, nested groups handle scale.
+    disk('porcelain',porcelain if large else ivory,0,-.131,0,.434,.018,g)
+    circle('bezel',brass,0,-.14,0,.45,.027,g)
+    for r,t,y,m in [(.476,.008,-.147,brass),(.422,.008,-.15,black),(.413,.005,-.147,brass),(.394,.0026,-.142,black),(.349,.0024,-.142,black),(.237,.0022,-.142,brass),(.228,.0022,-.142,black)]:
+        circle('chapter',m,0,y,0,r,t,g)
+    for i in range(60):
+        a=i*pi/30
+        s,c=sin(a),cos(a)
+        if i%5:
+            box('minute',black,.371*s,-.144,.371*c,.005,.002,.028,.0005,(0,6*i,0),g)
+        else:
+            box('index',black,.371*s,-.144,.371*c,.016,.004,.041,.001,(0,6*i,0),g)
+            k=i//5
+            glyphs(str(k or 12),ink,(.295*s,-.144,.295*c),.122,g)
+    glyphs('L A U R E N T',black,(0,-.144,.118),.032,g)
+    glyphs('PARIS',black,(0,-.144,.082),.024,g)
+    for a,l,n,y,w in ((60,.386,'long hand',-.161,.0135),(305,.279,'short hand',-.181,.02)):
+        if not large:
+            a=(a+mark*30 if a==305 else a+mark*36)
+        edge=[(0,l),(w*1.23,l*.78),(w*.68,l*.62),(w*.68,l*.43),(w*1.19,l*.32),(w*.55,l*.19),(w,0),(w*.4,-.062),(w*1.25,-.085),(0,-.108)]
+        pts=edge+[(-x,z) for x,z in edge[-2:0:-1]]
+        # Extrude along negative local y and rotate the pointer in the dial plane.
+        h=group('arbor',(0,y,0),(0,a,0),g)
+        put(extrude(n,pts,.009,ink,.0012),(0,0,0),(90,0,0),parent=h)
+        if large:disk('piercing',brass,0,-.01,l*.77,.007,.003,h)
+    disk('retaining nut',black,0,-.185,0,.034,.042,g)
+    disk('boss',brass,0,-.209,0,.020,.013,g)
+    disk('pin',black,0,-.216,0,.006,.006,g)
+def timepiece():
+    root=group('station clock',C,(0,0,59))
+    disk('barrel',brass,0,0,0,.5,.25,root,be=.028)
+    for s in (0,180):
+        g=group('dial',(0,0,0),(0,0,s),root)
+        dial(g,True)
+        for y,r,t,m in ((-.055,.50,.011,black),(-.072,.507,.009,brass),(-.111,.496,.014,brass),(-.01,.502,.006,brass)):
+            circle('case moulding',m,0,y,0,r,t,g)
+    for i in range(18):
+        a=i*pi/9
+        disk('stud',brass,.50*sin(a),0,.50*cos(a),.021,.015,root,(0,i*20,0))
+    x,y,z=C
+    box('bracket',black,-2.9,y,3.17,1.24,.074,.074)
+    box('bolt plate',black,-3.407,y,2.925,.083,.205,.87,.019)
+    for i in range(5):
+        disk('bolt',brass,-3.354,y,2.62+.158*i,.03,.026,rot=(0,90,0))
+    for a in [0,.09]:
+        curve('crown',black,[(-3.4+.58*t,y,2.72+a+.43*(1-(1-t)**3)) for t in np.linspace(0,1,36)],.018)
+    for i in [0,1]:
+        curve('scroll',black,[(cx+r*cos(a),y,cz+r*sin(a)) for a,r in zip(np.linspace(-pi/2,pi*2.5,63),np.linspace(.147,.02,63)) for cx,cz in [(-3.154+.288*i,3.343)]],.015)
+    for dz,rad,h in [(0,.061,.236),(.017,.095,.036),(-.079,.083,.024),(.185,.054,.085),(.235,.035,.045)]:
+        disk('stem',brass,x,y,3.074+dz,rad,h,rot=(0,0,0))
+    disk('finial',brass,-2.275,y,3.17,.064,.127,rot=(0,90,0),be=.052)
+def display():
+    for k,(x,w,h) in enumerate([(-1.82,.48,.38),(-1.05,.57,.61),(-.27,.464,.45)]):
+        g=group('mantel',(x,.309,.76),(0,0,[10,5,-4][k]))
+        m=[walnut,ebony,wood][k]
+        box('bracket base',m,0,0,.02,w+.03,.277,.04,.007,p=g)
+        cornice(0,0,.04,w-.038,.232,m,[(.019,.025,brass),(.033,0,None),(.016,.017,None)],g)
+        if k==0:
+            # Tambour clock with drawn-out shoulders.
+            profile=[(-.266,.093),(-.265,.142),(-.213,.156),(-.19,.18)]+[(.18*cos(a),.26+.18*sin(a)) for a in np.linspace(pi,0,49)]+[(.19,.18),(.213,.156),(.265,.142),(.266,.093)]
+            put(extrude('tambour',profile,.19,m,.006),(0,.095,0),(90,0,0),parent=g)
+            z=.253
+            radius=.161
+        elif k==1:
+            box('temple',m,0,0,.363,.419,.196,.524,.007,p=g)
+            for s in (-1,1):
+                for t in [-1,1]:
+                    pts=[(.002,.104),(.033,.104),(.034,.132),(.027,.135),(.022,.151),(.025,.537),(.034,.56),(.034,.589),(.001,.589)]
+                    put(lathe('column',pts,brass,40),(s*.23,t*.094,0),parent=g)
+            cornice(0,0,.59,.476,.212,m,[(.029,.01,None),(.017,.032,brass),(.028,.064,None)],g)
+            put(extrude('pediment',[(-.247,0),(0,.119),(.247,0)],.228,m,.006),(0,.114,.659),(90,0,0),parent=g)
+            for s in [-1,1]:curve('rake',brass,[(0,-.12,.772),(.24*s,-.12,.661)],.009,g)
+            disk('leaf',brass,0,-.117,.702,.03,.018,g)
+            z=.372
+            radius=.203
+        else:
+            box('carriage',m,0,0,.31,.363,.189,.425,.016,p=g)
+            cornice(0,0,.49,.379,.212,m,[(.017,0,brass),(.024,.02,None),(.019,0,None),(.025,-.065,None)],g)
+            circle('bail',brass,0,0,.573,.075,.011,g,0,180)
+            for s in (-1,1):
+                for dx in [.147,.163]:box('gilt',brass,s*dx,-.101,.294,.009,.012,.34,.003,p=g)
+            z=.307
+            radius=.149
+        face=group('movement',(0,-.097,z),(0,0,0),g,2*radius)
+        disk('cover',brass,0,0,0,.49,.238,face)
+        dial(face,False,[-1,0,2][k])
+def bicycle():
+    g=group('roadster',(2.88,-.489,.11),(-11,0,-3))
+    def rod(a,b,r=.012,m=enamel):
+        curve('frame',m,[a,b],r,g)
+    for i,x in enumerate([-.54,.54]):
+        circle(('front tyre','rear tyre')[i],black,x,0,.345,.322,.023,g)
+        circle('cream sidewall',rubber,x,-.019,.345,.315,.007,g)
+        circle('rim',chrome,x,0,.345,.293,.012,g)
+        disk('hub',chrome,x,0,.345,.031,.144,g)
+        disk('nut',brass,x,-.073,.345,.016,.021,g)
+        for j in range(32):
+            a=j*pi/16
+            rod((x+.024*cos(a+.86),.042*(-1)**j,.345+.024*sin(a+.86)),(x+.29*cos(a),0,.345+.29*sin(a)),.0019,chrome)
+        lo,hi=[(14,193),(-10,168)][i]
+        for j in [-1,0,1]:
+            circle('mudguard',enamel,x,.015*j,.345,.365-.004*abs(j),.011,g,lo,hi)
+        for j in [lo+5,hi-4]:
+            rod((x,-.055,.345),(x+.36*cos(radians(j)),-.02,.345+.36*sin(radians(j))),.0036,chrome)
+    b=(-.365,0,.818); c=(.135,0,.291); d=(.285,0,.822)
+    for e,f,r in [(b,(-.412,0,.661),.023),((-.41,0,.664),c,.018),(c,d,.017),(b,d,.016)]:
+        rod(e,f,r)
+    for t in [-1,1]:
+        for pt in (c,d):rod((.54,.052*t,.345),pt,.009)
+        curve('fork',enamel,[(-.54,.05*t,.345),(-.49,.05*t,.401),(-.414,.04*t,.652),(-.41,0,.667)],[.008,.011,.017,.017],g)
+        rod((-.322,0,1.0),(-.322,t*.249,1.00),.013,chrome)
+        rod((-.322,t*.249,1.00),(-.193,t*.249,1.015),.02,walnut)
+        rod((-.318,t*.245,.95),(-.209,t*.246,.958),.006,chrome)
+        curve('cable',black,[(-.309,t*.244,.954),(-.46,t*.15,.899),(-.464,t*.061,.754),(-.412,t*.03,.704)],.003,g)
+    for a,b in ((d,(.322,0,.944)),((-.365,0,.811),(-.322,0,1.00))):
+        rod(a,b,.015,chrome)
+    # Chain and solid leather saddle.
+    for x,z,r in [(.54,.345,.047),(.135,.291,.112)]:
+        for dr in [.0,-.01]:circle('chainring',chrome,x,-.067,z,r+dr,.006,g)
+        if x!=.54:
+            for a in np.linspace(0,2*pi,6):rod((x,-.066,z),(x+r*cos(a),-.066,z+r*sin(a)),.008,chrome)
+    for t in (-1,1):
+        rod((.135,-.068,.291+t*.112),(.54,-.068,.345+t*.047),.006,black)
+        rod((.135,t*.076,.291),(.135+t*.137,t*.076,.291+t*.103),.012,chrome)
+        box('pedal',black,.135+t*.137,t*.134,.291+t*.103,.086,.117,.023,.004,p=g)
+    disk('crank',chrome,.135,0,.291,.035,.181,g)
+    path=outline([(-.14,-.024,.01),(-.024,-.049,.04),(.086,-.101,.04),(.129,-.09,.02),(.129,.09,.02),(.086,.101,.04),(-.024,.049,.04),(-.14,.024,.01)])
+    put(extrude('saddle',path,.049,saddle,.012),(.309,0,.925),(0,-3,0),parent=g)
+    for i in range(5):disk('rivet',brass,.33+i*.021,-.1,.947,.006,.008,g)
+    for t in [-1,1]:
+        rod((.315,t*.081,.765),(.742,t*.081,.765),.009,black)
+        rod((.54,t*.06,.345),(.704,t*.081,.765),.008,black)
+        for i in range(5):rod((.36+i*.09,-.08,.761),(.36+i*.09,.08,.761),.007,black)
+    disk('headlamp',chrome,-.514,0,.786,.059,.119,g,(0,-90,0),.034)
+    disk('lens',ivory,-.572,0,.786,.048,.026,g,(0,-90,0),.009)
+    rod((-.49,0,.744),(-.415,0,.65),.012,chrome)
+def lettering():
+    # Engraved Roman capitals drawn on a 10 by 15 grid, double strokes on the stems.
+    chars={'H':'00 0f,05 95,90 9f,f00,f90,f0f,f9f','O':'31 02 04 0b 1d 3f 6f 8d 9b 94 82 60 30 12 04,3f 1c 13 30,6f 8c 83 60',
+        'R':'00 0f,0f 6f 8e 9c 9a 88 67 07,6f 8c 8a 67,47 90,57 90,f00,f90,f0f',
+        'L':'00 0f,00 90 93,f0f,f00','G':'9f 9b,9c 7e 5f 3f 1e 0b 04 12 30 60 91 96,66 b6,3f 1b 14 30,76 71 80',
+        'E':'00 0f,0f 9f 9c,00 90 93,07 77,75 79,f0f,f00','I':'50 5f,f50,f5f'}
+    for ix,ch in enumerate('HORLOGERIE'):
+        x=-.38+(ix-4.5)*.295-.061
+        def point(q):
+            return np.array((x+.0134*int(q[0],16),-.207,3.449+.0134*int(q[1],16)))
+        for stroke in chars[ch].split(','):
+            if stroke[0]=='f':
+                c=point(stroke[1:])
+                path=[c+(.029,0,0),c-(.029,0,0)]
+            else: path=[point(q) for q in stroke.split(' ')]
+            curve('gilding',brass,path,.009 if stroke in ('00 0f','90 9f','50 5f') else .0055,seg=8)
+    for s in (-1,1):
+        x=-.38+s*1.75
+        disk('sign stud',brass,x,-.204,3.547,.028,.034)
+        for r in [.059,.077]:circle('sign ornament',brass,x,-.21,3.549,r,.0048)
+def masonry(name,material,rows,axis,at,seed,road=False):
+    """Setts and bricks with worn rims, variable crown and individual bedding."""
+    rng=np.random.default_rng(seed)
+    V,F,K=[],[],[]
+    N=20
+    # The layers near the joint are recessed to catch a shadow.
+    rings=[(.0,-.065),(.0,-.011),(.003,-.004),(.009,0),(.021,.0018),(.034,.0024)] if road else [(.0,-.056),(.0,-.006),(.002,-.002),(.006,0),(.016,.001)]
+    for x,y,dx,dy,z in rows:
+        k=rng.random()
+        hl=len(V)
+        u=np.linspace(0,2*pi,N,endpoint=False)+pi/N
+        rough=rng.uniform(-1,1,(N,2))
+        slope=rng.uniform(-1,1,2)*(.045 if road else .021)
+        roll=rng.uniform(-1,1)*.038
+        for t,(inset,level) in enumerate(rings):
+            a,b=dx/2-inset,dy/2-inset
+            power=.44 if road else .215
+            w=np.c_[np.cos(u),np.sin(u)]
+            w=np.sign(w)*np.abs(w)**power
+            xx,yy=(w*[a,b]+rough*(.0045 if road else .0027)+rng.normal(0,.0007,(N,2))).T
+            zz=level+slope[0]*xx+slope[1]*yy+z+rng.normal(0,.00145 if road else .00075,N)
+            V.extend(np.c_[x+xx-roll*yy,y+yy+roll*xx,zz])
+            K.extend([k]*N)
+            if t:
+                for i in range(N):
+                    j=hl+(t-1)*N+i
+                    h=hl+(t-1)*N+(i+1)%N
+                    F.extend([(j,h,h+N),(j,h+N,j+N)])
+        big=len(V)
+        V.append((x,y,z+rings[-1][1]+rng.uniform(.0004,.003)))
+        K.append(k)
+        for i in range(N): F.append((big-N+i,big-N+(i+1)%N,big))
+    return put(mesh(name,V,F,material,True,{'unit':K}),at,axis)
+def brickwork():
+    rng=np.random.default_rng(42)
+    for x,y,angle,width in ((1.73,0,0,3.2),(-3.62,0,0,1.14),(-3.47,-8,90,8),(4.32,0,-90,8)):
+        rows=[]
+        for i in range(54):
+            h=.087
+            w=.248
+            left=0
+            while left<width-.055:
+                l=w if left>0 or i%2==0 else w*.5
+                if width-left<l+.055:l=width-left
+                rows.append((left+l/2,(i+.5)*h,l-.010,h-.009,rng.uniform(-.006,.004)))
+                left+=l
+        masonry('hand fired brick',brick,rows,(90,0,angle),(x+.033*sin(radians(angle)),y-.033*cos(radians(angle)),0),i+int(100*x)%101)
+    for x in [-3.19,4.01]:
+        box('quoin',wall,x,-.07,2.38,.4,.31,4.76)
+        for i in range(22):
+            box('boss',stone,x,-.21,.11+.215*i,.42+(.09 if i%2 else 0),.16,.206,.008)
+def road():
+    rng=np.random.default_rng(854)
+    for i in range(16):
+        box('curbstone',stone,(i-7)*.59,-.75,.035,.585,.17,.149,.009,(0,0,rng.uniform(-.45,.45)))
+    for i in range(2):
+        for j in range(19):
+            box('flags',stone,(j-8+.5*i)*.516,-.165-.333*i,.048,.511,.327,.124,.006)
+    box('base',wall,0,-.35,.0,10,.92,.188)
+    rows=[]
+    for i in range(36):
+        y=-.919-i*.153
+        x=-3.52-rng.uniform(0,.24)
+        while x<4.51:
+            dx=rng.uniform(.18,.273)
+            rows.append((x+dx*.5,y,dx-.011,.14))
+            x+=dx
+    xy=np.array([[x,y,0] for x,y,_,_ in rows])
+    # A shallow hollow follows the gutter and crosses the optical path.
+    x,y,_=xy.T
+    def hollow(cx,cy,sx,sy):
+        return np.exp(-((x-cx)/sx)**2-((y-cy)/sy)**2)
+    deep=hollow(-.23,-3.67,1.88,1.02)+.81*hollow(2,-1.78,1.09,.62)+.60*hollow(-2.3,-1.3,.74,.83)
+    z=.008-.042*deep+.015*fbm(xy,1.4,4)+rng.uniform(-.004,.004,len(x))
+    masonry('cobbles',sett,[(a,b,c,d,h) for (a,b,c,d),h in zip(rows,z)],(0,0,0),(0,0,0),559,True)
+    ux,uy=np.meshgrid(np.linspace(-3.92,4.7,138),np.linspace(-6.5,-.8,98))
+    xy=np.c_[ux.ravel(),uy.ravel(),np.zeros(ux.size)]
+    x,y,_=xy.T
+    deep=hollow(-.23,-3.67,1.88,1.02)+.81*hollow(2,-1.78,1.09,.62)+.60*hollow(-2.3,-1.3,.74,.83)
+    xy[:,2]=-.004-.042*deep+.015*fbm(xy,1.4,4)
+    mesh('grout',xy,gridf(138,98),grout)
+    box('_puddle',water,0,-3.54,-.046,10,5.45,.082)
+def frame(n,m,x,y,z,w,h,bar,depth,root=None):
+    for s in [-1,1]:
+        box(n,m,x+s*(w-bar)/2,y,z,bar,depth,h,.0025,p=root)
+        box(n,m,x,y,z+s*(h-bar)/2,w-2*bar,depth,bar,.0025,p=root)
+def cornice(x,y,z,w,d,m,steps,root=None):
+    for h,extra,material in steps:
+        box('profile',m if material is None else material,x,y,z+h/2,w+extra,d+extra,h,min(.009,h*.4),p=root)
+        z+=h
+def trim():
+    cornice(-.38,-.01,3.72,4.31,.44,wood,[(.04,.01,None),(.026,.08,brass),(.043,.12,None),(.074,.197,None),(.024,.26,black)])
+    cornice(-.38,-.01,3.29,4.27,.38,wood,[(.021,.017,brass),(.032,.05,None),(.036,.11,None)])
+    frame('fascia edge',brass,-.38,-.192,3.548,4.16,.305,.009,.021)
+    for x in [-2.4,.36,1.64]:
+        for s in [-1,1]:box('reed',wood,x+s*.068,-.181,1.87,.035,.059,2.75)
+        for t in [-1,0,1]:box('flute',brass,x+t*.031,-.174,1.88,.006,.013,2.65)
+        box('pedestal',wood,x,-.05,.27,.244,.42,.36,.009)
+        cornice(x,-.05,.43,.23,.40,wood,[(.044,.03,None),(.023,.065,None),(.02,.06,brass),(.035,.0,None)])
+        cornice(x,-.05,3.12,.207,.35,wood,[(.026,0,None),(.02,.014,brass),(.095,.053,None),(.046,.098,None)])
+        disk('rosette',brass,x,-.255,3.21,.035,.018)
+    cornice(X,-.045,.63,2.59,.33,wood,[(.037,.01,None),(.02,.04,brass),(.056,.08,None)])
+    for i in range(3):
+        x=X+(i-1)*.815
+        frame('raised panel',wood,x,-.188,.388,.757,.359,.029,.049)
+        frame('inlay',brass,x,-.192,.388,.694,.295,.008,.019)
+        box('centre panel',wood,x,-.18,.388,.64,.25,.026,.008)
+    box('plinth',wood,X,-.047,.16,2.59,.36,.10)
+    # Fanlight glazing bars and rings deliberately clear the dial faces.
+    for r,w,d,y,m in [(R-.025,.032,.094,-.066,brass),(R-.061,.039,.12,-.016,wood),(.59,.03,.05,-.01,wood),(.558,.013,.034,-.01,brass),(.216,.032,.052,-.01,wood)]:
+        fan('tracery',m,X,y+d/2,Z,r,w,d)
+    for s in [-1,1]:
+        for xx,w,m in [(R-.016,.033,brass),(R-.043,.035,wood),(1.117,.029,wood)]:
+            box('mullion',m,X+s*xx,-.058,1.31,w,.08,1.265)
+    for t in np.linspace(pi/8,pi*7/8,7):
+        curve('fan',wood,[(X+rr*cos(t),-.032,Z+rr*sin(t)) for rr in (.23,1.25)],.014)
+    box('springer',wood,X,-.081,Z,R*2,.107,.071)
+    box('gold leaf',brass,X,-.14,Z,R*2,.012,.009)
+    for x in (D-.25,D+.25):
+        frame('door panel',wood,x,.006,.386,.35,.31,.027,.047)
+    frame('reveal',wood,D,.05,1.56,.93,1.96,.052,.125)
+    box('kick',brass,D,-.021,.228,1.055,.013,.076)
+    for z in [1.122,1.96,2.335,2.988]:
+        box('sash',wood,D,.029,z,1.081,.084,.033)
+    for x in [D-.228,D+.228]:box('glazing bar',wood,x,.03,2.227,.03,.082,2.23)
+    box('escutcheon',brass,D-.485,-.028,1.124,.083,.028,.368)
+    curve('handle',brass,[(D-.49,y,z) for y,z in fillet([(-.04,1.0),(-.112,1.0,.025),(-.112,1.26,.025),(-.04,1.26)])],.014)
+    for x in [-2.8,3.75]:
+        curve('drainpipe',black,[(x,-.18,.10),(x,-.118,.25),(x,-.118,5)],.063)
+        for j in range(4):
+            disk('coupling',black,x,-.118,.36+1.15*j,.078,.091,rot=(0,0,0))
+            box('clip',black,x,-.067,.37+1.15*j,.29,.114,.045)
+    box('side return',wall,-2.47,1.68,1.69,.17,3.48,3.39)
+    box('side return',wall,1.79,1.68,1.69,.17,3.48,3.39)
+    for k in range(6):
+        box('shelf',walnut,-.4,2.9,.34+.46*k,4.11,.63,.049)
+    for j in range(6):
+        box('partition',walnut,-2.44+.825*j,2.89,1.75,.045,.614,3.23)
+    # Prevent the rectangular top of the window from projecting through the spandrel.
+    for x in [-3.28,3.97]:
+        box('string course',stone,x,-.074,3.78,1.89 if x<0 else 4.4,.25,.19,.01)
+def light_clay():
+    for l in bpy.data.objects:
+        if l.type=='LIGHT': l.hide_render=True
+    rig.world(lambda *a:((.51,.51,.51),.55))
+    rig.area((-1.4,-3.3,5.8),(0,0,0),(3,2),430)
+    rig.area((2,-5.1,2.4),(0,0,0),(4,4),120)
+    rig.area((0,1.4,3.2),(0,1,0),(3,1.4),110)
+def build():
+    colours()
+    building()
+    brickwork()
+    trim()
+    lettering()
+    timepiece()
+    display()
+    bicycle()
+    road()
+    lighting()

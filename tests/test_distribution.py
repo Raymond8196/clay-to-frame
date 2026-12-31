@@ -141,6 +141,8 @@ class DistributionTests(unittest.TestCase):
             ROOT / "README.md",
             ROOT / "CONTRIBUTING.md",
             ROOT / "docs/guide.md",
+            ROOT / "docs/gallery/README.md",
+            ROOT / "docs/gallery/PRESS.md",
             *ROOT.glob("references/*.en.md"),
             *ROOT.glob("docs/gallery/*/README.md"),
             *ROOT.glob("docs/gallery/*/index.html"),

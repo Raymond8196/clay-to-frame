@@ -2,21 +2,36 @@
 
 English · [简体中文](README.zh-CN.md) · **Experimental**
 
-**Describe a shot. Watch a vision-capable coding agent build it in Blender, inspect the renders and fix the scene.** Keep the Python, the images and a record of each pass. Come back for a different lens, light or angle.
+**An AI agent builds your scene in Blender.** Want another angle? Open the same file and shoot again. Keep the models, Python scripts and a visual record of every pass.
 
-[See 14 renders](docs/gallery/rf/README.md) · [Run it locally](#run-the-example) · [Make your own scene](#start-with-one-sentence)
+[Watch 15 seconds](docs/gallery/short.mp4) · [Run the example](#run-the-example) · [Try one sentence](#start-with-one-sentence) · [Gallery](docs/gallery/README.md)
 
-[![RF-35 black enamel rangefinder, film and stitched strap](docs/gallery/rf/img/14.jpg)](docs/gallery/rf/README.md)
+[![Four renders from one RF-35 project. Main view, overhead, lens and film.](docs/gallery/rf/shots.jpg)](docs/gallery/rf/README.md#four-shots)
+
+**One scene, four shots.** We reopened one `rf.blend` and moved the camera. All 629 other objects kept their transforms. [Reproduce the shoot](docs/gallery/rf/README.md#four-shots) · [Watch the 44-second build](docs/gallery/demo.mp4)
 
 ### Where did the 1 go?
 
-| 06 · A missing stroke | 07 · The same label after repair |
+[![Pass 06 has a broken 1. Pass 07 shows the complete 135-36 label.](docs/gallery/rf/film-fix.jpg)](docs/gallery/rf/film-fix.jpg)
+
+A long stroke cut through the curved film canister. Subdividing the lettering before wrapping it restored the missing 1. Compare [script 06](docs/gallery/rf/source/06_look_film.py) with [07](docs/gallery/rf/source/07_look_film.py).
+
+The [14-pass rebuild](docs/gallery/rf/README.md) used a previous render as reference. The builder had seen the old script. The journal counts successful renders. The four shots above came later.
+
+### Change the time. Keep the street.
+
+[![The same clock shop at 10:10 and 4:40 with enlarged views of the hands](docs/gallery/clock/change.jpg)](docs/gallery/clock/README.md)
+
+A fresh agent session rotated the hands on both faces of the street clock. The bicycle, window display, lights and camera stayed put. [Compare the full frames and checks](docs/gallery/clock/README.md) · [Suggest a reshoot](https://github.com/Raymond8196/clay-to-frame/issues/new?template=visual_case.md)
+
+## Selected scenes
+
+| | |
 |---|---|
-| [![Film canister with a broken 135-36 label](docs/gallery/rf/img/06.jpg)](docs/gallery/rf/source/06_look_film.py) | [![Complete 135-36 label](docs/gallery/rf/img/07.jpg)](docs/gallery/rf/source/07_look_film.py) |
+| [![Daybreak over a snow ridge](docs/gallery/alpine.jpg)](docs/gallery/alpine.jpg)<br>**Daybreak** · [27 renders](docs/gallery/studies/README.md#alpine) | [![Sunlight on lime plaster and water](docs/gallery/courtyard.jpg)](docs/gallery/courtyard.jpg)<br>**Courtyard** · [21 renders](docs/gallery/studies/README.md#courtyard) |
+| [![Amber perfume in fluted glass](docs/gallery/amber.jpg)](docs/gallery/amber.jpg)<br>**Amber** · [Product scene](scenes/amber.py) | [![A cup and book beside a rainy café window](docs/gallery/rain.jpg)](docs/gallery/rain.jpg)<br>**Rain** · [Refocus on the glass](docs/gallery/rain_drops.jpg) |
 
-The long strokes of “135-36” cut through the cylinder. Subdividing the letters before wrapping them restored the missing type. Click either image for its script.
-
-[44-second film](docs/gallery/demo.mp4) · [All 14 passes](docs/gallery/rf/README.md) · Open [the interactive gallery](docs/index.html) locally after cloning. The RF-35 rebuild used an earlier image as reference. The builder had seen the previous script. The journal counts successful renders.
+[All studies and scripts](docs/gallery/README.md) · [Fireworks over the bay](docs/gallery/fireworks.jpg) · [Press kit](docs/gallery/PRESS.md) · After cloning, open [the interactive gallery](docs/index.html) locally.
 
 ## Quick start
 
@@ -24,11 +39,15 @@ The long strokes of “135-36” cut through the cylinder. Subdividing the lette
 
 ### Start with one sentence
 
-Open this repository in an agent that can edit files, run commands and see images. No skill registration is required. Try this prompt.
+Open a checkout in a coding agent that can edit files, run commands and see images. Ask it to follow [SKILL.md](SKILL.md). Here is the exact creative brief from a clean setup test.
 
-> Follow SKILL.md from setup through review. Make a photorealistic blue ceramic teapot and cup in morning window light. Keep the clay studies, revisions and an editable Blender file.
+> Create a photorealistic product shot of a terracotta teapot with a curved handle, a matching cup of tea and a folded blue linen napkin on a pale oak table in soft morning window light.
 
-The agent may render and revise several times. The Python tools run locally and make no AI calls. [Install as a personal skill](docs/guide.md#use-as-an-agent-skill).
+[![Terracotta pot, a matching cup of tea and folded blue linen](docs/gallery/tea/img/08.jpg)](docs/gallery/tea/README.md)
+
+[See the two clay studies and all eight passes](docs/gallery/tea/README.md). No additional art direction was supplied. A new session took over review after pass 07. Results and run times vary.
+
+The Python tools run locally and make no AI calls. [Install as a personal skill](docs/guide.md#use-as-an-agent-skill).
 
 ### Run the example
 
@@ -52,40 +71,13 @@ python run.py scenes/rf.py stage=look cam=film w=640 spp=8 blend=out/rf.blend
 python page.py scenes/rounds out/journal
 ```
 
-Refresh the journal to see both camera views. Use a fresh output directory for older galleries. Add `raw=keep` to keep an EXR per pass. CPU is the default. Tested on Linux CPU and Apple Silicon CPU/Metal. Windows and CUDA remain unverified.
+Refresh the journal to see both camera views. Switch languages at the top of the page without losing your place. [Add translated notes](docs/guide.md#bilingual-journals) for each pass. Use a fresh output directory for older galleries. Add `raw=keep` to keep an EXR per pass. CPU is the default. Tested on Linux CPU and Apple Silicon CPU/Metal. Windows and CUDA remain unverified.
 
 [User guide and pip setup](docs/guide.md) · [Agent workflow](references/workflow.en.md) · [Field notes](references/pitfalls.en.md) · [Scene template](scenes/template.py)
 
-## Six more scenes
+## Limits
 
-Open an image at full size or follow the script link to build it. Daybreak and Courtyard were rendered at 2560 × 1440. The other four previews are 1600 × 900. The number beside each script is the sample limit.
-
-| | |
-|---|---|
-| [![Airlock 07 · Brushed steel](docs/gallery/airlock.jpg)](docs/gallery/airlock.jpg)<br>**Airlock 07 · Brushed steel** · [`airlock.py`](scenes/airlock.py) · 48 spp | [![Dahlia · Translucent petals](docs/gallery/dahlia.jpg)](docs/gallery/dahlia.jpg)<br>**Dahlia · Translucent petals** · [`dahlia.py`](scenes/dahlia.py) · 64 spp |
-| [![Daybreak · Snow and rock](docs/gallery/alpine.jpg)](docs/gallery/alpine.jpg)<br>**Daybreak · Snow and rock** · [`alpine.py`](scenes/alpine.py) · 64 spp · [27 renders](docs/gallery/studies/README.md#alpine) | [![Amber · Fluted glass](docs/gallery/amber.jpg)](docs/gallery/amber.jpg)<br>**Amber · Fluted glass** · [`amber.py`](scenes/amber.py) · 64 spp |
-| [![Orbit · 292 metal fins](docs/gallery/orbit.jpg)](docs/gallery/orbit.jpg)<br>**Orbit · 292 metal fins** · [`orbit.py`](scenes/orbit.py) · 64 spp | [![Courtyard · Lime plaster and water](docs/gallery/courtyard.jpg)](docs/gallery/courtyard.jpg)<br>**Courtyard · Lime plaster and water** · [`courtyard.py`](scenes/courtyard.py) · 64 spp · [21 renders](docs/gallery/studies/README.md#courtyard) |
-
-## Earlier studies
-
-[Four lighting passes on a rangefinder](docs/gallery/replay/index.html) · [Ten renders of a twin-lens reflex camera](docs/gallery/twin/README.md)
-
-An early castle experiment, from a simple blockout to a rebuilt scene.
-
-| Blockout | Rebuilt |
-|---|---|
-| ![Blockout](docs/gallery/castle_before.jpg) | ![Castle](docs/gallery/castle.jpg) |
-
-The castle in [examples/castle](examples/castle/README.md) predates the toolkit and runs separately.
-
-| | |
-|---|---|
-| ![Camera](docs/gallery/camera.jpg) `scenes/camera.py` | ![Lemons](docs/gallery/lemons.jpg) `scenes/lemons.py` |
-| ![Mushrooms](docs/gallery/mushrooms.jpg) `scenes/mushrooms.py` | ![Café](docs/gallery/cafe.jpg) `scenes/cafe.py` |
-| ![Rain](docs/gallery/rain.jpg) `scenes/rain.py` | ![Drops](docs/gallery/rain_drops.jpg) `scenes/rain.py cam=drops` |
-| ![Mug](docs/gallery/mug.jpg) `scenes/template.py` | ![Head](docs/gallery/head.jpg) `scenes/head.py` **Failed experiment** |
-
-The head experiment struggled with facial anatomy. Use a scan or a human base mesh for realistic faces. Animals remain untested. The examples were judged visually without a matched reference photo for every scene.
+The [head study](docs/gallery/head.jpg) struggled with facial anatomy. Use a scan or a human base mesh for realistic faces. Animals remain untested. The examples were reviewed visually without a matched reference photo for every scene.
 
 ## Tests
 

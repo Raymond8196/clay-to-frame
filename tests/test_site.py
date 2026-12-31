@@ -12,6 +12,8 @@ from tempfile import TemporaryDirectory
 from urllib.parse import unquote, urljoin, urlsplit
 from zipfile import ZipFile
 
+from PIL import Image
+
 from tools.press import pack
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,6 +69,15 @@ class SiteTests(unittest.TestCase):
             for link in (
                 f"index{other}.html",
                 f"gallery/demo{lang}.mp4",
+                f"gallery/short{lang}.mp4",
+                f"{GITHUB}blob/main/docs/gallery/PRESS{lang}.md",
+                "gallery/clock/change.jpg",
+                "gallery/tea/img/08.jpg",
+                "views.js",
+                *(
+                    f"gallery/rf/views/{v}.jpg"
+                    for v in ("hero", "overhead", "macro", "film")
+                ),
                 f"gallery/rf/index{lang}.html",
                 "#try",
                 "#prompt",
@@ -78,7 +89,7 @@ class SiteTests(unittest.TestCase):
                 for url in page.links
                 if url.startswith(GITHUB + "blob/main/scenes/")
             }
-            self.assertEqual(len(scripts), 10)
+            self.assertEqual(len(scripts), 11)
         self.assertTrue((ROOT / ".github/ISSUE_TEMPLATE/visual_case.md").is_file())
 
     def test_archive_translations_use_the_same_frames_and_scripts(self):
@@ -123,22 +134,98 @@ class SiteTests(unittest.TestCase):
             prompt = re.search(r"^> (.+)$", md, re.MULTILINE)[1]
             self.assertIn(f"<blockquote>{prompt}</blockquote>", unescape(html))
 
+    def test_projects_show_the_same_evidence_in_both_languages(self):
+        for case, count in (("clock", 12), ("tea", 8)):
+            directory = DOCS / "gallery" / case
+            for suffix in ("", ".zh-CN"):
+                page = (directory / f"README{suffix}.md").read_text(encoding="utf-8")
+                self.assertEqual(
+                    re.findall(r"^\| \[[^\]]+\]\(img/(\d+)\.jpg\)", page, re.MULTILINE),
+                    [f"{n:02d}" for n in range(1, count + 1)],
+                )
+                self.assertEqual(
+                    re.findall(r"\]\(source/([^/]+?\.py)\)", page),
+                    sorted(path.name for path in (directory / "source").glob("*.py")),
+                )
+            self.assertEqual(len(list((directory / "source").glob("*.py"))), count)
+        en = (ROOT / "README.md").read_text(encoding="utf-8")
+        tea = (DOCS / "gallery/tea/README.md").read_text(encoding="utf-8")
+        self.assertEqual(
+            re.search("^> (.+)$", en, re.MULTILINE)[1],
+            re.search("^> (.+)$", tea, re.MULTILINE)[1],
+        )
+        for suffix in ("", ".zh-CN"):
+            root = (ROOT / f"README{suffix}.md").read_text(encoding="utf-8")
+            images = re.findall(r"!\[.*?\]\((.*?)\)", root)
+            self.assertLessEqual(len(images), 9)
+            for image in (
+                "rf/shots.jpg",
+                "rf/film-fix.jpg",
+                "clock/change.jpg",
+                "tea/img/08.jpg",
+            ):
+                self.assertIn(f"docs/gallery/{image}", images)
+
     def test_press_files_match_notice(self):
-        notice = (DOCS / "gallery/PRESS.md").read_text(encoding="utf-8")
-        files = re.findall(r"\]\(([^)]+\.(?:jpg|mp4))\)", notice)
         allowed = {f"rf/img/{n:02}.jpg" for n in [1, 2, 3, 6, 7, 14]}
+        allowed.update(
+            f"rf/views/{v}.jpg" for v in ("hero", "overhead", "macro", "film")
+        )
+        allowed.update(
+            {
+                "rf/shots.jpg",
+                "rf/build.jpg",
+                "rf/film-fix.jpg",
+                "clock/change.jpg",
+                "clock/before.jpg",
+                "clock/after.jpg",
+                "alpine.jpg",
+                "courtyard.jpg",
+                "amber.jpg",
+                "fireworks.jpg",
+                "rain.jpg",
+                "rain_drops.jpg",
+                "tea/img/08.jpg",
+            }
+        )
         for lang in ("", ".zh-CN"):
-            allowed.update((f"demo{lang}.mp4", f"social-preview{lang}.jpg"))
-        self.assertCountEqual(files, allowed)
+            allowed.update(
+                (
+                    f"demo{lang}.mp4",
+                    f"short{lang}.mp4",
+                    f"social-preview{lang}.jpg",
+                    f"tea/brief{lang}.jpg",
+                )
+            )
+        gallery = DOCS / "gallery"
+        rights = (gallery / "COPYRIGHT.md").read_text(encoding="utf-8")
+        for lang in ("", ".zh-CN"):
+            notice = (gallery / f"PRESS{lang}.md").read_text(encoding="utf-8")
+            files = re.findall(r"\]\(([^)]+\.(?:jpg|mp4))\)", notice)
+            self.assertCountEqual(files, allowed)
+            self.assertIn(f"](PRESS{lang}.md)", rights)
+            with Image.open(gallery / f"social-preview{lang}.jpg") as cover:
+                self.assertEqual(cover.size, (1280, 640))
+        for name in allowed:
+            if name.endswith(".jpg"):
+                with Image.open(gallery / name) as photo:
+                    photo.verify()
+                    if (
+                        name.startswith(("rf/views/", "clock/"))
+                        and name != "clock/change.jpg"
+                    ):
+                        self.assertEqual(photo.size, (1920, 1080))
+            else:
+                self.assertEqual((gallery / name).read_bytes()[4:8], b"ftyp")
         with TemporaryDirectory() as tmp:
             dest = Path(tmp) / "press.zip"
             pack(dest)
             with ZipFile(dest) as archive:
                 self.assertCountEqual(
-                    archive.namelist(), [*files, "COPYRIGHT.md", "PRESS.md"]
+                    archive.namelist(),
+                    [*allowed, "COPYRIGHT.md", "PRESS.md", "PRESS.zh-CN.md"],
                 )
-                self.assertIsNone(archive.testzip())
+                for name in archive.namelist():
+                    self.assertEqual(archive.read(name), (gallery / name).read_bytes())
             with self.assertRaises(FileExistsError):
                 pack(dest)
-        rights = (DOCS / "gallery/COPYRIGHT.md").read_text(encoding="utf-8")
-        self.assertEqual(rights.count("](PRESS.md)"), 2)
