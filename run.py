@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Raymond8196
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """python run.py SCENE.py [stage=clay|look|final] [cam=NAME] [w=960] [spp=32] [note="what changed / what is still wrong"]
 Every render is archived in rounds/ next to the scene with its note, its lint report and a copy of the script."""
 

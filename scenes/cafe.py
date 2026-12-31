@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Raymond8196
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """an afternoon cafe table: cappuccino, croissant, iced latte, book and glasses, chamomile"""
 
 import math, numpy as np, bpy

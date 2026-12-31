@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Raymond8196
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """一句话说明物体和场景"""
 
 import math, numpy as np, bpy

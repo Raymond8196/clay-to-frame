@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Raymond8196
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Small CPU renders in temporary directories. No existing rounds are touched."""
 
 import json

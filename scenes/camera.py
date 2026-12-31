@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Raymond8196
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """hard-surface product: a worn black-paint rangefinder, generic, no brand"""
 
 import math, numpy as np, bpy

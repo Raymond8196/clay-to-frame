@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Raymond8196
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """headless: python castle.py out.png [cam] [w] [spp] [clay]"""
 
 import sys, time, os, json

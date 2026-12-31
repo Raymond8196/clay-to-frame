@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Raymond8196
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """python page.py ROUNDS_DIR OUT_DIR : one page with every archived round of every scene, notes included"""
 
 import sys, os, json, html

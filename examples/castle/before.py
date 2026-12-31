@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Raymond8196
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """the usual from-scratch script: primitives, one flat colour each, a sun and a blue background"""
 
 import bpy, math

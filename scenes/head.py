@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Raymond8196
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """boundary test: a human head from nothing but formulas"""
 
 import math, numpy as np, bpy

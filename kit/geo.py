@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Raymond8196
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """geometry: noise, lathe, extrusions, rounded boxes, scattering. All sizes in metres."""
 
 import bpy, bmesh, math, numpy as np

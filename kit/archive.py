@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Raymond8196
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Round numbers are shared across all stages and cameras of a scene."""
 
 from pathlib import Path

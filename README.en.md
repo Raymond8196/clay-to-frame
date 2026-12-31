@@ -76,3 +76,11 @@ The head experiment struggled with facial anatomy. Use a scan or a human base me
 ## Tests
 
 Run `python -m unittest discover -s tests -v` in the activated environment. The suite uses temporary directories and small CPU renders to check numbering, portrait framing, scene loading, snapshots and HTML output.
+
+## License and image rights
+
+Copyright © 2026 Raymond8196.
+
+- **Code, scene scripts, the agent skill and original documentation** are licensed under the [GNU General Public License](LICENSE), version 3 or, at your option, any later version (`GPL-3.0-or-later`). This project comes without any warranty.
+- **[Gallery images](docs/gallery/COPYRIGHT.md)**, including those shown on this page, are excluded from the GPL grant. Raymond8196 reserves all rights in these images.
+- **Your own renders** remain subject to the terms of any assets you use. ClayToFrame claims no additional rights in your output.

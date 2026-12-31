@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Raymond8196
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """atmosphere, bloom, grain on the linear render, then AgX"""
 
 import bpy, sys, numpy as np

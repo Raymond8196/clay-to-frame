@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Raymond8196
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """food and cloth: lemons, one cut open, on an oak board with a linen napkin"""
 
 import math, numpy as np, bpy

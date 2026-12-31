@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Raymond8196
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 import bpy, numpy as np
 from scipy.ndimage import gaussian_filter
 

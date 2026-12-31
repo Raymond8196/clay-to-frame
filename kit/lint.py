@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Raymond8196
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """mechanical checks that catch the usual 'looks fake' causes before anyone looks at a picture"""
 
 import bpy, numpy as np

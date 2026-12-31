@@ -1,5 +1,6 @@
 ---
 name: clay-to-frame
+license: GPL-3.0-or-later
 description: 用无头 Blender（bpy）从零生成几何和材质，通过看图、修改和重渲染逐步做出写实场景。用户要用代码建模、渲染写实物体，或抱怨 Blender 脚本结果"一眼假"、精细度差时使用。
 ---
 

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Raymond8196
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """procedural materials. Rule: colour, roughness and height always vary, at three scales at least."""
 
 import bpy, math
