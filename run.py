@@ -1,11 +1,18 @@
 """python run.py SCENE.py [stage=clay|look|final] [cam=NAME] [w=960] [spp=32] [note="what changed / what is still wrong"]
 Every render is archived in rounds/ next to the scene with its note, its lint report and a copy of the script."""
 
-import sys, os, json, time, importlib.util, shutil, glob
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
-from kit import geo, mat, rig, post, lint
+from kit import lint, mat, post, rig
+from kit.archive import next_round
 
 
 def main():
@@ -26,6 +33,14 @@ def main():
     cam = A.get("cam", next(iter(S.CAMS)))
     rig.camera(**S.CAMS[cam])
     t1 = time.time() - T
+    # Camera projection in lint.visible depends on the final image aspect ratio.
+    r = sc.render
+    cy = sc.cycles
+    r.engine = "CYCLES"
+    w = int(A.get("w", {"clay": 960, "look": 1100, "final": 1920}[stage]))
+    asp = getattr(S, "ASPECT", 16 / 9)
+    r.resolution_x = w
+    r.resolution_y = int(w / asp)
     bpy.context.view_layer.update()
     W = lint.run(
         getattr(S, "SIZES", None),
@@ -44,13 +59,6 @@ def main():
                 o_.hide_render = True
         if hasattr(S, "light_clay"):
             S.light_clay()
-    r = sc.render
-    cy = sc.cycles
-    r.engine = "CYCLES"
-    w = int(A.get("w", {"clay": 960, "look": 1100, "final": 1920}[stage]))
-    asp = getattr(S, "ASPECT", 16 / 9)
-    r.resolution_x = w
-    r.resolution_y = int(w / asp)
     cy.samples = int(A.get("spp", {"clay": 16, "look": 40, "final": 160}[stage]))
     cy.use_adaptive_sampling = True
     cy.adaptive_threshold = 0.015
@@ -78,16 +86,19 @@ def main():
     if A.get("blend"):
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(A["blend"]), compress=True)
     bpy.ops.render.render(write_still=True)
-    k = len(glob.glob(os.path.join(rd, "[0-9][0-9]_*.png"))) + 1
+    directory = Path(rd)
+    manifest = directory / "rounds.json"
+    records = (
+        json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else []
+    )
+    k = next_round(directory, records)
     b = f"{k:02d}_{stage}_{cam}"
     png = os.path.join(rd, b + ".png")
     dev = dict(getattr(S, "DEVELOP", {}))
     dev["ev"] = float(A.get("ev", dev.get("ev", 0)))
     q = post.develop(ex, png, **dev)
     shutil.copy(sp, os.path.join(rd, b + ".py"))
-    J = os.path.join(rd, "rounds.json")
-    L = json.load(open(J)) if os.path.exists(J) else []
-    L.append(
+    records.append(
         dict(
             n=k,
             file=b + ".png",
@@ -101,8 +112,13 @@ def main():
             verts=sum(len(m.vertices) for m in bpy.data.meshes),
         )
     )
-    json.dump(L, open(J, "w"), ensure_ascii=False, indent=1)
+    temporary = manifest.with_suffix(".json.tmp")
+    temporary.write_text(
+        json.dumps(records, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
+    temporary.replace(manifest)
     print("SAVED", png, q, round(time.time() - T), "s")
 
 
-main()
+if __name__ == "__main__":
+    main()
