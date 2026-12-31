@@ -70,6 +70,10 @@ python page.py scenes/rounds out/journal --lang zh-CN
 
 [旁轴相机的 4 轮布光实验](docs/gallery/replay/index.zh-CN.html) · [双反相机的 10 轮建模记录](docs/gallery/twin/README.zh-CN.md)
 
+| | |
+|---|---|
+| [![机械表机芯](docs/gallery/watch.jpg)](docs/gallery/watch.jpg)<br>**机械表机芯** · [`watch.py`](scenes/watch.py) · [8 轮记录](docs/gallery/watch/README.zh-CN.md) | [![雨后夜晚小巷](docs/gallery/alley.jpg)](docs/gallery/alley.jpg)<br>**雨后夜晚小巷** · [`alley.py`](scenes/alley.py) · [7 轮记录](docs/gallery/alley/README.zh-CN.md) |
+
 [城堡实验](examples/castle/README.zh-CN.md)早于当前框架，独立运行。
 
 | 基础形体 | 重建后 |

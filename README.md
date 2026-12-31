@@ -70,6 +70,10 @@ Open an image at full size or follow the script link to build it. Daybreak and C
 
 [Four lighting passes on a rangefinder](docs/gallery/replay/index.html) · [Ten renders of a twin-lens reflex camera](docs/gallery/twin/README.md)
 
+| | |
+|---|---|
+| [![Watch movement](docs/gallery/watch.jpg)](docs/gallery/watch.jpg)<br>**Watch movement** · [`watch.py`](scenes/watch.py) · [8 renders](docs/gallery/watch/README.md) | [![Alley after rain](docs/gallery/alley.jpg)](docs/gallery/alley.jpg)<br>**Alley after rain** · [`alley.py`](scenes/alley.py) · [7 renders](docs/gallery/alley/README.md) |
+
 An early castle experiment, from a simple blockout to a rebuilt scene.
 
 | Blockout | Rebuilt |
