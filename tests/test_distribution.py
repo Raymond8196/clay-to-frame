@@ -16,22 +16,68 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DistributionTests(unittest.TestCase):
-    def test_same_topics_in_both_handbooks(self):
-        def rows(file):
-            tags = []
+    def test_handbooks_have_local_topics_and_matching_ids(self):
+        def rows(file, pattern):
+            ids = set()
             for line in file.read_text(encoding="utf-8").splitlines():
-                if line.startswith("| ") and not line.startswith(
-                    ("| 主题 |", "| Topics |")
-                ):
-                    fields = [f.strip() for f in line.strip("|").split("|")]
-                    self.assertEqual(len(fields), 4, line)
-                    self.assertTrue(all(fields), line)
-                    tags.append(fields[0].split())
-            return tags
+                if not line.startswith("| ") or line.startswith(("| # |", "| ID |")):
+                    continue
+                fields = [f.strip() for f in line.strip("|").split("|")]
+                self.assertEqual(len(fields), 5, line)
+                self.assertTrue(all(fields), line)
+                key, tags = fields[:2]
+                self.assertRegex(key, r"^[0-9]+$")
+                self.assertNotIn(key, ids)
+                self.assertRegex(tags, pattern)
+                ids.add(key)
+            return ids
 
-        topics = rows(lessons.PITFALLS)
-        self.assertTrue(topics)
-        self.assertEqual(topics, rows(lessons.PITFALLS.with_name("pitfalls.en.md")))
+        zh = rows(lessons.PITFALLS, r"^[\u4e00-\u9fff]+(?:、[\u4e00-\u9fff]+)*$")
+        en = rows(
+            lessons.PITFALLS.with_name("pitfalls.en.md"),
+            r"^[a-z0-9-]+(?:, [a-z0-9-]+)*$",
+        )
+        self.assertTrue(zh)
+        self.assertEqual(zh, en)
+
+    def test_english_pages_keep_chinese_only_in_language_switches(self):
+        docs = [
+            ROOT / "README.md",
+            ROOT / "CONTRIBUTING.md",
+            ROOT / "docs/guide.md",
+            *ROOT.glob("references/*.en.md"),
+            *ROOT.glob("docs/gallery/*/README.md"),
+            *ROOT.glob("docs/gallery/*/index.html"),
+            ROOT / "docs/index.html",
+            ROOT / "examples/castle/README.md",
+        ]
+        for path in docs:
+            with self.subTest(path=path.relative_to(ROOT)):
+                text = path.read_text(encoding="utf-8")
+                # The studies player selects a single language at runtime.
+                text = re.sub(r"<script\b[^>]*>.*?</script>", "", text, flags=re.DOTALL)
+                text = text.replace("简体中文", "")
+                self.assertIsNone(re.search(r"[\u4e00-\u9fff]", text), path)
+
+    def test_chinese_command_examples_request_chinese_output(self):
+        for path in [
+            ROOT / "references/by-type.md",
+            ROOT / "references/pitfalls.md",
+            *ROOT.glob("references/*.zh-CN.md"),
+            *ROOT.glob("docs/**/*.zh-CN.md"),
+            ROOT / "README.zh-CN.md",
+        ]:
+            body = path.read_text(encoding="utf-8")
+            for command in re.findall(
+                r"python (?:kit/lessons|page|run)\.py [^`\n|]+", body
+            ):
+                with self.subTest(path=path.relative_to(ROOT), command=command):
+                    flag = (
+                        "lang=zh-CN"
+                        if command.startswith("python run.py")
+                        else "--lang zh-CN"
+                    )
+                    self.assertIn(flag, command)
 
     def test_lookup_languages_without_blender(self):
         def lookup(*args):
@@ -57,6 +103,7 @@ class DistributionTests(unittest.TestCase):
             *ROOT.glob("*.md"),
             *(ROOT / "references").glob("*.md"),
             *(ROOT / "docs").rglob("*.md"),
+            *(ROOT / "examples").rglob("*.md"),
         ]
         for file in docs:
             text = file.read_text(encoding="utf-8")

@@ -44,14 +44,14 @@ python page.py scenes/rounds out/journal --lang zh-CN --include-source
 
 ### 在建模前查经验
 
-按[经验清单](../references/pitfalls.md)中的主题查找已知风险。可同时查多个主题，匹配任一主题就显示。查询只需要 Python 标准库。
+按[经验清单](../references/pitfalls.md)中的主题查找已知风险。中英文主题都可以查，用空格分隔，匹配任一主题就显示。两份表按编号对应，`--lang zh-CN` 控制输出语言。查询只需要 Python 标准库。
 
 ```bash
-python kit/lessons.py terrain fog --lang zh-CN
+python kit/lessons.py 地形 云雾 --lang zh-CN
 python kit/lessons.py paving vegetation lettering --lang zh-CN --rounds scenes/rounds
 ```
 
-在场景里声明 `LESSON_TAGS = ("paving", "vegetation")`。首次构建该机位或主题变更时，`run.py` 会在 `build()` 前打印相关提醒。未声明时用场景文件名，不含扩展名。跨项目使用时将 `--rounds` 指向目标项目的存档目录。
+查询本地存档时，检索词要与存档中的标签一致，观察记录保留原文。在场景里声明 `LESSON_TAGS = ("paving", "vegetation")`。首次构建该机位或主题变更时，`run.py` 会在 `build()` 前打印相关提醒。未声明时用场景文件名，不含扩展名。跨项目使用时将 `--rounds` 指向目标项目的存档目录。
 
 验收时由视觉 AI 或人记录实测方法和结果。之前要求返修的问题填在 `observations.json` 的 `recheck` 内。首次尝试的检查可写进 `trials`，例如下方片段。
 

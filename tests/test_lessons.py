@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from PIL import Image
 
@@ -34,9 +35,42 @@ class LessonTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "LESSON_TAGS"):
             lessons.tags_for(SimpleNamespace(LESSON_TAGS="paving"), "x")
-        for row in lessons.PITFALLS.read_text().splitlines():
-            if row.startswith("| "):
-                self.assertEqual(len(row.split("|")), 6, row)
+
+    def test_bilingual_search_keeps_row_specific_matches_and_no_duplicates(self):
+        for lang in ("en", "zh-CN"):
+            with self.subTest(lang=lang):
+                rock = list(lessons.handbook({"rock"}, lang))
+                strata = list(lessons.handbook({"岩层"}, lang))
+                self.assertEqual(len(rock), 2)
+                self.assertEqual(strata, [rock[1]])
+                self.assertEqual(list(lessons.handbook({"岩层", "rock"}, lang)), rock)
+                self.assertEqual(list(lessons.handbook({"岩"}, lang)), [])
+                self.assertEqual(list(lessons.handbook({"01"}, lang)), [])
+
+    def test_translated_lookup_survives_reordering_and_partial_copies(self):
+        zh = self.root / "pitfalls.md"
+        en = self.root / "pitfalls.en.md"
+        zh.write_text(
+            "| 02 | 雪山、岩层 | 波纹 | 等距 | 错开 |\n| 01 | 岩石 | 鼓包 | 平滑 | 切面 |\n",
+            encoding="utf-8",
+        )
+        en.write_text(
+            "| 01 | rock | Puffy | Smooth | Facets |\n| 02 | rock, alpine | Bands | Even | Vary |\n"
+        )
+        with patch.object(lessons, "PITFALLS", zh):
+            self.assertEqual(
+                list(lessons.handbook({"岩层"}, "en")), ["Bands · Even → Vary"]
+            )
+            self.assertEqual(list(lessons.handbook({"alpine"})), ["波纹 · 等距 → 错开"])
+            zh.unlink()
+            self.assertEqual(
+                list(lessons.handbook({"alpine"}, "en")), ["Bands · Even → Vary"]
+            )
+            self.assertEqual(list(lessons.handbook({"rock"})), [])
+            en.write_text("| rock 岩石 | Puffy | Smooth | Facets |\n", encoding="utf-8")
+            self.assertEqual(
+                list(lessons.handbook({"岩石"}, "en")), ["Puffy · Smooth → Facets"]
+            )
 
     def frame(self, scene, ok, *, pending=False):
         folder = self.root / scene

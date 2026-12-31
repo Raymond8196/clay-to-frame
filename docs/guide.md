@@ -41,14 +41,14 @@ python page.py scenes/rounds out/journal --include-source
 
 ### Retrieve lessons before modelling
 
-Choose one or more topics from the [field notes](../references/pitfalls.en.md). The lookup uses the Python standard library and matches any supplied tag.
+Choose one or more topics from the [field notes](../references/pitfalls.en.md). Use a space between topics. The field notes match any English or Chinese tag for the same check ID. The command needs only the Python standard library. Use `--lang zh-CN` for Chinese results.
 
 ```bash
 python kit/lessons.py terrain fog
 python kit/lessons.py paving vegetation lettering --rounds scenes/rounds
 ```
 
-Set `LESSON_TAGS = ("paving", "vegetation")` in the scene. The runner prints matching checks before the first build for each camera and when its topics change. The default tag is the scene filename without its extension. Use the same tags when searching a project's local archive.
+Set `LESSON_TAGS = ("paving", "vegetation")` in the scene. The runner prints matching checks before the first build for each camera and when its topics change. The default tag is the scene filename without its extension. Use the exact tags recorded in a project’s local archive to search those observations. Their text stays in its original language.
 
 At review time, record the attempted `approach` alongside `resolved` and `evidence` in each `recheck` entry. For a first attempt you can also add a new issue under `trials` in `observations.json`, as in this fragment.
 

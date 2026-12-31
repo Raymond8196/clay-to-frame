@@ -6,6 +6,7 @@
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 PITFALLS = Path(__file__).resolve().parents[1] / "references" / "pitfalls.md"
@@ -22,21 +23,42 @@ def tags_for(scene, stem):
     return list(dict.fromkeys(t.strip().casefold() for t in tags))
 
 
-def handbook(topics, lang="zh-CN"):
-    """The human-readable tables are the index. Match complete tags only."""
-    path = PITFALLS if lang == "zh-CN" else PITFALLS.with_name("pitfalls.en.md")
+def _entries(path):
+    """Keep each translation's tags with the check they actually describe."""
     if not path.is_file():
-        # Older standalone projects sometimes copy only the toolkit and runner.
         return
     for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.startswith("| ") or line.startswith(("| 主题 |", "| Topics |")):
+        if not line.startswith("| "):
             continue
-        fields = [field.strip() for field in line.strip("|").split("|")]
-        if len(fields) != 4:
+        fields = [part.strip() for part in line.strip("|").split("|")]
+        if len(fields) == 5 and fields[0].isdecimal():
+            key, tags, symptom, cause, action = fields
+        elif len(fields) == 4 and fields[0] not in {"主题", "Topics"}:
+            # Earlier copies store both languages in one column.
+            key = None
+            tags, symptom, cause, action = fields
+        else:
             continue
-        tags, symptom, cause, action = fields
-        if topics.intersection(tags.casefold().split()):
-            yield f"{symptom} · {cause} → {action}"
+        yield (
+            key,
+            set(re.split(r"[,、\s]+", tags.casefold())),
+            f"{symptom} · {cause} → {action}",
+        )
+
+
+def handbook(topics, lang="zh-CN"):
+    """Match either language by check ID without relying on table order."""
+    local, other = PITFALLS, PITFALLS.with_name("pitfalls.en.md")
+    if lang == "en":
+        local, other = other, local
+    translated = {
+        key
+        for key, tags, _ in _entries(other)
+        if key is not None and topics.intersection(tags)
+    }
+    for key, tags, note in _entries(local):
+        if key in translated or topics.intersection(tags):
+            yield note
 
 
 def _verified_checks(row, directory):
@@ -150,7 +172,11 @@ def brief(tags, directory, lang="zh-CN"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("topics", nargs="+", help="Topics from references/pitfalls.md")
+    parser.add_argument(
+        "topics",
+        nargs="+",
+        help="Space-separated topics in English or Chinese (see references/pitfalls.en.md)",
+    )
     parser.add_argument("--rounds", type=Path, default=Path("scenes/rounds"))
     parser.add_argument("--lang", choices=("en", "zh-CN"), default="en")
     args = parser.parse_args()

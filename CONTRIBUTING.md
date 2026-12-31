@@ -20,7 +20,7 @@ python -m unittest discover -s tests -v
 
 The tests render small scenes on CPU in a temporary directory. Add a regression test for a bug fix. Format changed Python files with Ruff and keep unrelated reformatting separate.
 
-Keep the English and Chinese workflows, field notes and guides in sync. Preserve topic tags in both field-note tables. Test a change to the review process on a fresh brief with isolated contexts. Record intervention counts and visible regressions, including ties and negative results. See [Independent validation](references/workflow.en.md#independent-validation).
+Keep the English and Chinese workflows, field notes and guides in sync. Give a new field note the same unused ID in both tables. Use English topics in the English edition and Chinese topics in the Chinese edition. The lookup matches either set of tags by ID. Keep IDs stable when moving rows. Test a change to the review process on a fresh brief with isolated contexts. Record intervention counts and visible regressions, including ties and negative results. See [Independent validation](references/workflow.en.md#independent-validation).
 
 ## Scene changes
 
