@@ -49,7 +49,10 @@ def submit(
     reviewer=None,
     picked=None,
     self_reviewed=None,
+    high_quality=False,
 ):
+    if not isinstance(high_quality, bool):
+        raise TypeError("high_quality must be a boolean")
     if not isinstance(accept, bool):
         raise TypeError("accept must be a boolean")
     reviewing = findings is not None or reviewer is not None
@@ -62,7 +65,7 @@ def submit(
     if fixes is not None and not isinstance(fixes, (list, tuple)):
         raise ValueError("Expected a list of fixes")
     actions = sum((accept, bool(fixes), picked is not None, reviewing))
-    if actions > 1:
+    if actions + high_quality > 1:
         raise ValueError("Choose only one review action")
     if not png.is_file():
         raise ValueError(f"Missing candidate image: {png}")
@@ -88,9 +91,23 @@ def submit(
         else:
             state = _legacy_review(png, record, records, later)
         if not actions:
-            draft = review.prepare(png, state)
-            review.prepare_independent(png, state)
-            if "review" not in record:
+            upgrading_from = None
+            if high_quality and review.mode(state) == "self":
+                if state["status"] != "pending" or not _is_current(
+                    png, record, records, later
+                ):
+                    raise ValueError("Only a current pending candidate can be upgraded")
+                upgrading_from = state
+                state = review.upgrade(
+                    png,
+                    state,
+                    record["cam"],
+                    [r for r in records if r["n"] < record["n"]],
+                )
+            draft = review.prepare(png, state, upgrading_from=upgrading_from)
+            if review.mode(state) == "high":
+                review.prepare_independent(png, state)
+            if record.get("review") != state:
                 record["review"] = state
                 write_manifest(manifest, records)
             return draft
@@ -109,6 +126,8 @@ def submit(
             raise ValueError("A decision is already recorded for this candidate")
         if not current:
             raise ValueError("Review the latest candidate for this camera")
+        if (reviewing or picked) and review.mode(state) == "self":
+            raise ValueError("Prepare high-quality review first with --high-quality")
         if reviewing:
             record["review"] = review.findings(png, state, findings, reviewer)
         elif picked:
@@ -123,11 +142,11 @@ def submit(
                 # Returning to this frame does not fix what it was sent back for.
                 if state.get("fixes"):
                     record["review"]["remaining"] = state["fixes"]
-            if self_reviewed:
-                record["review"]["self_reviewed"] = self_reviewed
+            if accept and review.mode(state) == "self":
+                record["review"]["self_reviewed"] = self_reviewed or True
         write_manifest(manifest, records)
         status = record["review"]["status"]
-        if self_reviewed:
+        if record["review"].get("self_reviewed"):
             status += " (self-reviewed)"
         if remaining := record["review"].get("remaining"):
             status += " with known issues: " + "; ".join(remaining)
@@ -139,7 +158,14 @@ if __name__ == "__main__":
     parser.add_argument("png", type=Path)
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument(
-        "--accept", action="store_true", help="Accept after visual review"
+        "--high-quality",
+        action="store_true",
+        help="Upgrade a pending self-review to three independent reviews and any required blind choice",
+    )
+    actions.add_argument(
+        "--accept",
+        action="store_true",
+        help="Accept after self-review (default) or the selected high-quality review",
     )
     actions.add_argument(
         "--revise",
@@ -166,7 +192,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--self-reviewed",
         metavar="REASON",
-        help="With --accept, when no independent reviewer is available. Disclose it.",
+        help="Optional note for --accept in self-review mode only.",
     )
     args = parser.parse_args()
     if args.self_reviewed is not None and not (
@@ -187,9 +213,14 @@ if __name__ == "__main__":
             reviewer=args.reviewer,
             picked=args.picked,
             self_reviewed=args.self_reviewed,
+            high_quality=args.high_quality,
         )
         print(result)
         if isinstance(result, Path):
             print("image_sha256", review.digest(args.png))
+            if args.high_quality:
+                print("Independent review", result.parent / "independent")
+                if (result.parent / "blind").is_dir():
+                    print("A/B", result.parent / "blind")
     except (ValueError, OSError) as exc:
         parser.error(str(exc))

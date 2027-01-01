@@ -91,6 +91,8 @@ python page.py scenes/rounds out/journal
 
 Refresh the journal to see both camera views. Switch languages at the top of the page without losing your place. [Add translated notes](docs/guide.md#bilingual-journals) for each pass. Use a fresh output directory for older galleries. Add `raw=keep` to keep an EXR per pass. CPU is the default. Tested on Linux CPU and Apple Silicon CPU/Metal. Windows and CUDA remain unverified.
 
+Final renders use visual self-review by default. Add `review=high` to `stage=final` for [three independent reviews and blind comparison](docs/guide.md#review-a-candidate). The review setting leaves render quality and sampling unchanged.
+
 [User guide and pip setup](docs/guide.md) · [Agent workflow](references/workflow.en.md) · [Field notes](references/pitfalls.en.md) · [Scene template](scenes/template.py)
 
 ## Limits

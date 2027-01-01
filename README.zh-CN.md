@@ -91,6 +91,8 @@ python page.py scenes/rounds out/journal --lang zh-CN
 
 刷新过程页即可看到两个机位。点击右上角切换中英文，保留当前轮次和对比位置。每轮都可以附上[双语说明](docs/guide.zh-CN.md#双语过程页)。已有旧图库时请换新目录。逐轮保留 EXR 可加 `raw=keep`。默认使用 CPU，已测试 Linux CPU 和 Apple Silicon 的 CPU、Metal。Windows、CUDA 尚未验证。
 
+候选图默认由制作者看图自查。在 `stage=final` 后加 `review=high` 可开启[三人独立验收和盲选](docs/guide.zh-CN.md#候选图如何验收)。该选项只改变验收流程，渲染参数和采样数保持不变。
+
 [完整指南与 pip 安装](docs/guide.zh-CN.md) · [中文工作流程](references/workflow.zh-CN.md) · [经验清单](references/pitfalls.md) · [场景模板](scenes/template.py)
 
 ## 能力边界

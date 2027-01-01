@@ -110,7 +110,7 @@ class LessonTests(unittest.TestCase):
             )
         submit(png, accept=True)
 
-    def frame(self, scene, ok, *, pending=False):
+    def frame(self, scene, ok, *, pending=False, mode="high"):
         folder = self.root / scene
         folder.mkdir(exist_ok=True)
         log = folder / "rounds.json"
@@ -118,7 +118,9 @@ class LessonTests(unittest.TestCase):
         n = len(records) + 1
         png = folder / f"{n:02d}_final_hero.png"
         Image.new("RGB", (45, 25), (n, 40, 80)).save(png)
-        state = review.candidate(png, "hero", {"floor": (0, 0, 1, 1)}, records)
+        state = review.candidate(
+            png, "hero", {"floor": (0, 0, 1, 1)}, records, mode=mode
+        )
         draft = review.prepare(png, state)
         record = {
             "review": state,
@@ -202,7 +204,7 @@ class LessonTests(unittest.TestCase):
         self.assertIn("有效 0 个场景", lines)
 
     def test_self_review_and_known_issues_are_not_verified_successes(self):
-        p = self.frame("platform", True, pending=True)
+        p = self.frame("platform", True, pending=True, mode="self")
         submit(p, accept=True, self_reviewed="offline")
         self.assertFalse(lessons.brief(["test-floor"], self.root))
         q = self.frame("other", True)
