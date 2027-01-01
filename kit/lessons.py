@@ -101,7 +101,13 @@ def _verified_checks(row, directory):
             or not isinstance(method, str)
         ):
             continue
-        if item["resolved"] and state["status"] != "accepted":
+        # A known limitation is not a verified success. Never reuse a
+        # contradictory "resolved" note as evidence of a failure either.
+        if item["resolved"] and (
+            state["status"] != "accepted"
+            or state.get("self_reviewed")
+            or issue in state.get("remaining", [])
+        ):
             continue
         yield (
             directory.name,

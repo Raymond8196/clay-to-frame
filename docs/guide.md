@@ -68,7 +68,7 @@ At review time, record the attempted `approach` alongside `resolved` and `eviden
 {"trials": {"Paving joints disappear": {"approach": "Check projected joint width and grout height", "resolved": true, "evidence": "Individual slabs remain legible in sun and shade at delivery size."}}}
 ```
 
-Subsequent queries read the local journals. They exclude pending reviews and changed images, count successes only on accepted frames and keep unresolved examples. Reuse the same wording for the same approach. Each scene directory contributes at most one positive and one negative example per approach. Older observations without an approach remain unclassified. Deleting local archives removes their evidence. Shared field notes are curated separately. Local findings are never published automatically.
+Subsequent queries read the local journals. They exclude pending reviews and changed images, keep unresolved examples and exclude self-reviewed successes and outstanding issues from positive evidence. Reuse the same wording for the same approach. Each scene directory contributes at most one positive and one negative example per approach. Older observations without an approach remain unclassified. Deleting local archives removes their evidence. Shared field notes are curated separately. Local findings are never published automatically.
 
 ### Review a candidate
 
@@ -77,16 +77,21 @@ Subsequent queries read the local journals. They exclude pending reviews and cha
 `stage=final` creates a pending candidate. A vision agent using [SKILL.md](../SKILL.md) should inspect, revise and recheck it before delivery. The CLI makes no model calls or aesthetic judgments.
 
 1. Inspect the frame and the numbered, native-resolution crops in `rounds/<scene>/review/<image stem>/`. Fill in `frame`, `regions` and the strongest remaining objection in `challenge` in the adjacent `observations.json`.
-2. Then inspect `compare.jpg` if present. The left column shows the latest accepted image for that camera, falling back to the previous final or look. The right column shows the candidate. Record gains and regressions in `comparison`. For each open issue under `recheck`, supply the `approach`, a boolean `resolved` and visual `evidence`.
-3. Have a fresh session that did not build the scene inspect `independent/` and record its reply with `--findings` and its ID with `--reviewer`. Acceptance needs three different reviewers and no severe finding from any of them. If an earlier final exists, have another one choose between A and B in `blind/` and record it with `--picked`. A losing frame becomes `rejected`, and the earlier frame can still collect missing reviews. `--accept` refuses a frame that skipped either step. If no separate session is available add `--self-reviewed "reason"`.
-4. Revise or accept with the actual PNG path. After a revision, render again. Unresolved issues carry forward to the next candidate for that camera.
+2. Then inspect `compare.jpg` if present. The left column shows the retained final for that camera or, if none is available, a look. The right column shows the candidate. Record gains and regressions in `comparison`. For each open issue under `recheck`, supply the `approach`, a boolean `resolved` and visual `evidence`.
+3. Give each independent reviewer the original brief, references, the images in `independent/` and the `image_sha256` printed by the runner. Use the [review prompt and JSON format](../references/workflow.en.md#independent-review-and-keeping-the-better-frame). Save the replies unchanged. Each must include `image_sha256`, `seen`, `severe` and `improve`. Register the actual reviewer IDs. Any severe finding blocks acceptance.
+4. If there is an earlier final, ask a separate reviewer to choose between the two files in `blind/` using only the brief. Keep `materials.json` private. Record the real choice once, for example `python review.py scenes/rounds/rf/04_final_hero.png --picked A`. If the result is `rejected`, return to the earlier frame. A missing or changed set of files needs rebuilding and another inspection.
+
+Once the frame has won any required comparison, use three distinct reviews. Replace the paths and IDs below. Run the last command only if there are no unresolved checks, trials or severe findings.
 
 ```bash
-python review.py scenes/rounds/rf/04_final_hero.png --findings findings.json --reviewer critic-1
-python review.py scenes/rounds/rf/04_final_hero.png --picked A
-python review.py scenes/rounds/rf/04_final_hero.png --revise "Lower engraving hidden by bezel"
-python review.py scenes/rounds/rf/04_final_hero.png --accept
+png=scenes/rounds/rf/04_final_hero.png
+python review.py "$png" --findings one.json --reviewer critic-1
+python review.py "$png" --findings two.json --reviewer critic-2
+python review.py "$png" --findings three.json --reviewer critic-3
+python review.py "$png" --accept
 ```
+
+For a revision, run `python review.py "$png" --revise "Lower engraving hidden by bezel"` and render the next candidate. Skipped comparisons cannot clear the retained frame’s issues. Its archived evidence is preserved when it wins again. Only when separate review is unavailable, use `--accept --self-reviewed "reason"` and disclose it. Without a blind win this delivery cannot displace a previous final. The gallery labels self-reviews and known issues without publishing the details.
 
 Omit the flag to rebuild crops while retaining the draft. The default crops cover four overlapping quadrants. For custom regions use `REVIEW_REGIONS = {"hero": {"coping": (0.3, 0.6, 0.8, 0.9)}}` with normalized left, top, right and bottom coordinates from the top left. See [Daybreak](../scenes/alpine.py) and [Courtyard](../scenes/courtyard.py). The gallery shows the decision. Detailed observations stay in the local archive.
 

@@ -92,6 +92,24 @@ class LessonTests(unittest.TestCase):
                 list(lessons.handbook({"岩石"}, "en")), ["Puffy · Smooth → Facets"]
             )
 
+    def approve(self, png):
+        state = json.loads((png.parent / "rounds.json").read_text())[-1]["review"]
+        review.prepare_independent(png, state)
+        if review.needs_pick(state):
+            submit(png, picked="AB"[review._blind_order(state).index("candidate")])
+        for i in range(3):
+            submit(
+                png,
+                reviewer=f"reviewer-{i}",
+                findings={
+                    "image_sha256": state["sha256"],
+                    "seen": f"view {i}",
+                    "severe": [],
+                    "improve": [],
+                },
+            )
+        submit(png, accept=True)
+
     def frame(self, scene, ok, *, pending=False):
         folder = self.root / scene
         folder.mkdir(exist_ok=True)
@@ -126,12 +144,10 @@ class LessonTests(unittest.TestCase):
         }
         draft.write_text(json.dumps(form))
         if not pending:
-            submit(
-                png,
-                accept=ok,
-                fixes=[] if ok else ["横缝消失"],
-                self_reviewed="unit test" if ok else None,
-            )
+            if ok:
+                self.approve(png)
+            else:
+                submit(png, fixes=["横缝消失"])
         return png
 
     def test_cross_scene_evidence_and_failure_retention(self):
@@ -180,7 +196,16 @@ class LessonTests(unittest.TestCase):
         form.pop("trials")
         form["recheck"]["横缝消失"].pop("approach")
         draft.write_text(json.dumps(form))
-        submit(png, accept=True, self_reviewed="unit test")
+        self.approve(png)
         lines = "\n".join(lessons.brief(["test-floor"], self.root))
         self.assertIn("未记录方法", lines)
         self.assertIn("有效 0 个场景", lines)
+
+    def test_self_review_and_known_issues_are_not_verified_successes(self):
+        p = self.frame("platform", True, pending=True)
+        submit(p, accept=True, self_reviewed="offline")
+        self.assertFalse(lessons.brief(["test-floor"], self.root))
+        q = self.frame("other", True)
+        row = json.loads((q.parent / "rounds.json").read_text())[0]
+        row["review"]["remaining"] = ["横缝消失"]
+        self.assertFalse(list(lessons._verified_checks(row, q.parent)))

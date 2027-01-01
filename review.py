@@ -11,6 +11,35 @@ from kit import review
 from kit.archive import scene_lock, write_manifest
 
 
+def _legacy_review(png, record, records, later):
+    # Initialize a historical final only via explicit preparation. It
+    # must still be the image its challengers were compared with.
+    state = review.candidate(
+        png,
+        record["cam"],
+        review.DEFAULT_REGIONS,
+        [r for r in records if r["n"] < record["n"]],
+    )
+    for row in later:
+        ref = row.get("review", {}).get("baseline", {})
+        if ref.get("file") == png.name and ref.get("sha256") != state["sha256"]:
+            raise ValueError("Legacy comparison image changed since render")
+    return state
+
+
+def _is_current(png, record, records, later):
+    current = all(r.get("review", {}).get("status") == "rejected" for r in later)
+    if not current and later[-1].get("review", {}).get("status") in (
+        "rejected",
+        "accepted",
+    ):
+        # A skipped intermediate attempt may still need its own blind
+        # comparison. It cannot lock out the actual winner of the last one.
+        retained = review.baseline(png.parent, record["cam"], records)
+        current = bool(retained and retained["file"] == png.name)
+    return current
+
+
 def submit(
     png,
     accept=False,
@@ -21,19 +50,28 @@ def submit(
     picked=None,
     self_reviewed=None,
 ):
+    if not isinstance(accept, bool):
+        raise TypeError("accept must be a boolean")
+    reviewing = findings is not None or reviewer is not None
+    if self_reviewed is not None and not (
+        accept and isinstance(self_reviewed, str) and self_reviewed.strip()
+    ):
+        raise ValueError("--self-reviewed needs --accept and a reason")
+    if picked is not None and picked not in ("A", "B"):
+        raise ValueError("Blind choice must be A or B")
+    if fixes is not None and not isinstance(fixes, (list, tuple)):
+        raise ValueError("Expected a list of fixes")
+    actions = sum((accept, bool(fixes), picked is not None, reviewing))
+    if actions > 1:
+        raise ValueError("Choose only one review action")
     if not png.is_file():
         raise ValueError(f"Missing candidate image: {png}")
     with scene_lock(png.parent):
         manifest = png.parent / "rounds.json"
         records = json.loads(manifest.read_text(encoding="utf-8"))
         record = next((r for r in records if r.get("file") == png.name), None)
-        if not record or "review" not in record:
-            raise ValueError("Expected an archived final candidate with a review")
-        state = review.with_stage(record["review"], records)
-        reviewing = findings is not None or reviewer is not None
-        if not (accept or fixes or picked or reviewing):
-            review.prepare_independent(png, state)
-            return review.prepare(png, state)
+        if not record or record.get("stage") != "final":
+            raise ValueError("Expected an archived final candidate")
         later = [
             r
             for r in records
@@ -41,17 +79,35 @@ def submit(
             and r.get("stage") == "final"
             and r["n"] > record["n"]
         ]
-        lost = [r.get("review", {}).get("status") == "rejected" for r in later]
-        # A revised frame can still collect reviews or its blind choice until another
-        # candidate replaces it. Accept it only after every later attempt has lost.
+        if "review" in record:
+            state = review.with_stage(record["review"], records)
+        elif actions:
+            raise ValueError(
+                "Prepare this legacy final with review.py before reviewing it"
+            )
+        else:
+            state = _legacy_review(png, record, records, later)
+        if not actions:
+            draft = review.prepare(png, state)
+            review.prepare_independent(png, state)
+            if "review" not in record:
+                record["review"] = state
+                write_manifest(manifest, records)
+            return draft
+
+        current = _is_current(png, record, records, later)
         reopened = (
             state["status"] == "revise"
-            and all(lost)
+            and current
             and (reviewing or picked or (accept and later))
         )
         if state["status"] != "pending" and not reopened:
+            if reviewing and not current:
+                raise ValueError(
+                    "A decision is already recorded. Review the latest candidate for this camera"
+                )
             raise ValueError("A decision is already recorded for this candidate")
-        if not all(lost):
+        if not current:
             raise ValueError("Review the latest candidate for this camera")
         if reviewing:
             record["review"] = review.findings(png, state, findings, reviewer)
@@ -63,7 +119,7 @@ def submit(
                 fixes += [x for x in review.severe(state) if x not in fixes]
             record["review"] = review.decide(png, state, fixes)
             if accept:
-                review.check_acceptance(state, self_reviewed)
+                review.check_acceptance(png, state, self_reviewed)
                 # Returning to this frame does not fix what it was sent back for.
                 if state.get("fixes"):
                     record["review"]["remaining"] = state["fixes"]
@@ -95,7 +151,7 @@ if __name__ == "__main__":
         "--findings",
         type=Path,
         metavar="JSON",
-        help="Record the findings of a reviewer who did not build the scene",
+        help="Record an independent JSON report with image_sha256, seen, severe and improve",
     )
     actions.add_argument(
         "--picked",
@@ -105,7 +161,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--reviewer",
         metavar="ID",
-        help="With --findings, the agent or session that wrote them. Once per image.",
+        help="With --findings, the reviewer ID. Each reviewer counts once per image.",
     )
     parser.add_argument(
         "--self-reviewed",
@@ -123,16 +179,17 @@ if __name__ == "__main__":
         data = None
         if args.findings:
             data = json.loads(args.findings.read_text(encoding="utf-8"))
-        print(
-            submit(
-                args.png,
-                args.accept,
-                args.revise,
-                findings=data,
-                reviewer=args.reviewer,
-                picked=args.picked,
-                self_reviewed=args.self_reviewed,
-            )
+        result = submit(
+            args.png,
+            args.accept,
+            args.revise,
+            findings=data,
+            reviewer=args.reviewer,
+            picked=args.picked,
+            self_reviewed=args.self_reviewed,
         )
+        print(result)
+        if isinstance(result, Path):
+            print("image_sha256", review.digest(args.png))
     except (ValueError, OSError) as exc:
         parser.error(str(exc))

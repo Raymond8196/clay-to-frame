@@ -7,8 +7,9 @@ import hashlib
 import json
 import math
 
-from PIL import Image
+from PIL import Image, ImageOps
 
+from .archive import write_manifest
 from .options import OptionError
 
 # Overlap so that a seam or intersection on the centre line stays in context.
@@ -60,68 +61,89 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _open_issues(previous):
-    """Issues since the last decision, including severe findings nobody decided on."""
-    issues = []
-    for r in previous:
-        state = r.get("review", {})
-        # A rejected attempt is abandoned. Work resumes from the frame that beat it.
-        if state.get("status") == "rejected":
-            continue
-        decided = state.get("status") in ("accepted", "revise")
-        issues = (state["fixes"] if decided else []) + severe(state) + issues
-        if decided:
-            break
-    return list(dict.fromkeys(issues))
+def _eligible(state):
+    # Older accepted frames retain their standing. A self-review is a delivery
+    # exception, not a win over an earlier final.
+    if state.get("status") == "rejected":
+        return False
+    return (
+        not needs_pick(state)
+        or state.get("picked") == "candidate"
+        or (state.get("status") == "accepted" and not state.get("self_reviewed"))
+    )
 
 
-def _standing(record):
-    """Rank a possible baseline: proven winner, then finals, then drafts."""
-    state = record.get("review", {})
-    won = state.get("status") == "accepted" or state.get("picked") == "candidate"
-    # A final that skipped its blind choice must not displace the frame it owed one
-    # to. Archives without a stage predate blind choices and keep their order.
-    skipped = state.get("baseline", {}).get("stage") == "final" and not won
-    return won, record["stage"] == "final", not skipped
-
-
-def candidate(png, camera, regions, records):
-    """Pin the comparison at render time. Drafts never clear previous findings."""
+def baseline(directory, camera, records):
+    """Use the most recent retained final for this view, or a look as reference."""
     previous = [
         r
         for r in reversed(records)
         if r.get("cam") == camera and r.get("stage") in ("look", "final")
     ]
+
+    # A winner outranks a legacy frame with no decision. Sorting is stable.
+    def priority(row):
+        state = row.get("review", {})
+        return (
+            row["stage"] == "final",
+            state.get("picked") == "candidate"
+            or (state.get("status") == "accepted" and not state.get("self_reviewed")),
+        )
+
+    for r in sorted(previous, key=priority, reverse=True):
+        state = with_stage(r.get("review", {}), records)
+        if not _eligible(state):
+            continue
+        path = directory / r.get("file", "")
+        if path.parent != directory or path.is_symlink() or not path.is_file():
+            continue
+        try:
+            with Image.open(path) as image:
+                image.verify()
+            sha = digest(path)
+            if state.get("sha256", sha) != sha:
+                continue
+            # An unfinished winner must itself still be reviewable.
+            if state.get("status") in ("pending", "revise"):
+                _check_reference(path, state)
+        except (OSError, SyntaxError, ValueError):
+            continue
+        return {"n": r["n"], "file": path.name, "sha256": sha, "stage": r["stage"]}
+    return None
+
+
+def _open_issues(records, camera, ref):
+    """Only the retained version may close prior issues. Keep later reports."""
+    issues = []
+    for row in records:
+        if row.get("cam") != camera or row.get("stage") != "final":
+            continue
+        state = row.get("review", {})
+        if state.get("status") == "rejected":
+            continue
+        if ref and row["n"] == ref["n"] and state:
+            # An undecided winner has not yet resolved its inherited checks.
+            if state.get("status") in ("accepted", "revise"):
+                issues.clear()
+            elif "recheck" in state:
+                issues = list(state["recheck"])
+        issues.extend(state.get("fixes", []))
+        issues.extend(state.get("remaining", []))
+        issues.extend(severe(state))
+    return list(dict.fromkeys(issues))
+
+
+def candidate(png, camera, regions, records):
+    """Pin the image and its review obligations together at render time."""
+    ref = baseline(png.parent, camera, records)
     result = {
         "status": "pending",
         "sha256": digest(png),
         "regions": regions,
-        "recheck": _open_issues(previous),
+        "recheck": _open_issues(records, camera, ref),
     }
-    # Prefer the best retained version to a newer unsuccessful experiment.
-    for r in sorted(
-        (r for r in previous if r.get("review", {}).get("status") != "rejected"),
-        key=_standing,
-        reverse=True,
-    ):
-        path = png.parent / r.get("file", "")
-        if path.parent != png.parent or path.is_symlink() or not path.is_file():
-            continue
-        try:
-            # Older journals may still list missing or incomplete renders.
-            with Image.open(path) as image:
-                image.verify()
-            sha = digest(path)
-        except (OSError, SyntaxError):
-            continue
-        if r.get("review", {}).get("sha256", sha) == sha:
-            result["baseline"] = {
-                "n": r["n"],
-                "file": path.name,
-                "sha256": sha,
-                "stage": r["stage"],
-            }
-            break
+    if ref:
+        result["baseline"] = ref
     return result
 
 
@@ -134,6 +156,10 @@ def _crop(image, box):
 def _check_images(png, review):
     if png.is_symlink() or digest(png) != review["sha256"]:
         raise ValueError("Candidate image changed since render")
+    _check_reference(png, review)
+
+
+def _check_reference(png, review):
     if ref := review.get("baseline"):
         path = png.parent / ref["file"]
         if (
@@ -170,36 +196,104 @@ def _blind_order(review):
     return ("baseline", "candidate") if swap else ("candidate", "baseline")
 
 
-def prepare_independent(png, review):
-    """Files for reviewers who did not build the scene. No notes, rounds or dates."""
-    _check_images(png, review)
-    inspect, blind = folder(png) / "independent", folder(png) / "blind"
-    for out in (inspect, blind) if needs_pick(review) else (inspect,):
-        if out.is_symlink():
-            raise ValueError("Review output cannot be a symlink")
-        out.mkdir(parents=True, exist_ok=True)
-    with Image.open(png) as image:
-        current = image.convert("RGB")
-    # Re-encoding from RGB also drops any metadata.
-    _save(current, inspect / "frame.png")
-    for n, box in enumerate(GRID, 1):
-        _save(_crop(current, box), inspect / f"{n:02d}.png")
+def _material_names(review):
+    groups = {
+        "independent": ["frame.png", *(f"{i:02d}.png" for i in range(1, len(GRID) + 1))]
+    }
     if needs_pick(review):
-        with Image.open(png.parent / review["baseline"]["file"]) as image:
-            previous = image.convert("RGB")
-        # A size difference would reveal which one is newer.
+        groups["blind"] = ["A.png", "B.png"]
+    return groups
+
+
+def _checked_folder(png, review):
+    """Preflight every destination before either preparation path writes a file."""
+    out = folder(png)
+    groups = _material_names(review)
+    for directory in [out.parent, out, *(out / name for name in groups)]:
+        if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
+            raise ValueError("Expected an ordinary review directory, not a symlink")
+    paths = [
+        out / name
+        for name in (
+            "observations.json",
+            "materials.json",
+            "materials.json.tmp",
+            "compare.jpg",
+        )
+    ]
+    paths.extend(out / f"{i:02d}.png" for i in range(1, len(review["regions"]) + 1))
+    paths.extend(
+        out / group / name for group, names in groups.items() for name in names
+    )
+    for path in paths:
+        if path.is_symlink() or (path.exists() and not path.is_file()):
+            raise ValueError(f"Expected an ordinary review file: {path}")
+    return out
+
+
+def _sources(review):
+    return {
+        "image": review["sha256"],
+        "reference": review.get("baseline", {}).get("sha256"),
+        "order": list(_blind_order(review)) if needs_pick(review) else [],
+    }
+
+
+def _hashes(out, group, names):
+    return {name: digest(out / group / name) for name in names}
+
+
+def _verify_materials(png, review, group):
+    """Validate the actual files shown to reviewers, including their A/B labels."""
+    out = _checked_folder(png, review)
+    try:
+        manifest = json.loads((out / "materials.json").read_text(encoding="utf-8"))
+        names = _material_names(review)[group]
+        if manifest["sources"] == _sources(review) and manifest[group] == _hashes(
+            out, group, names
+        ):
+            return
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
+    raise ValueError(
+        f"Missing or changed {group} files. Rebuild with review.py and review again"
+    )
+
+
+def _rgb(path):
+    with Image.open(path) as image:
+        result = image.convert("RGB")
+    result.info.clear()
+    return result
+
+
+def prepare_independent(png, review):
+    """Publish an inventory outside the anonymized directories only after all saves."""
+    _check_images(png, review)
+    out = _checked_folder(png, review)
+    groups = _material_names(review)
+    for group in groups:
+        (out / group).mkdir(parents=True, exist_ok=True)
+    inspect = out / "independent"
+    current = _rgb(png)
+    current.save(inspect / "frame.png")
+    for n, box in enumerate(GRID, 1):
+        _crop(current, box).save(inspect / f"{n:02d}.png")
+    if needs_pick(review):
+        previous = _rgb(png.parent / review["baseline"]["file"])
         width = min(current.width, previous.width)
+        height = max(
+            1, *(round(im.height * width / im.width) for im in (current, previous))
+        )
         for letter, role in zip("AB", _blind_order(review)):
             image = current if role == "candidate" else previous
-            size = (width, round(image.height * width / image.width))
-            _save(image.resize(size, Image.Resampling.LANCZOS), blind / f"{letter}.png")
+            # Keep the entire composition and identical canvases even across aspect ratios.
+            ImageOps.pad(
+                image, (width, height), method=Image.Resampling.LANCZOS, color="#191919"
+            ).save(out / "blind" / f"{letter}.png")
+    inventory = {group: _hashes(out, group, names) for group, names in groups.items()}
+    write_manifest(out / "materials.json", dict(inventory, sources=_sources(review)))
     return inspect
-
-
-def _save(image, path):
-    if path.is_symlink():
-        raise ValueError("Review image cannot be a symlink")
-    image.save(path)
 
 
 def _plain(text):
@@ -214,8 +308,12 @@ def _content(data):
 
 
 def _reviewers(review):
-    """Distinct names. Entries without one, from earlier versions, do not count."""
-    return {_plain(r.get("reviewer", "")) for r in review.get("independent", [])} - {""}
+    """Only count named responses tied to the candidate image."""
+    return {
+        _plain(r.get("reviewer", ""))
+        for r in review.get("independent", [])
+        if r.get("image_sha256") == review["sha256"]
+    } - {""}
 
 
 def findings(png, review, data, reviewer):
@@ -227,8 +325,16 @@ def findings(png, review, data, reviewer):
     _check_images(png, review)
     if not isinstance(reviewer, str) or not reviewer.strip():
         raise ValueError("Name the reviewer who wrote these findings")
-    if not isinstance(data, dict) or set(data) != {"seen", "severe", "improve"}:
-        raise ValueError("Findings need exactly three fields: seen, severe and improve")
+    if not isinstance(data, dict) or set(data) != {
+        "image_sha256",
+        "seen",
+        "severe",
+        "improve",
+    }:
+        raise ValueError("Findings need image_sha256, seen, severe and improve")
+    if data["image_sha256"] != review["sha256"]:
+        raise ValueError("These findings are for another image")
+    _verify_materials(png, review, "independent")
     if not isinstance(data["seen"], str) or not data["seen"].strip():
         raise ValueError("seen must describe what the reviewer saw in the image")
     if not all(isinstance(data[name], list) for name in ("severe", "improve")):
@@ -243,7 +349,10 @@ def findings(png, review, data, reviewer):
     if len(data["improve"]) > MAX_SUGGESTIONS:
         raise ValueError(f"Keep at most {MAX_SUGGESTIONS} entries in improve")
     earlier = review.get("independent", [])
-    if any(_content(r) == _content(data) for r in earlier):
+    if any(
+        r.get("image_sha256") == review["sha256"] and _content(r) == _content(data)
+        for r in earlier
+    ):
         raise ValueError("These findings repeat an earlier review of this image")
     # Never turn away a new severe finding. The reviewer still counts only once.
     if _plain(reviewer) in _reviewers(review) and not data["severe"]:
@@ -259,22 +368,34 @@ def picked(png, review, letter):
         raise ValueError("There is no earlier final to compare with")
     if "picked" in review:
         raise ValueError("A blind choice is already recorded for this candidate")
+    if letter not in ("A", "B"):
+        raise ValueError("Blind choice must be A or B")
+    _verify_materials(png, review, "blind")
     winner = _blind_order(review)["AB".index(letter)]
     state = dict(review, picked=winner)
     if winner == "baseline":
         state["status"] = "rejected"
+        draft = folder(png) / "observations.json"
+        if "observations" not in state and draft.is_file():
+            state["observations"] = _read_form(png, review)
     return state
+
+
+def _issue_field(text):
+    # Escape the separator inside each field so distinct pairs remain distinct
+    # even when represented as human-readable keys in observations.json.
+    return text.replace("\\", "\\\\").replace("·", "\\·")
 
 
 def severe(review):
     return [
-        f"{item['part']} · {item['what']}"
+        f"{_issue_field(item['part'])} · {_issue_field(item['what'])}"
         for reviewer in review.get("independent", [])
         for item in reviewer["severe"]
     ]
 
 
-def check_acceptance(review, self_reviewed):
+def check_acceptance(png, review, self_reviewed):
     """The author cannot pass their own frame unless they say so on the record."""
     if severe(review):
         raise ValueError("Cannot accept with severe independent findings")
@@ -285,21 +406,20 @@ def check_acceptance(review, self_reviewed):
         raise ValueError(f"Missing independent findings: {count} of {REVIEWERS}")
     if needs_pick(review) and review.get("picked") != "candidate":
         raise ValueError("Missing blind choice against the earlier final")
+    _verify_materials(png, review, "independent")
+    if needs_pick(review):
+        _verify_materials(png, review, "blind")
 
 
 def prepare(png, review):
     """Native crops first. Keep the old image and its notes out of the first pass."""
     _check_images(png, review)
-    out = folder(png)
-    if out.parent.is_symlink() or out.is_symlink():
-        raise ValueError("Review output cannot be a symlink")
+    out = _checked_folder(png, review)
     out.mkdir(parents=True, exist_ok=True)
     form = {"sha256": review["sha256"], "frame": "", "regions": {}, "challenge": ""}
     with Image.open(png) as current:
         for n, (name, box) in enumerate(review["regions"].items(), 1):
             path = out / f"{n:02d}.png"
-            if path.is_symlink():
-                raise ValueError("Review crop cannot be a symlink")
             _crop(current, box).save(path)
             form["regions"][name] = ""
         if ref := review.get("baseline"):
@@ -318,8 +438,6 @@ def prepare(png, review):
                                 364 * row + (364 - tile.height) // 2,
                             ),
                         )
-            if (out / "compare.jpg").is_symlink():
-                raise ValueError("Review comparison cannot be a symlink")
             sheet.save(out / "compare.jpg", quality=95)
     form["recheck"] = {
         issue: {"approach": "", "resolved": None, "evidence": ""}
@@ -327,8 +445,6 @@ def prepare(png, review):
     }
     form["trials"] = {}
     draft = out / "observations.json"
-    if draft.is_symlink():
-        raise ValueError("Review draft cannot be a symlink")
     if not draft.exists():
         with draft.open("x", encoding="utf-8") as f:
             json.dump(review.get("observations", form), f, ensure_ascii=False, indent=2)
@@ -336,12 +452,24 @@ def prepare(png, review):
     return draft
 
 
-def decide(png, review, fixes):
-    """Require explicit findings. Never infer visual quality from a lint result."""
-    _check_images(png, review)
-    form = json.loads((folder(png) / "observations.json").read_text(encoding="utf-8"))
+def _read_form(png, review):
+    path = _checked_folder(png, review) / "observations.json"
+    form = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(form, dict) or form.get("sha256") != review["sha256"]:
         raise ValueError("These observations are for another image")
+
+    return form
+
+
+def decide(png, review, fixes):
+    """A reopened decision uses its archived evidence, never a later draft edit."""
+    _check_images(png, review)
+    if review["status"] == "revise":
+        form = review.get("observations")
+        if not isinstance(form, dict) or form.get("sha256") != review["sha256"]:
+            raise ValueError("Missing original review evidence")
+    else:
+        form = _read_form(png, review)
 
     def required(value, field):
         if not isinstance(value, str) or not value.strip():
@@ -392,4 +520,7 @@ def status(record, image):
         return "unreviewed"
     if digest(image) != review["sha256"]:
         return "changed"
+    if review["status"] == "accepted":
+        label = "self-reviewed" if review.get("self_reviewed") else "accepted"
+        return label + " with known issues" if review.get("remaining") else label
     return review["status"]
