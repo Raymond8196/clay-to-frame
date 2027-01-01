@@ -7,6 +7,8 @@ import json
 import math
 import mimetypes
 import re
+import secrets
+import sys
 import tempfile
 import threading
 from datetime import UTC, datetime
@@ -150,6 +152,13 @@ def _checked_image(root, item, original=False, files=None):
     return data
 
 
+def _check_sources(root, images, batch, files):
+    names = {row["image"] for row in batch["comments"]}
+    names.update(row["pair"] for row in batch["comments"] if row.get("pair") in images)
+    for name in names:
+        _checked_image(root, images[name], files=files)
+
+
 def validate(data, images, *, allow_empty=False):
     """Only accept comments bound to an image from this edition of the page."""
     if not isinstance(data, dict) or data.get("version") != 1:
@@ -217,12 +226,14 @@ def inbox(root):
     return root.with_name(root.name + ".feedback")
 
 
-def save(root, batch, *, live=None):
+def save(root, batch, *, live=None, submitted=False):
     dest = inbox(root)
     if dest.is_symlink():
         raise ValueError("Feedback folder cannot be a symlink")
     dest.mkdir(exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ-")
+    if submitted:
+        stamp = "submitted-" + stamp
     raw = json.dumps(batch, ensure_ascii=False, indent=2).encode("utf-8")
     with tempfile.NamedTemporaryFile(dir=dest, prefix=stamp, delete=False) as tmp:
         tmp.write(raw)
@@ -266,8 +277,12 @@ def _latest(root, images):
     if dest.is_symlink():
         raise ValueError("Feedback folder cannot be a symlink")
     live = _live(root, images)
+    # Submitted snapshots are immutable copies of the matching live revision.
+    # They must not replace the draft for a different image or reference.
     paths = (
-        p for p in dest.glob("*.json") if p == live or not p.name.startswith("live-")
+        p
+        for p in dest.glob("*.json")
+        if p == live or not p.name.startswith(("live-", "submitted-"))
     )
     path = max(paths, key=lambda p: p.stat().st_mtime_ns, default=None)
     if path and path.is_symlink():
@@ -306,8 +321,12 @@ def server(root, port=0, once=False, **options):
         if link.endswith((".py.txt", ".blend")):
             assets.add(unquote(link))
     meta = '<meta name="ctf-inbox" content="local">'
-    if not once:
-        meta += '<meta name="ctf-sync" content="auto">'
+    meta += '<meta name="ctf-sync" content="auto">'
+    session = secrets.token_hex(16) if once else ""
+    if once:
+        if "ctf-session" not in html:
+            raise ValueError("Rebuild the page to use one-click submission")
+        meta += f'<meta name="ctf-session" content="{session}">'
     body = html.replace(TAG, meta + TAG, 1).encode()
 
     class Handler(BaseHTTPRequestHandler):
@@ -344,7 +363,7 @@ def server(root, port=0, once=False, **options):
         def do_POST(self):
             if (
                 self.path not in ("/feedback", "/feedback/state", "/feedback/sync")
-                or (once and self.path != "/feedback")
+                or self.headers.get("X-CTF-Session", "") != session
                 or self.headers.get("Host") != host
                 or self.headers.get("Origin") != "http://" + host
                 or self.headers.get_content_type() != "application/json"
@@ -356,35 +375,47 @@ def server(root, port=0, once=False, **options):
                     return self.reply(413, b"Invalid length")
                 data = json.loads(self.rfile.read(size))
                 with lock:
+                    if httpd.batch is not None or httpd.expired:
+                        return self.reply(410, b"Review closed")
                     if self.path == "/feedback/state":
                         state = _state(root, images)
                         return self.reply(
                             200, json.dumps(state).encode(), "application/json"
                         )
                     sync = self.path == "/feedback/sync"
+                    if sync or once:
+                        if not isinstance(data, dict):
+                            return self.reply(400, b"Invalid feedback")
+                        state = _state(root, images)
+                        if data.get("revision") != state["revision"]:
+                            return self.reply(409, b"Feedback changed in another tab")
+                        if once and not sync:
+                            # Deliver exactly the saved revision the user reviewed.
+                            data = {"version": 1, "comments": state["comments"]}
                     batch = validate(data, images, allow_empty=sync)
-                    if (
-                        sync
-                        and data.get("revision") != _state(root, images)["revision"]
-                    ):
-                        return self.reply(409, b"Feedback changed in another tab")
-                    for name in {row["image"] for row in batch["comments"]}:
-                        _checked_image(root, images[name], files=files)
-                    path = save(root, batch, live=_live(root, images) if sync else None)
+                    _check_sources(root, images, batch, files)
+                    path = save(
+                        root,
+                        batch,
+                        live=_live(root, images) if sync else None,
+                        submitted=once and not sync,
+                    )
                     revision = hashlib.sha256(path.read_bytes()).hexdigest()
+                    if once and not sync:
+                        httpd.batch = batch
             except (ValueError, RecursionError, OverflowError):
                 return self.reply(400, b"Invalid or outdated feedback")
             except OSError:
                 return self.reply(500, b"Could not save feedback")
-            self.reply(
-                201,
-                json.dumps({"batch": path.name, "revision": revision}).encode(),
-                "application/json",
-            )
-            print(f"Saved {path}", flush=True)
-            if once:
-                httpd.batch = batch
-                httpd.shutdown()
+            try:
+                self.reply(
+                    201,
+                    json.dumps({"batch": path.name, "revision": revision}).encode(),
+                    "application/json",
+                )
+            finally:
+                if once and not sync:
+                    httpd.shutdown()
 
         def log_message(self, *args):
             pass
@@ -392,6 +423,17 @@ def server(root, port=0, once=False, **options):
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     host = f"127.0.0.1:{httpd.server_port}"
     httpd.batch = None
+    httpd.expired = False
+    httpd.files = files
+
+    def expire():
+        with lock:
+            if httpd.batch is not None:
+                return
+            httpd.expired = True
+        httpd.shutdown()
+
+    httpd.expire = expire
     return httpd
 
 
@@ -408,7 +450,12 @@ def main():
         "gallery", type=Path, help="Image file or generated gallery directory"
     )
     serve.add_argument("--port", type=int, default=0)
-    serve.add_argument("--once", action="store_true", help="Print one batch and stop")
+    serve.add_argument(
+        "--once",
+        action="store_true",
+        help="Wait for Submit feedback, print that batch and exit",
+    )
+    serve.add_argument("--timeout", type=int, help="Limit --once to this many seconds")
     read = actions.add_parser(
         "read", help="Read the latest batch or an offline JSON export"
     )
@@ -416,14 +463,15 @@ def main():
         "gallery", type=Path, help="Same image or gallery used with serve"
     )
     read.add_argument("--input", type=Path)
-    read.add_argument(
-        "--crops", action="store_true", help="Save a preview crop for each comment"
-    )
-    read.add_argument(
-        "--originals",
-        type=Path,
-        help="Crop full-resolution images from this rounds directory",
-    )
+    for action in (serve, read):
+        action.add_argument(
+            "--crops", action="store_true", help="Save a preview crop for each comment"
+        )
+        action.add_argument(
+            "--originals",
+            type=Path,
+            help="Crop full-resolution images from this rounds directory",
+        )
     for action in (build_page, serve, read):
         action.add_argument(
             "--reference", type=Path, help="Optional reference for a raw image"
@@ -444,7 +492,16 @@ def main():
             print(args.out / "index.html")
             return
         root = args.gallery.resolve()
+        dest = inbox(root)
+        if dest.is_symlink():
+            raise ValueError("Feedback folder cannot be a symlink")
         if args.action == "serve":
+            if args.timeout is not None and args.timeout < 1:
+                parser.error("--timeout must be positive")
+            if not args.once and (args.timeout or args.crops or args.originals):
+                parser.error(
+                    "serve requires --once with --timeout, --crops or --originals"
+                )
             with server(
                 root,
                 args.port,
@@ -454,27 +511,39 @@ def main():
                 title=args.title,
             ) as httpd:
                 print(f"http://127.0.0.1:{httpd.server_port}/", flush=True)
-                httpd.serve_forever()
-                if httpd.batch:
-                    report(root, httpd.batch)
-            return
-        dest = inbox(root)
-        if dest.is_symlink():
-            raise ValueError("Feedback folder cannot be a symlink")
-        html, files = _page(root, reference=args.reference)
-        images = _registry(html)
-        path = args.input or _latest(root, images)
-        if not path:
-            parser.error("No feedback submitted for this gallery")
-        batch = validate(
-            json.loads(path.read_bytes()),
-            images,
-            allow_empty=not args.input and path == _live(root, images),
-        )
-        if not batch["comments"]:
-            return
-        for name in {row["image"] for row in batch["comments"]}:
-            _checked_image(root, images[name], files=files)
+                timer = (
+                    threading.Timer(args.timeout, httpd.expire)
+                    if args.timeout
+                    else None
+                )
+                if timer:
+                    timer.start()
+                try:
+                    httpd.serve_forever()
+                finally:
+                    if timer:
+                        timer.cancel()
+                if httpd.expired:
+                    parser.exit(
+                        124, "Timed out without a submission. Drafts remain local.\n"
+                    )
+                if not httpd.batch:
+                    return
+                batch, files = httpd.batch, httpd.files
+        else:
+            html, files = _page(root, reference=args.reference)
+            images = _registry(html)
+            path = args.input or _latest(root, images)
+            if not path:
+                parser.error("No feedback submitted for this gallery")
+            batch = validate(
+                json.loads(path.read_bytes()),
+                images,
+                allow_empty=not args.input and path == _live(root, images),
+            )
+            if not batch["comments"]:
+                return
+            _check_sources(root, images, batch, files)
         crops = None
         if args.crops or args.originals:
             dest.mkdir(exist_ok=True)
@@ -483,7 +552,7 @@ def main():
     except (OSError, ValueError, OverflowError) as exc:
         parser.error(str(exc))
     except KeyboardInterrupt:
-        return
+        sys.exit(130)
 
 
 if __name__ == "__main__":

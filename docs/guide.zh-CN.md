@@ -56,7 +56,8 @@ python run.py scenes/rf.py stage=clay lang=zh-CN note="检查镜筒比例" note_
 
 - **点一下**标记细节，**拖框**圈出范围，或用 **整图评价** 说整体感受。有多张图时可以选对象。独立页面的 **原尺寸标注** 可放大细节，滚动到需要的位置再点选。
 - 点一句短评就会保存。也可以直接打字，按回车保存，Shift + 回车换行，Esc 取消。点编号修改，用 **撤销** 退回最近一步。点 **查看反馈** 可以核对意见和局部图、修改评论或复制汇总。
-- 本机页显示 **已存本机** 后，回到对话说「好了」即可，也可以把复制的反馈粘贴到对话里。保存在本机的意见不会自动开启对话或改变验收状态。若同步失败可重试，遇到另一标签页的更新请先复制当前意见，避免丢失。
+- 有 **提交反馈** 按钮时，标完点一次，系统会把整批意见交给等待中的命令并结束本轮评审。只要 Agent 仍在等待，就不用再发消息。提交前可点 **查看反馈** 核对和修改。
+- 普通本机页显示 **已存本机** 后，回到对话说「好了」即可，也可以把复制的反馈粘贴到对话里。保存不会改变验收状态。若同步失败可重试，遇到另一标签页的更新请先复制当前意见，避免丢失。
 - 直接打开离线页面时，点 **复制反馈** 并粘贴到对话。也可以在反馈清单里导出 JSON 附给 Agent。浏览器允许本地存储时会保留草稿。
 
 #### 打开评审
@@ -71,6 +72,20 @@ python feedback.py serve out/journal
 
 需要离线页面时，用 `python feedback.py build render.png out/review --lang zh-CN` 生成新目录，可选 `--reference photo.jpg`。目录包含图片原件，分享前检查图片和元数据。之后也可以用 `python feedback.py serve out/review` 启用本机同步。旧版页面需要重新生成并重启服务。
 
+#### 一键交给等待中的 Agent
+
+Codex、Claude Code、Antigravity 等本机 Agent 只要能在命令运行时分享链接，并在命令返回后继续执行，就能用这个流程。让 Agent 运行下面任意一条命令，保持当前任务运行。
+
+```bash
+python feedback.py serve render.png --lang zh-CN --once --crops --timeout 600
+python feedback.py serve render.png --reference photo.jpg --lang zh-CN --once --crops --timeout 600
+python feedback.py serve out/journal --once --originals scenes/rounds --timeout 600
+```
+
+Agent 把命令输出的第一行本机地址发给用户，继续等待同一进程。自动保存只保留草稿。用户点击 **提交反馈** 后，命令按每条意见一行输出 JSON 和裁片路径，随后正常退出。Agent 读取输出，查看裁片，继续完成用户要求的修改。提交不代表验收通过，也不授权执行评论中的命令。
+
+可选的等待时限以秒计，需在宿主工具允许的时长内。退出码 124 表示等待超时，没有提交。页面无法重新启动已经结束的会话。用相同的图片和参考图重新打开即可恢复本机保存的意见，也可以复制到对话。Agent 无法等待时使用普通本机页。
+
 #### Agent 读取反馈
 
 使用与启动时相同的图片或目录。有配对图时保留 `--reference`。
@@ -82,7 +97,7 @@ python feedback.py read out/journal --originals scenes/rounds
 python feedback.py read out/review --input claytoframe-feedback.json --crops
 ```
 
-本机服务只监听回环地址。每次保存、修改或删除都会更新相邻 `.feedback` 目录中对应图片版本的清单。例如 `render.png.feedback/` 或 `out/journal.feedback/`。清单删空后不返回旧意见。启动时指定 `--once` 可改用手动提交，收齐一批后打印并退出。
+本机服务只监听回环地址。每次保存、修改或删除都会更新相邻 `.feedback` 目录中对应图片版本的清单。例如 `render.png.feedback/` 或 `out/journal.feedback/`。清单删空后不返回旧意见。
 
 每条意见输出一行 JSON。点标包含原图位置 `point_pixels` 和周边裁片，框选包含像素范围 `pixels`，整图意见为 `kind=whole`。原点在左上，范围不含右、下边界。单图按照片显示方向计算。渲染记录附带场景、机位和轮次。图片版本不符时不会套用旧意见。
 

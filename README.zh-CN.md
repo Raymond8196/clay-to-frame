@@ -93,7 +93,7 @@ python page.py scenes/rounds out/journal --lang zh-CN
 
 候选图默认由制作者看图自查。在 `stage=final` 后加 `review=high` 可开启[三人独立验收和盲选](docs/guide.zh-CN.md#候选图如何验收)。该选项只改变验收流程，渲染参数和采样数保持不变。
 
-单张图片也能[点选、框选或评价整图](docs/guide.zh-CN.md#框选反馈)。用 `python feedback.py serve render.png --lang zh-CN` 打开，点短评或写一句话。显示「已存本机」后，在对话里说「好了」即可。
+单张图片也能[点选、框选或评价整图](docs/guide.zh-CN.md#框选反馈)。用 `python feedback.py serve render.png --lang zh-CN` 打开。希望 Agent 接着改图时，让它运行 `python feedback.py serve render.png --lang zh-CN --once --crops --timeout 600` 并等待。点 **提交反馈** 就能把意见和局部图交回当前任务。
 
 [完整指南与 pip 安装](docs/guide.zh-CN.md) · [中文工作流程](references/workflow.zh-CN.md) · [经验清单](references/pitfalls.md) · [场景模板](scenes/template.py)
 

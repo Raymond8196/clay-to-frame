@@ -164,6 +164,7 @@ for (const section of document.querySelectorAll('section')) {
   show(picks.length - 1);
   reference.onchange();
   document.addEventListener('ctf-marking',stop);
+  document.addEventListener('ctf-submitted',stop);
   ctfFeedback.bind(find('.current'), row => {
     const n = picks.findIndex(b => decodeURIComponent(b.querySelector('img').getAttribute('src')) === row.image);
     if (n < 0) return false;
@@ -181,6 +182,9 @@ for (const section of document.querySelectorAll('section')) {
   });
 }
 window.addEventListener('hashchange', setLanguage);
+document.addEventListener('ctf-submitted', () => {
+  document.querySelector('main').inert = true;
+});
 setLanguage();
 </script>
 </html>

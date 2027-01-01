@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import json
+import re
 import subprocess
 import sys
 import unittest
@@ -119,6 +120,8 @@ class FeedbackTests(unittest.TestCase):
             thread.start()
             host = "127.0.0.1:" + str(httpd.server_port)
 
+            session = "old-review"
+
             def request(path, body=None, origin="http://" + host):
                 conn = HTTPConnection(host, timeout=3)
                 try:
@@ -126,7 +129,11 @@ class FeedbackTests(unittest.TestCase):
                         "GET" if body is None else "POST",
                         path,
                         body,
-                        {"Content-Type": "application/json", "Origin": origin},
+                        {
+                            "Content-Type": "application/json",
+                            "Origin": origin,
+                            "X-CTF-Session": session,
+                        },
                     )
                     resp = conn.getresponse()
                     return resp.status, resp.read()
@@ -134,23 +141,37 @@ class FeedbackTests(unittest.TestCase):
                     conn.close()
 
             try:
-                self.assertIn(b'<meta name="ctf-inbox"', request("/")[1])
+                html = request("/")[1].decode()
+                self.assertIn('<meta name="ctf-inbox"', html)
+                self.assertEqual(request("/feedback/state", "{}")[0], 403)
+                session = re.search(
+                    r'<meta name="ctf-session" content="([^"]+)">', html
+                )[1]
                 self.assertEqual(request("/" + quote(self.row["image"]))[0], 200)
                 self.assertEqual(request("/.claytoframe.json")[0], 404)
-                data = json.dumps(self.data)
+                data = json.dumps(dict(self.data, revision=""))
                 self.assertEqual(
                     request("/feedback", data, "https://example.org")[0], 403
                 )
                 self.assertEqual(request("/index.html", data)[0], 403)
-                self.assertEqual(request("/feedback", "{}")[0], 400)
+                self.assertEqual(request("/feedback", '{"revision":""}')[0], 400)
                 self.assertFalse(feedback.inbox(self.out).exists())
-                status, receipt = request("/feedback", data)
+                status, draft = request("/feedback/sync", data)
+                self.assertEqual(status, 201)
+                self.assertTrue(thread.is_alive())
+                self.assertIsNone(httpd.batch)
+                self.assertEqual(request("/feedback", '{"revision":""}')[0], 409)
+                status, receipt = request(
+                    "/feedback", json.dumps({"revision": json.loads(draft)["revision"]})
+                )
                 self.assertEqual(status, 201)
                 thread.join(2)
                 self.assertFalse(thread.is_alive())
             finally:
                 httpd.shutdown()
         name = json.loads(receipt)["batch"]
+        self.assertTrue(name.startswith("submitted-"))
+        self.assertIsNone(feedback._latest(self.out, {}))
         self.assertEqual(
             json.loads((feedback.inbox(self.out) / name).read_bytes()), httpd.batch
         )
@@ -171,6 +192,89 @@ class StandaloneFeedbackTests(unittest.TestCase):
         self.root = Path(tmp.name)
         self.image = self.root / "test (A) #1 中文.png"
         Image.new("RGB", (400, 200), "red").save(self.image)
+
+    def test_wait_command_returns_only_submitted_notes_and_crops(self):
+        # Act as a CLI agent. The link is available before the command completes.
+        with subprocess.Popen(
+            [
+                sys.executable,
+                feedback.__file__,
+                "serve",
+                self.image,
+                "--once",
+                "--crops",
+                "--timeout",
+                "10",
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        ) as proc:
+            try:
+                url = proc.stdout.readline().strip()
+                self.assertTrue(url.startswith("http://127.0.0.1:"))
+                conn = HTTPConnection(url.rstrip("/").split("//")[1], timeout=3)
+                self.addCleanup(conn.close)
+                conn.request("GET", "/")
+                html = conn.getresponse().read().decode()
+                session = re.search(
+                    r'<meta name="ctf-session" content="([^"]+)">', html
+                )[1]
+                headers = {
+                    "Content-Type": "application/json",
+                    "Origin": url.rstrip("/"),
+                    "X-CTF-Session": session,
+                }
+                im = next(iter(feedback._registry(html).values()))
+                row = dict(im, box=[0, 0.25, 0.5, 0.75], text="调整反光")
+                conn.request(
+                    "POST",
+                    "/feedback/sync",
+                    json.dumps({"version": 1, "comments": [row], "revision": ""}),
+                    headers,
+                )
+                revision = json.loads(conn.getresponse().read())["revision"]
+                self.assertIsNone(proc.poll())
+                conn.request(
+                    "POST", "/feedback", json.dumps({"revision": revision}), headers
+                )
+                self.assertEqual(conn.getresponse().status, 201)
+                output, err = proc.communicate(timeout=4)
+                self.assertEqual(proc.returncode, 0, err)
+                result = json.loads(output)
+                self.assertEqual(result["text"], row["text"])
+                self.assertEqual(result["source_path"], str(self.image.resolve()))
+                with Image.open(result["crop"]) as crop:
+                    self.assertEqual(crop.size, (200, 100))
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+
+    def test_timeout_never_delivers_saved_drafts(self):
+        im = next(iter(feedback._registry(feedback.standalone(self.image)[0]).values()))
+        batch = {
+            "version": 1,
+            "comments": [dict(im, box=[0, 0, 1, 1], text="old draft")],
+        }
+        feedback.save(self.image, batch)
+        result = subprocess.run(
+            [
+                sys.executable,
+                feedback.__file__,
+                "serve",
+                self.image,
+                "--once",
+                "--timeout",
+                "1",
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        self.assertEqual(result.returncode, 124, result.stderr)
+        self.assertEqual(len(result.stdout.splitlines()), 1)
+        self.assertIn("Timed out", result.stderr)
 
     def start(self, target, **kwargs):
         server = feedback.server(target, **kwargs)

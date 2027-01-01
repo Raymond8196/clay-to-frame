@@ -12,6 +12,7 @@
 .ctf small,.ctf .hint {color:var(--muted);font-size:13px;line-height:1.5}
 #ctf-hint {flex:1;min-width:160px}
 #ctf-open {margin-left:auto}
+.ctf-submitted #ctf-bar .ctf-modes,.ctf-submitted #ctf-whole,.ctf-submitted #ctf-open {display:none}
 #ctf-sync {font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
 #ctf-sync[data-state=ok]::before {content:"";width:7px;height:7px;border-radius:50%;background:#58aa74}
 #ctf-sync[data-state=error] {color:#e98955}
@@ -75,6 +76,7 @@
   <button id="ctf-undo" hidden type="button"></button>
   <button id="ctf-retry" hidden type="button"></button>
   <button id="ctf-open" type="button"></button>
+  <button id="ctf-submit" type="button" class="primary" hidden></button>
   <button id="ctf-share" type="button" class="primary" hidden></button>
   <button id="ctf-lang" type="button" hidden></button>
 </div>

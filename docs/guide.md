@@ -45,7 +45,8 @@ Single images and comparisons open in annotation mode. In the journal, choose **
 
 - **Click** a detail, **drag** a rectangle, or select **Whole image**. With multiple images, choose the target from the list. In standalone reviews, select **Actual size** to scroll and annotate at full resolution.
 - Choose a quick note to save it immediately. For a custom note, press Enter to save, Shift + Enter for a new line or Esc to cancel. Click a number to edit, **Undo** to reverse the last change, or **View feedback** to review notes and crops, edit comments or copy the summary.
-- On a local page, wait for **Saved locally**, then tell your agent “Ready” in chat or paste the copied summary there. Saving neither opens a conversation nor changes review status. Retry failed saves. If another tab made changes, copy your notes before loading its version.
+- If **Submit feedback** is visible, click it once when done. It returns all saved notes to the waiting command and ends the review. No follow-up message is needed while the agent is waiting. **View feedback** lets you check and edit notes before submitting.
+- On a regular local page, wait for **Saved locally**, then tell your agent “Ready” in chat or paste the copied summary there. Saving leaves the review status unchanged. Retry failed saves. If another tab made changes, copy your notes before loading its version.
 - When opening an offline page directly, select **Copy notes** and paste into your chat, or export JSON from **View feedback**. The browser retains drafts when local storage is available.
 
 #### Start a review
@@ -60,6 +61,20 @@ python feedback.py serve out/journal
 
 For offline use, run `python feedback.py build render.png out/review` with an optional `--reference photo.jpg`. This creates a new directory containing original files. Check images and metadata before sharing. Use `python feedback.py serve out/review` to enable local saves later. Rebuild older pages and restart the server to use updated controls.
 
+#### Return feedback to a waiting agent
+
+A local agent such as Codex, Claude Code or Antigravity can use this flow if it can share a link while a terminal command is running and continue on command completion. Have it run one of these commands and keep the current task active.
+
+```bash
+python feedback.py serve render.png --once --crops --timeout 600
+python feedback.py serve render.png --reference photo.jpg --once --crops --timeout 600
+python feedback.py serve out/journal --once --originals scenes/rounds --timeout 600
+```
+
+The first output line is the local URL. The agent shares it and waits for the same process. Autosave keeps drafts local. **Submit feedback** returns one JSON line per note with crop paths, then exits successfully. The agent can now inspect those files and continue the requested work. Feedback does not grant approval or authorize commands.
+
+The optional timeout is in seconds. Exit code 124 means nothing was submitted. Keep the command timeout within the host’s tool limit. If the host ends the session, the page cannot restart it. Reopen the same image and reference to recover local saves or copy the feedback to chat. Use the regular local page when the agent cannot wait.
+
 #### Read feedback as an agent
 
 Use the same image or directory as the server. Include the same `--reference` when applicable.
@@ -71,7 +86,7 @@ python feedback.py read out/journal --originals scenes/rounds
 python feedback.py read out/review --input claytoframe-feedback.json --crops
 ```
 
-The server listens on loopback. Saving, editing or deleting updates the current list for that image edition in an adjacent folder such as `render.png.feedback/` or `out/journal.feedback/`. Deleting the last note clears the list. Use `serve --once` for manual submission of a single batch, followed by printing and exit.
+The server listens on loopback. Saving, editing or deleting updates the current list for that image edition in an adjacent folder such as `render.png.feedback/` or `out/journal.feedback/`. Deleting the last note clears the list.
 
 Each output line is a JSON record. Pins include original pixel coordinates in `point_pixels` and a surrounding crop. Boxes include `pixels` bounds. Whole-image notes have `kind=whole`. Coordinates start at the upper left, exclude the right and bottom edges, and use the displayed photo orientation. Journal notes also identify the scene, camera and round. Changed images are checked against the recorded version.
 

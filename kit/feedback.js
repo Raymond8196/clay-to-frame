@@ -10,6 +10,7 @@ const ctfFeedback = (() => {
   const views = [];
   const local = !!document.querySelector('meta[name="ctf-inbox"][content="local"]');
   const auto = local && !!document.querySelector('meta[name="ctf-sync"][content="auto"]');
+  const session = document.querySelector('meta[name="ctf-session"]')?.content;
   const storageKey = 'ctf:comments:1:' + location.pathname;
   const i18n = {
     en: {
@@ -24,15 +25,15 @@ const ctfFeedback = (() => {
       handoff:'Saved locally. Tell your agent “Ready” in chat or paste a copy of your feedback there.',
       retry:'Retry', loading:'Loading feedback…', conflict:'Another tab has newer feedback. Copy yours before reloading.',
       reload:'Load latest', discard:'Replace this tab’s draft with the latest local feedback?',
-      draft:'Browser draft', sendNow:'Submit', copyNow:'Copy notes',
-      at:'Point', manualSync:'Saved in this browser. Submit when ready.',
+      draft:'Browser draft', syncDraft:'Save draft locally', copyNow:'Copy notes', at:'Point',
       edit:'Edit', add:'New comment', cancel:'Cancel', save:'Save', close:'Close', show:'Locate',
       prompt:'What would you change?', remove:'Delete', confirm:'Delete this comment?',
-      copy:'Copy for agent', export:'Export JSON', send:'Send to local inbox',
+      copy:'Copy for agent', export:'Export JSON', send:'Submit feedback',
       offline:'Copy and paste the summary into the agent chat, or attach the JSON file.',
-      local:'Submit a snapshot to the local project. Your agent can read it on its next turn.',
+      waiting:'Choose “Submit feedback” when done. The waiting agent will receive all notes.',
+      submitting:'Submitting…', submitted:'Feedback submitted', finished:'This review is closed. No chat message needed.',
+      unconfirmed:'Submission unconfirmed. The wait may have ended. Copy your notes or check with your agent.',
       copied:'Copied. Paste the summary into your agent chat.', manual:'Select and copy the summary below.',
-      saved:'Saved in the local inbox. Tell your agent to read the feedback.',
       failed:'Save failed. Retry or copy your notes.',
       volatile:'Drafts only last until you close this page. Copy or export before leaving.',
       stale:'Some saved notes no longer match the images. Only matching notes are shown.',
@@ -50,22 +51,23 @@ const ctfFeedback = (() => {
       handoff:'已存本机。回到对话说「好了」即可，也可以复制反馈后粘贴到对话里。',
       retry:'重试', loading:'正在读取反馈…', conflict:'其他页面有更新。请先复制本页意见，再载入最新反馈。',
       reload:'载入最新', discard:'用本机最新反馈替换这个页面的草稿？',
-      draft:'浏览器草稿', sendNow:'提交反馈', copyNow:'复制反馈',
-      at:'标记点', manualSync:'已存浏览器，完成后请提交。打字时不会发送。',
+      draft:'浏览器草稿', syncDraft:'保存草稿到本机', copyNow:'复制反馈', at:'标记点',
       edit:'编辑', add:'添加评论', cancel:'取消', save:'保存评论', close:'关闭', show:'定位',
       prompt:'也可以具体说说想怎么改…', remove:'删除', confirm:'删除这条评论？',
-      copy:'复制汇总给 Agent', export:'导出 JSON', send:'提交到本地收件箱',
+      copy:'复制汇总给 Agent', export:'导出 JSON', send:'提交反馈',
       offline:'复制汇总后粘贴到 Agent 对话中，或直接附上 JSON 文件。',
-      local:'提交后会在本机保存整批反馈。Agent 可在下一轮读取。',
+      waiting:'标完点「提交反馈」，等待中的 Agent 就能收到全部意见。',
+      submitting:'提交中…', submitted:'反馈已提交', finished:'本轮评审已结束，无需再发消息。',
+      unconfirmed:'未确认提交成功，等待可能已结束。请复制反馈或回到对话确认。',
       copied:'已复制，请粘贴到 Agent 对话中。', manual:'请选中下方汇总并复制。',
-      saved:'已保存到本地收件箱。告诉 Agent「读取反馈」即可。',
       failed:'未能同步，请重试或复制反馈。',
       volatile:'当前浏览器无法保存草稿，离开前请复制或导出。',
       stale:'部分旧评论对应的图片已变更，只显示与当前图片匹配的评论。',
       note:'画面修改意见', coords:'坐标为原图像素，以左上角为原点，按 [左, 上, 右, 下) 排列。'
     }
   };
-  let ui, marking = el('bar').hasAttribute('data-marking'), writing = false, volatile = false, sent = '';
+  let ui, marking = el('bar').hasAttribute('data-marking'), writing = false, volatile = false;
+  let submitting = false, submitted = false;
   let rows = [], outdated = [], undo=null;
   let revision = null, loading = auto, pending = false, error = '', copied = false;
   const dirtyKey = storageKey + ':pending';
@@ -120,14 +122,16 @@ const ctfFeedback = (() => {
     persist();
   }
   function persist() {
-    sent=''; copied=false;
+    copied=false;
     pending=auto;
     cache();
     refresh();
     if (auto && !error) sync();
   }
   async function post(path, data) {
-    const response=await fetch('/feedback'+path,{method:'POST',headers:{'Content-Type':'application/json'},
+    const headers={'Content-Type':'application/json'};
+    if (session) headers['X-CTF-Session']=session;
+    const response=await fetch('/feedback'+path,{method:'POST',headers,
       body:JSON.stringify(data),signal:AbortSignal.timeout?.(12000)});
     if (!response.ok) throw new Error(String(response.status));
     return response.json();
@@ -178,20 +182,25 @@ const ctfFeedback = (() => {
     finally { writing=false; progress() }
   }
   function progress() {
-    const status=error || (loading?'loading':auto ? (writing || pending ? 'saving':revision && rows.length?'sync':'ready'):
-      sent?'saved':copied?'copied':rows.length?(local?'manualSync':'draft'):'');
-    const hint=status==='sync' ? ui.next : marking ? ui.draw : ui.help;
+    const status=error || (submitted?'submitted':submitting?'submitting':loading?'loading':
+      auto ? (writing || pending ? 'saving':revision && rows.length?'sync':'ready'):
+      copied?'copied':rows.length?'draft':'');
+    const hint=submitted ? ui.finished : submitting ? '' : status==='sync' ? (session ? ui.waiting : ui.next) : marking ? ui.draw : ui.help;
     el('hint').textContent=[hint,volatile ? ui.volatile : '',outdated.length ? ui.stale : ''].filter(Boolean).join(' ');
     el('sync').textContent=ui[status] || '';
-    el('sync').dataset.state=error?'error':status==='sync'?'ok':'';
+    el('sync').dataset.state=error?'error':status==='sync' || submitted?'ok':'';
     el('retry').hidden=!error;
-    el('retry').textContent=error==='conflict'?ui.reload:error==='draft'?ui.sendNow:ui.retry;
+    el('retry').textContent=error==='conflict'?ui.reload:error==='draft'?ui.syncDraft:ui.retry;
     el('share').hidden=!rows.length || (auto && !error);
-    el('share').textContent=local && !auto ? ui.sendNow : ui.copyNow;
-    el('share').disabled=writing || !!sent;
+    el('share').textContent=ui.copyNow;
+    for (const button of [el('submit'),el('send')]) {
+      button.hidden=!session || submitted || !!error;
+      button.disabled=status!=='sync';
+      button.textContent=submitting ? ui.submitting : ui.send;
+    }
     if (dialog.open && !el('summary').hidden && auto) {
       el('status').textContent=!el('fallback').hidden ? ui.manual : copied ? ui.copied :
-        status==='sync' ? ui.handoff : ui[status] || '';
+        status==='sync' ? (session ? ui.waiting : ui.handoff) : ui[status] || '';
     }
   }
   el('retry').onclick=()=>{
@@ -200,7 +209,7 @@ const ctfFeedback = (() => {
     if (revision===null || !pending) load(); else sync();
   };
   window.addEventListener('beforeunload',e=>{
-    if (auto && pending && !error) { e.preventDefault(); e.returnValue='' }
+    if (submitting || (auto && pending && !error)) { e.preventDefault(); e.returnValue='' }
   });
   function node(tag, cls, str) {
     const n = document.createElement(tag);
@@ -271,7 +280,7 @@ const ctfFeedback = (() => {
     let drag;
     const current = () => byPath.get(img.src);
     function paint() {
-      area.hidden = !marking || loading;
+      area.hidden = !marking || loading || submitting || submitted;
       drag = null;
       area.replaceChildren();
       if (!marking || !img.complete || !img.naturalWidth || !current()) return;
@@ -363,17 +372,18 @@ const ctfFeedback = (() => {
     el('lang').hidden=!!document.getElementById('language');
     el('lang').textContent=ui===i18n.en?'中文':'English';
     el('whole').textContent=ui.whole;
-    el('whole').disabled=loading;
-    el('mode').disabled=loading;
+    const locked=loading || submitting || submitted;
+    el('whole').disabled=locked;
+    el('mode').disabled=locked;
     el('mode').textContent=ui.start;
     el('view').textContent=ui.stop;
-    el('view').disabled=loading;
+    el('view').disabled=locked;
     el('view').setAttribute('aria-pressed',String(!marking));
     el('undo').textContent=ui.undo;
-    el('undo').hidden=!undo;
+    el('undo').hidden=!undo || locked;
     el('mode').setAttribute('aria-pressed',String(marking));
     el('open').textContent=ui.viewNotes+' · '+rows.length;
-    el('open').disabled=loading || !rows.length;
+    el('open').disabled=locked || !rows.length;
     progress();
     dialog.querySelectorAll('[data-msg]').forEach(n => n.textContent=ui[n.dataset.msg]);
     views.forEach(v=>v.paint());
@@ -475,11 +485,9 @@ const ctfFeedback = (() => {
       item.append(preview(r,innerWidth<640?66:86,72),info);
       el('rows').append(item);
     });
-    el('status').textContent=sent || (local ? ui.local : ui.offline);
+    el('status').textContent=ui.offline;
     el('fallback').hidden=true;
-    el('send').hidden=!local || auto;
-    el('send').disabled=writing || !!sent;
-    el('copy').classList.toggle('primary',!local || auto);
+    el('copy').classList.toggle('primary',!session || !!error);
     open(false);
     progress();
   }
@@ -509,24 +517,20 @@ const ctfFeedback = (() => {
     a.click();
     setTimeout(()=>URL.revokeObjectURL(url),30000);
   };
-  el('send').onclick=async()=>{
-    if (!local || auto || writing || sent) return;
-    writing=true;
-    el('send').disabled=true; progress();
-    const body=payload();
+  el('submit').onclick=el('send').onclick=async()=>{
+    if (!session || el('submit').disabled || !rows.length) return;
+    if (dialog.open) dialog.close();
+    submitting=true;
+    refresh();
     try {
-      const response=await fetch('/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body});
-      if (response.status!==201) throw Error();
-      const receipt=await response.json();
-      if (payload()===body) {
-        sent=ui.saved+'\n'+receipt.batch;
-        el('status').textContent=sent;
-      }
-    } catch {
-      if (!dialog.open) review();
-      el('status').textContent=ui.failed;
+      await post('',{revision});
+      submitted=true;
+      document.documentElement.classList.add('ctf-submitted');
+      document.dispatchEvent(new Event('ctf-submitted'));
+    } catch (e) {
+      error=e.message==='409'?'conflict':'unconfirmed';
     }
-    finally { writing=false; el('send').disabled=!!sent; progress() }
+    finally { submitting=false; refresh() }
   };
   text.onkeydown=e=>{
     if (!e.shiftKey && e.key==='Enter' && !e.isComposing && e.keyCode!==229) {
@@ -546,7 +550,7 @@ const ctfFeedback = (() => {
     document.documentElement.lang=ui===i18n.en?'zh-CN':'en';
     refresh();
   };
-  el('share').onclick=()=>el(local && !auto?'send':'copy').click();
+  el('share').onclick=()=>el('copy').click();
   el('whole').onclick=()=>{
     if (rows.length>=200) return alert(ui.limit);
     if (!marking) mode(true);
