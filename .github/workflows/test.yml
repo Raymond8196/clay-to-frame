@@ -28,3 +28,21 @@ jobs:
           python -m pip check
       - name: Run archive, CPU render and gallery tests
         run: python -m unittest discover -s tests -v
+      - name: Install a fresh personal skill and render outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          skill="$RUNNER_TEMP/.agents/skills/clay-to-frame"
+          git -C "$GITHUB_WORKSPACE" config uploadpack.allowFilter true
+          git clone --depth 1 --filter=blob:none --sparse "file://$GITHUB_WORKSPACE" "$skill"
+          git -C "$skill" sparse-checkout set .
+          test ! -e "$skill/kit"
+          python3 "$skill/install.py"
+          test -s "$skill/.venv/clay-to-frame.png"
+          test ! -e "$skill/scenes/rounds"
+          test ! -e "$skill/docs/gallery/short.mp4"
+          python3 "$skill/install.py" --lang zh-CN | grep -F '上次自检通过'
+          mkdir -p project/scenes
+          cp "$skill/scenes/template.py" project/scenes/first.py
+          "$skill/.venv/bin/python" "$skill/run.py" project/scenes/first.py gpu=auto w=128 spp=1
+          test -s project/scenes/rounds/first/01_clay_hero.png
+          test -z "$(git -C "$skill" status --porcelain)"
