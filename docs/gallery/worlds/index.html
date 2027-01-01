@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClayToFrame · Four Worlds in Detail</title>
+<meta name="description" content="Follow the + signs to a rooftop camera and a cat on night duty. Drag across the whale to bring up the sun, or close the hull of the liner.">
+<link rel="stylesheet" href="worlds.css">
+<main>
+  <header>
+    <div class="brand"><a href="../../index.html">ClayToFrame</a><h1>Four Worlds in Detail</h1></div>
+    <nav class="nav">
+      <a href="../../index.html#worlds">← Gallery</a>
+      <a href="four-worlds.mp4" id="play">▶ 25s reel</a>
+      <a href="index.zh-CN.html" id="language" lang="zh-CN">简体中文</a>
+    </nav>
+  </header>
+  <section class="grid">
+    <a class="tile" href="city/hero.jpg" data-study="city">
+      <span class="image"><img src="city/hero.jpg" alt="A chip-sized city with a camera on a rooftop"></span>
+      <span class="line">
+        <span class="flex"><span class="num">01</span><span class="name">City of Code</span></span>
+        <span class="hint">Find the RF-35 on the roof of rf.py<b>↗</b></span>
+      </span>
+    </a>
+    <a class="tile" href="memory/hero.jpg" data-study="memory">
+      <span class="image"><img src="memory/hero.jpg" alt="A CRT and a red floppy disk under fireworks"></span>
+      <span class="line">
+        <span class="flex"><span class="num">02</span><span class="name">The Last Minute of 1999</span></span>
+        <span class="hint">23:59. Stuck at 99%. What’s on the disk?<b>↗</b></span>
+      </span>
+    </a>
+    <a class="tile" href="whale/hero.jpg" data-study="whale">
+      <span class="image"><img src="whale/hero.jpg" alt="A mechanical whale carrying a clock tower and a post office"></span>
+      <span class="line">
+        <span class="flex"><span class="num">03</span><span class="name">Night Mail on a Whale</span></span>
+        <span class="hint">Who’s still up at 2:20 a.m.?<b>↗</b></span>
+      </span>
+    </a>
+    <a class="tile" href="liner/hero.jpg" data-study="liner">
+      <span class="image"><img src="liner/hero.jpg" alt="A model liner with three decks exposed"></span>
+      <span class="line">
+        <span class="flex"><span class="num">04</span><span class="name">Inside Titanic</span></span>
+        <span class="hint">Slide the hull open to find the boiler room<b>↗</b></span>
+      </span>
+    </a>
+  </section>
+  <footer>
+    <span>Open a scene and select + for a close-up. Use the arrow keys to browse and Esc to return.</span>
+    <a id="notes" href="https://github.com/Raymond8196/clay-to-frame/blob/main/docs/gallery/worlds/README.md">Repairs and source ↗</a>
+  </footer>
+</main>
+<dialog aria-labelledby="subject">
+  <div class="titlebar">
+    <div class="flex"><span class="num" id="number"></span><h2 id="subject"></h2></div>
+    <div class="but">
+      <button id="prev" aria-label="Previous scene">←</button>
+      <button id="next" aria-label="Next scene">→</button>
+      <button id="exit" aria-label="Close">×</button>
+    </div>
+  </div>
+  <div class="cols">
+    <div><div class="stage"><figure></figure></div><div class="strip"></div></div>
+    <aside><span class="info"></span><h3></h3><p></p><div class="tools"></div><div class="links"></div></aside>
+  </div>
+</dialog>
+<script src="data.js"></script>
+<script src="worlds.js"></script>
+</html>

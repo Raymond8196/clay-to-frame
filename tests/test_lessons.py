@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -46,6 +47,25 @@ class LessonTests(unittest.TestCase):
                 self.assertEqual(list(lessons.handbook({"岩层", "rock"}, lang)), rock)
                 self.assertEqual(list(lessons.handbook({"岩"}, lang)), [])
                 self.assertEqual(list(lessons.handbook({"01"}, lang)), [])
+
+    def test_world_checks_find_the_matching_studies_in_either_language(self):
+        for zh, en, studies in (
+            ("舷窗", "portholes", {"whale"}),
+            ("依赖图", "depsgraph", {"liner"}),
+            ("数据可视化", "dataviz", {"city"}),
+            ("键盘", "keyboard", {"memory", "liner"}),
+            ("微距", "macro", {"memory", "city"}),
+        ):
+            for lang in ("en", "zh-CN"):
+                with self.subTest(topic=en, lang=lang):
+                    results = list(lessons.handbook({zh}, lang))
+                    self.assertEqual(results, list(lessons.handbook({en}, lang)))
+                    self.assertEqual(results, list(lessons.handbook({zh, en}, lang)))
+                    handbook = "README.md" if lang == "en" else "README.zh-CN.md"
+                    targets = re.findall(
+                        rf"/worlds/{re.escape(handbook)}#(\w+)", "\n".join(results)
+                    )
+                    self.assertEqual(set(targets), studies)
 
     def test_translated_lookup_survives_reordering_and_partial_copies(self):
         zh = self.root / "pitfalls.md"

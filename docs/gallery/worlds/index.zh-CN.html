@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClayToFrame · 近看四个世界</title>
+<meta name="description" content="点开全景里的加号，找屋顶上的相机和邮局门口的猫。拖动分界线，看天色亮起，或合上邮轮的右舷。">
+<link rel="stylesheet" href="worlds.css">
+<main>
+  <header>
+    <div class="brand"><a href="../../index.zh-CN.html">ClayToFrame</a><h1>近看四个世界</h1></div>
+    <nav class="nav">
+      <a href="../../index.zh-CN.html#worlds">← 返回作品集</a>
+      <a href="four-worlds.zh-CN.mp4" id="play">▶ 看 25 秒短片</a>
+      <a href="index.html" id="language" lang="en">English</a>
+    </nav>
+  </header>
+  <section class="grid">
+    <a class="tile" href="city/hero.jpg" data-study="city">
+      <span class="image"><img src="city/hero.jpg" alt="芯片上的城市，楼顶有一台微型旁轴相机"></span>
+      <span class="line">
+        <span class="flex"><span class="num">01</span><span class="name">代码城</span></span>
+        <span class="hint">在 rf.py 楼顶找上一部短片里的相机<b>↗</b></span>
+      </span>
+    </a>
+    <a class="tile" href="memory/hero.jpg" data-study="memory">
+      <span class="image"><img src="memory/hero.jpg" alt="烟花下的显像管电脑与红色软盘"></span>
+      <span class="line">
+        <span class="flex"><span class="num">02</span><span class="name">1999 年的最后一分钟</span></span>
+        <span class="hint">23:59，安装卡在 99%。软盘里存着什么？<b>↗</b></span>
+      </span>
+    </a>
+    <a class="tile" href="whale/hero.jpg" data-study="whale">
+      <span class="image"><img src="whale/hero.jpg" alt="机械鲸背着亮灯的钟楼和邮局穿过云海"></span>
+      <span class="line">
+        <span class="flex"><span class="num">03</span><span class="name">灯城夜邮</span></span>
+        <span class="hint">凌晨两点二十分，谁在鲸背上守夜？<b>↗</b></span>
+      </span>
+    </a>
+    <a class="tile" href="liner/hero.jpg" data-study="liner">
+      <span class="image"><img src="liner/hero.jpg" alt="陈列台上的邮轮敞开三层船舱"></span>
+      <span class="line">
+        <span class="flex"><span class="num">04</span><span class="name">泰坦尼克号剖面</span></span>
+        <span class="hint">移开右舷，从大钟看到锅炉房<b>↗</b></span>
+      </span>
+    </a>
+  </section>
+  <footer>
+    <span>点开作品后，按 ＋ 看近景，方向键换作品，Esc 返回。</span>
+    <a id="notes" href="https://github.com/Raymond8196/clay-to-frame/blob/main/docs/gallery/worlds/README.zh-CN.md">返修对照与源码 ↗</a>
+  </footer>
+</main>
+<dialog aria-labelledby="subject">
+  <div class="titlebar">
+    <div class="flex"><span class="num" id="number"></span><h2 id="subject"></h2></div>
+    <div class="but">
+      <button id="prev" aria-label="上一组">←</button>
+      <button id="next" aria-label="下一组">→</button>
+      <button id="exit" aria-label="关闭">×</button>
+    </div>
+  </div>
+  <div class="cols">
+    <div><div class="stage"><figure></figure></div><div class="strip"></div></div>
+    <aside><span class="info"></span><h3></h3><p></p><div class="tools"></div><div class="links"></div></aside>
+  </div>
+</dialog>
+<script src="data.js"></script>
+<script src="worlds.js"></script>
+</html>

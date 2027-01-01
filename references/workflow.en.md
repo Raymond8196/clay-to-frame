@@ -14,6 +14,13 @@ When resuming work, inspect the scene’s `rounds.json`, process notes and lates
 5. Copy `scenes/template.py`. Set `LESSON_TAGS`, `SIZES`, `CAMS`, `CONTACT` and `MUST_SEE`. Hide obstructing glass in clay with `CLAY_HIDE` object prefixes. Only require parts expected in each view, e.g. `MUST_SEE = {"hero": ("mug", "handle"), "macro": ("mug",)}`. You can reuse props, e.g. `from scenes import cafe as C`, then `C.coffee()` or `C.book()`.
 6. Before the first image, specify delivery size, identifying features, risky areas and details worth preserving. Set `REVIEW_REGIONS` per camera using normalized (left, top, right, bottom) coordinates from the top left. The default is four overlapping quadrants. Always check the edges and areas outside the crops.
 
+### For multiple views or procedural layouts
+
+- **What does a closer look reveal?** For a showcase, let a prop answer a question raised by the wide shot. The installer stalls at 99%. “MY FIRST GAME / DO NOT ERASE!” on the floppy tells us what the owner stands to lose. If the close-up repeats the overview, look for a detail that reveals use or ownership.
+- **Can the viewer place the close-up?** Keep a shared landmark such as a rooftop sign. A middle view can locate a cat at the post office under the tower. Inspect letters, highlights and frame edges at native size. Try `python kit/lessons.py miniature macro lettering`.
+- **Can two rules claim the same space?** Reserve landmark footprints before placing arrays. Measure minimum clearance at the ends and in the narrowest bay. For data-driven scenes, tie positions and random streams to stable IDs. Try `python kit/lessons.py procedural array dataviz`.
+- **What proves only the requested parts moved?** State the framing, allowed changes, checks and exceptions. For visibility toggles in one project, refresh the dependency graph at matching visibility before comparing. For separate builds, pair the objects first. Inspect both renders and identify any angle-specific backdrops. Try `python kit/lessons.py cutaway day-night collections`.
+
 ## Save the making of the scene
 
 For a new build, render the blockout before detailing. Capture the refined clay after adjusting the silhouette, parts and contact points. Keep a consistent hero view for comparisons and save close-ups separately. A clay pass over a finished script cannot document the original build.

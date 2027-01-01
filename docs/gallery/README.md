@@ -2,6 +2,17 @@
 
 [简体中文](README.zh-CN.md) · [Project](../../README.md) · [Offline gallery](../index.html) · [Press kit](PRESS.md)
 
+## Four Worlds in Detail
+
+Open a study for close-ups, repairs and the Blender script behind each shot.
+
+| | |
+|---|---|
+| [![A chip-sized city with a camera on a rooftop](worlds/city/hero.jpg)](worlds/README.md#city)<br>**[City of Code](worlds/README.md#city)**<br>Find the RF-35 on the roof of rf.py | [![A CRT and a red floppy disk under fireworks](worlds/memory/hero.jpg)](worlds/README.md#memory)<br>**[The Last Minute of 1999](worlds/README.md#memory)**<br>23:59. Stuck at 99%. What’s on the disk? |
+| [![A mechanical whale carrying a clock tower and a post office](worlds/whale/hero.jpg)](worlds/README.md#whale)<br>**[Night Mail on a Whale](worlds/README.md#whale)**<br>Who’s still up at 2:20 a.m.? | [![A model liner with three decks exposed](worlds/liner/hero.jpg)](worlds/README.md#liner)<br>**[Inside Titanic](worlds/README.md#liner)**<br>Slide the hull open to find the boiler room |
+
+[Watch 25 seconds](worlds/four-worlds.mp4) · [Compare repairs and reshoot](worlds/README.md) · [Offline viewer](worlds/index.html)
+
 ## Follow the edits
 
 - [Four shots from one RF-35 project](rf/README.md#four-shots) · [Clay to final](rf/build.jpg) · [Film repair](rf/film-fix.jpg)

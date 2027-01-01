@@ -15,6 +15,10 @@ Before opening the workflow on first use or after an update, run `python3 instal
 - [English workflow](references/workflow.en.md) · [Setup](README.md#quick-start)
 - [中文工作流程](references/workflow.zh-CN.md) · [快速开始](README.zh-CN.md#快速开始)
 
+For scenes with many parts or matched views, look up [placement, close-ups and variant checks](references/pitfalls.en.md#close-ups-and-procedural-layouts) before building. Identify a shared landmark and what may change between views.
+
+多零件场景或同机位变体，开工前查[排布、特写和版本对比](references/pitfalls.md#多机位与成组建模)，选好跨镜头能认出的地标，写清哪些部件允许变化。
+
 Own the full loop from the brief to a visually reviewed frame. Keep the blockout, refined clay, materials, detail views and revisions. Inspect the actual images. A final render is a candidate until reviewed. Ask only for a decision outside the brief, needed authorization or a genuine blocker.
 
 从需求到验收由你负责，保留搭建、灰模优化、材质、特写和返修过程。逐轮打开图片查看，候选图验收后再交付。只在需要用户决定、额外授权或确实受阻时打断用户。
