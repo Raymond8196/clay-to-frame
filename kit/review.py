@@ -75,6 +75,16 @@ def _open_issues(previous):
     return list(dict.fromkeys(issues))
 
 
+def _standing(record):
+    """Rank a possible baseline: proven winner, then finals, then drafts."""
+    state = record.get("review", {})
+    won = state.get("status") == "accepted" or state.get("picked") == "candidate"
+    # A final that skipped its blind choice must not displace the frame it owed one
+    # to. Archives without a stage predate blind choices and keep their order.
+    skipped = state.get("baseline", {}).get("stage") == "final" and not won
+    return won, record["stage"] == "final", not skipped
+
+
 def candidate(png, camera, regions, records):
     """Pin the comparison at render time. Drafts never clear previous findings."""
     previous = [
@@ -91,11 +101,7 @@ def candidate(png, camera, regions, records):
     # Prefer the best retained version to a newer unsuccessful experiment.
     for r in sorted(
         (r for r in previous if r.get("review", {}).get("status") != "rejected"),
-        key=lambda r: (
-            r.get("review", {}).get("status") == "accepted"
-            or r.get("review", {}).get("picked") == "candidate",
-            r["stage"] == "final",
-        ),
+        key=_standing,
         reverse=True,
     ):
         path = png.parent / r.get("file", "")
@@ -142,9 +148,19 @@ def folder(png):
     return png.parent / "review" / png.stem
 
 
+def with_stage(review, records):
+    """Older archives pinned a baseline without its stage. Recover it by file."""
+    ref = review.get("baseline")
+    if not ref or "stage" in ref:
+        return review
+    row = next((r for r in records if r.get("file") == ref["file"]), {})
+    # If in doubt ask for the blind choice instead of skipping it.
+    return dict(review, baseline={**ref, "stage": row.get("stage", "final")})
+
+
 def needs_pick(review):
     """Drafts are not deliverable, so only an earlier final can win a blind choice."""
-    return review.get("baseline", {}).get("stage") == "final"
+    return "baseline" in review and review["baseline"].get("stage") != "look"
 
 
 def _blind_order(review):
@@ -190,6 +206,18 @@ def _plain(text):
     return " ".join(text.split()).casefold()
 
 
+def _content(data):
+    return [_plain(data.get("seen", ""))] + [
+        sorted((_plain(x["part"]), _plain(x["what"])) for x in data[name])
+        for name in ("severe", "improve")
+    ]
+
+
+def _reviewers(review):
+    """Distinct names. Entries without one, from earlier versions, do not count."""
+    return {_plain(r.get("reviewer", "")) for r in review.get("independent", [])} - {""}
+
+
 def findings(png, review, data, reviewer):
     """Add one independent reviewer. A severe finding from anyone blocks acceptance.
 
@@ -215,10 +243,11 @@ def findings(png, review, data, reviewer):
     if len(data["improve"]) > MAX_SUGGESTIONS:
         raise ValueError(f"Keep at most {MAX_SUGGESTIONS} entries in improve")
     earlier = review.get("independent", [])
-    if any(_plain(r["reviewer"]) == _plain(reviewer) for r in earlier):
-        raise ValueError(f"{reviewer.strip()} already reviewed this image")
-    if any(_plain(r["seen"]) == _plain(data["seen"]) for r in earlier):
+    if any(_content(r) == _content(data) for r in earlier):
         raise ValueError("These findings repeat an earlier review of this image")
+    # Never turn away a new severe finding. The reviewer still counts only once.
+    if _plain(reviewer) in _reviewers(review) and not data["severe"]:
+        raise ValueError(f"{reviewer.strip()} already reviewed this image")
     entry = {"reviewer": reviewer.strip(), **data}
     return dict(review, independent=[*earlier, entry])
 
@@ -228,6 +257,8 @@ def picked(png, review, letter):
     _check_images(png, review)
     if not needs_pick(review):
         raise ValueError("There is no earlier final to compare with")
+    if "picked" in review:
+        raise ValueError("A blind choice is already recorded for this candidate")
     winner = _blind_order(review)["AB".index(letter)]
     state = dict(review, picked=winner)
     if winner == "baseline":
@@ -249,7 +280,7 @@ def check_acceptance(review, self_reviewed):
         raise ValueError("Cannot accept with severe independent findings")
     if self_reviewed:
         return
-    count = len(review.get("independent", []))
+    count = len(_reviewers(review))
     if count < REVIEWERS:
         raise ValueError(f"Missing independent findings: {count} of {REVIEWERS}")
     if needs_pick(review) and review.get("picked") != "candidate":

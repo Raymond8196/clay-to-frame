@@ -29,8 +29,9 @@ def submit(
         record = next((r for r in records if r.get("file") == png.name), None)
         if not record or "review" not in record:
             raise ValueError("Expected an archived final candidate with a review")
-        state = record["review"]
-        if not (accept or fixes or picked) and findings is None:
+        state = review.with_stage(record["review"], records)
+        reviewing = findings is not None or reviewer is not None
+        if not (accept or fixes or picked or reviewing):
             review.prepare_independent(png, state)
             return review.prepare(png, state)
         later = [
@@ -41,20 +42,18 @@ def submit(
             and r["n"] > record["n"]
         ]
         lost = [r.get("review", {}).get("status") == "rejected" for r in later]
-        # When every later attempt lost the blind choice, this one is still the best.
-        # It may complete its missing reviews, but its recorded choices stand.
-        returning = (
+        # A revised frame can still collect reviews or its blind choice until another
+        # candidate replaces it. Accept it only after every later attempt has lost.
+        reopened = (
             state["status"] == "revise"
-            and later
             and all(lost)
-            and not fixes
-            and not (picked and "picked" in state)
+            and (reviewing or picked or (accept and later))
         )
-        if state["status"] != "pending" and not returning:
+        if state["status"] != "pending" and not reopened:
             raise ValueError("A decision is already recorded for this candidate")
         if not all(lost):
             raise ValueError("Review the latest candidate for this camera")
-        if findings is not None:
+        if reviewing:
             record["review"] = review.findings(png, state, findings, reviewer)
         elif picked:
             record["review"] = review.picked(png, state, picked)
@@ -65,11 +64,18 @@ def submit(
             record["review"] = review.decide(png, state, fixes)
             if accept:
                 review.check_acceptance(state, self_reviewed)
+                # Returning to this frame does not fix what it was sent back for.
+                if state.get("fixes"):
+                    record["review"]["remaining"] = state["fixes"]
             if self_reviewed:
                 record["review"]["self_reviewed"] = self_reviewed
         write_manifest(manifest, records)
         status = record["review"]["status"]
-        return f"{status} (self-reviewed)" if self_reviewed else status
+        if self_reviewed:
+            status += " (self-reviewed)"
+        if remaining := record["review"].get("remaining"):
+            status += " with known issues: " + "; ".join(remaining)
+        return status
 
 
 if __name__ == "__main__":
