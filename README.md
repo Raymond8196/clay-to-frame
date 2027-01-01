@@ -4,6 +4,16 @@ English · [简体中文](README.zh-CN.md) · **Experimental**
 
 **An AI agent builds your scene in Blender.** Want another angle? Open the same file and shoot again. Keep the models, Python scripts and a visual record of every pass.
 
+**Install** · Paste this into Codex or Claude Code on macOS or Linux.
+
+`Install https://github.com/Raymond8196/clay-to-frame as a personal skill. Use the lightweight setup and run its self-test.`
+
+**Create** · Open your project in a new session.
+
+`$clay-to-frame Build a blue glazed mug by a rainy window. Keep the Blender file and every pass in this project.`
+
+Use `/clay-to-frame` in Claude Code. [Setup, requirements and manual install](docs/guide.md#use-as-an-agent-skill)
+
 [Watch 15 seconds](docs/gallery/short.mp4) · [Run the example](#run-the-example) · [Try one sentence](#start-with-one-sentence) · [Gallery](docs/gallery/README.md)
 
 [![Four renders from one RF-35 project. Main view, overhead, lens and film.](docs/gallery/rf/shots.jpg)](docs/gallery/rf/README.md#four-shots)

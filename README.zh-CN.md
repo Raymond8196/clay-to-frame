@@ -4,6 +4,16 @@
 
 **让 AI 用 Blender 搭景。** 想换个角度？打开同一份工程，接着拍。模型、Python 脚本和每轮过程稿都可以留下来。
 
+**安装** · 在 macOS 或 Linux 上，把这句话发给 Codex 或 Claude Code。
+
+`把 https://github.com/Raymond8196/clay-to-frame 轻量安装为我的个人技能，并运行自检。`
+
+**创作** · 在自己的项目里开一个新会话。
+
+`$clay-to-frame 做一只放在雨天窗边的蓝釉陶杯，把 Blender 工程和每轮过程稿保存在当前项目里。`
+
+Claude Code 用 `/clay-to-frame`。[环境要求与手动安装](docs/guide.zh-CN.md#作为-ai-技能使用)
+
 [看 15 秒短片](docs/gallery/short.zh-CN.mp4) · [本地试跑](#在本机跑示例) · [一句话创作](#从一句话开始) · [作品集](docs/gallery/README.zh-CN.md)
 
 [![同一份 RF-35 工程的主视角、俯拍、镜头特写和胶卷特写](docs/gallery/rf/shots.jpg)](docs/gallery/rf/README.zh-CN.md#four-shots)

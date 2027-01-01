@@ -6,7 +6,11 @@ description: Build and refine photorealistic 3D scenes in headless Blender with 
 
 # ClayToFrame
 
-Read the workflow in the user's language before building a scene. Use the English guide for other languages and write the process notes and response in the user's language. Resolve commands from this directory.
+For a personal install, use `git clone --depth 1 --filter=blob:none --sparse https://github.com/Raymond8196/clay-to-frame.git "$HOME/.agents/skills/clay-to-frame"` for Codex or target `$HOME/.claude/skills/clay-to-frame` for Claude Code. Reuse an existing trusted checkout. Never overwrite another skill.
+
+Before opening the workflow on first use or after an update, run `python3 install.py` from this skill directory (add `--lang zh-CN` for Chinese). It fetches missing directories in a root-only sparse clone, sets up the local interpreter and tests a small render. For an install-only request, report the test result and stop. For creation, follow the user's language below. Use the English workflow for other languages and write the process notes and response in the user's language.
+
+首次使用或更新后，先在技能目录执行 `python3 install.py --lang zh-CN`。仅要求安装时，报告自检结果即可。创作时再读下方工作流程。
 
 - [English workflow](references/workflow.en.md) · [Setup](README.md#quick-start)
 - [中文工作流程](references/workflow.zh-CN.md) · [快速开始](README.zh-CN.md#快速开始)
