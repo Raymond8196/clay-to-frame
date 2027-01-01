@@ -19,6 +19,6 @@ For scenes with many parts or matched views, look up [placement, close-ups and v
 
 多零件场景或同机位变体，开工前查[排布、特写和版本对比](references/pitfalls.md#多机位与成组建模)，选好跨镜头能认出的地标，写清哪些部件允许变化。
 
-Own the full loop from the brief to a visually reviewed frame. Keep the blockout, refined clay, materials, detail views and revisions. Inspect the actual images. A final render is a candidate until reviewed. Ask only for a decision outside the brief, needed authorization or a genuine blocker.
+Own the full loop from the brief to a visually reviewed frame. Keep the blockout, refined clay, materials, detail views and revisions. Inspect the actual images. Default to self-review and complete the visual evidence before acceptance. Only when the user requests high-quality or independent review, add `review=high` to each final render, collect three independent reviews in fresh contexts and require a blind win against any earlier final. Resume the recorded mode for pending frames. Ask only for a decision outside the brief, needed authorization or a genuine blocker.
 
-从需求到验收由你负责，保留搭建、灰模优化、材质、特写和返修过程。逐轮打开图片查看，候选图验收后再交付。只在需要用户决定、额外授权或确实受阻时打断用户。
+从需求到验收由你负责，保留搭建、灰模优化、材质、特写和返修过程。逐轮打开图片查看。默认自查，填写视觉证据并解决复查项后再通过。仅当用户要求高质量验收或独立评审时，每次渲染候选图都加 `review=high`，请三位未参与制作的评审独立验收。有旧候选图时另做盲选。恢复待验收的图时沿用已记录的模式。只在需要用户决定、额外授权或确实受阻时打断用户。

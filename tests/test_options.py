@@ -17,6 +17,20 @@ class OptionsTests(unittest.TestCase):
             {"stage": "final", "ev": -0.25, "note": "a=b", "w": 1920, "spp": 4},
         )
 
+    def test_review_mode_only_applies_to_finals(self):
+        for value in ("self", "high"):
+            self.assertEqual(
+                parse_options(["stage=final", f"review={value}"])["review"], value
+            )
+        for args in (
+            ["stage=final", "review=other"],
+            ["review=high"],
+            ["stage=look", "review=self"],
+            ["stage=final", "review=high", "review=self"],
+        ):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                parse_options(args)
+
     def test_reject_invalid_options(self):
         for argument in (
             "stage=test",

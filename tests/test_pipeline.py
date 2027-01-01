@@ -15,6 +15,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from kit import review
 from kit.archive import scene_lock
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -158,6 +159,45 @@ def build():
         self.assertTrue(record["devices"])
         self.assertIn("mean", record["exposure"])
 
+    def test_default_self_review_cli_and_opt_in(self):
+        scene = self.root / "template.py"
+        shutil.copy(ROOT / "scenes" / scene.name, scene)
+        archive = self.root / "rounds/template"
+        for n in (1, 2):
+            output = self.run_script("run.py", scene, "stage=final", "w=96", "spp=1")
+            png = archive / f"{n:02d}_final_hero.png"
+            self.assertIn("Self-review", output)
+            self.assertNotIn("--findings", output)
+            self.assertNotIn("--picked", output)
+            folder = review.folder(png)
+            draft = folder / "observations.json"
+            self.assertFalse((folder / "independent").exists())
+            self.assertFalse((folder / "blind").exists())
+            data = json.loads(draft.read_text())
+            data.update(
+                frame="visible",
+                challenge="edges",
+                regions=dict.fromkeys(data["regions"], "visible"),
+                comparison="unchanged",
+            )
+            draft.write_text(json.dumps(data))
+            if n == 1:
+                self.assertIn(
+                    "self-reviewed", self.run_script("review.py", png, "--accept")
+                )
+            else:
+                self.run_script("review.py", png, "--high-quality")
+                self.assertTrue((folder / "blind" / "A.png").is_file())
+                self.run_script("review.py", png, "--accept", error="0 of 3")
+                self.run_script(
+                    "review.py",
+                    png,
+                    "--accept",
+                    "--self-reviewed",
+                    "skip",
+                    error="cannot use --self-reviewed",
+                )
+
     def test_final_review_cli(self):
         scene = self.root / "work 样例" / "study.py"
         scene.parent.mkdir()
@@ -213,6 +253,59 @@ def build():
             result.index("Repeating rock strata"), result.index("BUILD START")
         )
         self.assertNotIn("缺少倒角", html)
+
+        # Complete the actual CLI path with a second final after the clay pass.
+        final = self.run_script(
+            "run.py", scene, "stage=final", "review=high", "w=128", "spp=1", "lang=en"
+        )
+        row = json.loads((archive / "rounds.json").read_text())[-1]
+        candidate = archive / row["file"]
+        sha = hashlib.sha256(candidate.read_bytes()).hexdigest()
+        self.assertIn(f"image_sha256 {sha}", final)
+        self.assertIn("默认自查", output)
+        self.assertNotIn("--findings", output)
+        self.assertEqual(row["review"]["mode"], "high")
+        self.assertIn("--findings FILE.json --reviewer ID", final)
+        self.assertIn("--picked LETTER", final)
+        self.assertNotIn("--picked", output)
+        form_path = archive / "review" / candidate.stem / "observations.json"
+        form = json.loads(form_path.read_text())
+        form.update(
+            frame="test frame",
+            challenge="test challenge",
+            comparison="test comparison",
+            regions={"左侧": "test edge"},
+        )
+        form["recheck"]["缺少倒角"].update(
+            approach="bevel", resolved=True, evidence="test evidence"
+        )
+        form_path.write_text(json.dumps(form))
+        for i in range(3):
+            response = self.root / f"review-{i}.json"
+            response.write_text(
+                json.dumps(
+                    {
+                        "image_sha256": sha,
+                        "seen": f"fixture {i}",
+                        "severe": [],
+                        "improve": [],
+                    }
+                )
+            )
+            self.run_script(
+                "review.py",
+                candidate,
+                "--findings",
+                response,
+                "--reviewer",
+                f"reviewer-{i}",
+            )
+        self.run_script(
+            "review.py", candidate, "--accept", error="Missing blind choice"
+        )
+        letter = "AB"[review._blind_order(row["review"]).index("candidate")]
+        self.run_script("review.py", candidate, "--picked", letter)
+        self.assertIn("accepted", self.run_script("review.py", candidate, "--accept"))
 
     def test_preflight_and_lock_prevent_build(self):
         scene = self.root / "locked.py"

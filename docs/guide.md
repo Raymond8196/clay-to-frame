@@ -68,22 +68,35 @@ At review time, record the attempted `approach` alongside `resolved` and `eviden
 {"trials": {"Paving joints disappear": {"approach": "Check projected joint width and grout height", "resolved": true, "evidence": "Individual slabs remain legible in sun and shade at delivery size."}}}
 ```
 
-Subsequent queries read the local journals. They exclude pending reviews and changed images, count successes only on accepted frames and keep unresolved examples. Reuse the same wording for the same approach. Each scene directory contributes at most one positive and one negative example per approach. Older observations without an approach remain unclassified. Deleting local archives removes their evidence. Shared field notes are curated separately. Local findings are never published automatically.
+Subsequent queries read the local journals. They exclude pending reviews and changed images, keep unresolved examples and exclude self-reviewed successes and outstanding issues from positive evidence. Reuse the same wording for the same approach. Each scene directory contributes at most one positive and one negative example per approach. Older observations without an approach remain unclassified. Deleting local archives removes their evidence. Shared field notes are curated separately. Local findings are never published automatically.
 
 ### Review a candidate
 
 **Resuming a session.** Find the latest final for your camera in `rounds.json`. For a `pending` frame, rerun `python review.py path/to/candidate.png` without a decision flag to regenerate missing inspection material. The command retains the existing draft. Inspect the image and complete the open fields before deciding. If the decision is already recorded, preserve it. Follow the listed fixes on a `revise` frame. A changed original or baseline needs investigation before review.
 
-`stage=final` creates a pending candidate. A vision agent using [SKILL.md](../SKILL.md) should inspect, revise and recheck it before delivery. The CLI makes no model calls or aesthetic judgments.
+**Default self-review.** `stage=final` creates a pending candidate. A vision agent using [SKILL.md](../SKILL.md) should inspect, revise and recheck it before delivery. The CLI makes no model calls or aesthetic judgments.
 
 1. Inspect the frame and the numbered, native-resolution crops in `rounds/<scene>/review/<image stem>/`. Fill in `frame`, `regions` and the strongest remaining objection in `challenge` in the adjacent `observations.json`.
-2. Then inspect `compare.jpg` if present. The left column shows the latest accepted image for that camera, falling back to the previous final or look. The right column shows the candidate. Record gains and regressions in `comparison`. For each open issue under `recheck`, supply the `approach`, a boolean `resolved` and visual `evidence`.
-3. Run **one** of the following commands with the actual PNG path. After a revision, render again. Unresolved issues carry forward to the next candidate for that camera.
+2. Then inspect `compare.jpg` if present. The left column shows the retained final for that camera or, if none is available, a look. The right column shows the candidate. Record gains and regressions in `comparison`. For each open issue under `recheck`, supply the `approach`, a boolean `resolved` and visual `evidence`.
+
+After these two steps, use `python review.py path/to/candidate.png --accept` when all checks and trials are resolved. Use `--revise "location and visible defect"` instead if changes are needed. No separate reviews or blind choice are required. The journal shows `self-reviewed`.
+
+**Optional high-quality review.** Run `python run.py scenes/rf.py stage=final review=high` and keep `review=high` on each revision. To upgrade the current pending candidate in place, run `python review.py path/to/candidate.png --high-quality`. It keeps the draft and adds anonymous inspection files. If the retained high-quality reference differs from the self-review reference, the old comparison is saved in `self_comparison`. Inspect the new pair and fill in `comparison` again. The choice is stored in `rounds.json` under `review.mode`. It changes no rendering parameters. Do the same two visual checks above, then continue below.
+
+1. Give each independent reviewer the original brief, references, the images in `independent/` and the `image_sha256` printed by the runner. Use the [review prompt and JSON format](../references/workflow.en.md#independent-review-and-keeping-the-better-frame). Save the replies unchanged. Each must include `image_sha256`, `seen`, `severe` and `improve`. Register the actual reviewer IDs. Any severe finding blocks acceptance.
+2. If there is an earlier final, ask a separate reviewer to choose between the two files in `blind/` using only the brief. Keep `materials.json` private. Record the real choice once, for example `python review.py scenes/rounds/rf/04_final_hero.png --picked A`. If the result is `rejected`, return to the earlier frame. A missing or changed set of files needs rebuilding and another inspection.
+
+Once the frame has won any required comparison, use three distinct reviews. Replace the paths and IDs below. Run the last command only if there are no unresolved checks, trials or severe findings.
 
 ```bash
-python review.py scenes/rounds/rf/04_final_hero.png --revise "Lower engraving hidden by bezel"
-python review.py scenes/rounds/rf/04_final_hero.png --accept
+png=scenes/rounds/rf/04_final_hero.png
+python review.py "$png" --findings one.json --reviewer critic-1
+python review.py "$png" --findings two.json --reviewer critic-2
+python review.py "$png" --findings three.json --reviewer critic-3
+python review.py "$png" --accept
 ```
+
+For a revision, run `python review.py "$png" --revise "Lower engraving hidden by bezel"` and render the next candidate. Skipped comparisons cannot clear the retained frame’s issues. Its archived evidence is preserved when it wins again. If reviewers are unavailable, keep a draft. High-quality mode cannot be waived by adding a self-review note. The gallery labels self-reviews and known issues without publishing the details.
 
 Omit the flag to rebuild crops while retaining the draft. The default crops cover four overlapping quadrants. For custom regions use `REVIEW_REGIONS = {"hero": {"coping": (0.3, 0.6, 0.8, 0.9)}}` with normalized left, top, right and bottom coordinates from the top left. See [Daybreak](../scenes/alpine.py) and [Courtyard](../scenes/courtyard.py). The gallery shows the decision. Detailed observations stay in the local archive.
 

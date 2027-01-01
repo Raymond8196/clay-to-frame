@@ -19,6 +19,7 @@ OPTIONS = {
     "blend",
     "lang",
     "raw",
+    "review",
 }
 
 
@@ -48,6 +49,11 @@ def parse_options(args):
     stage = options.setdefault("stage", "clay")
     if stage not in DEFAULTS:
         raise OptionError(f"Unknown stage {stage!r}. Choose from {', '.join(DEFAULTS)}")
+    if "review" in options:
+        if stage != "final":
+            raise OptionError("review requires stage=final")
+        if options["review"] not in ("self", "high"):
+            raise OptionError("review must be self or high")
     for key, default in zip(("w", "spp"), DEFAULTS[stage]):
         try:
             value = int(options.get(key, default))

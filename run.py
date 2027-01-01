@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Raymond8196
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""python run.py SCENE.py [stage=clay|look|final] [cam=NAME] [w=960] [spp=32] [gpu=auto|metal|optix] [lang=en|zh-CN] [raw=latest|keep] [note="what changed"] [note_alt="translation"] [blend=out/scene.blend]
+"""python run.py SCENE.py [stage=clay|look|final] [cam=NAME] [w=960] [spp=32] [gpu=auto|metal|optix] [lang=en|zh-CN] [raw=latest|keep] [review=self|high] [note="what changed"] [note_alt="translation"] [blend=out/scene.blend]
 Every render is archived in rounds/ next to the scene with its note, its lint report and a copy of the script."""
 
 import argparse
@@ -222,26 +222,51 @@ def render(path, directory, options):
             shutil.copyfileobj(src, dest)
         record["raw"] = raw.name
     if stage == "final":
-        record["review"] = review.candidate(png, camera, regions, records)
+        record["review"] = review.candidate(
+            png, camera, regions, records, mode=options.get("review", "self")
+        )
     records.append(record)
     write_manifest(manifest, records)
     print("SAVED", png, exposure, record["seconds"], "s")
     if stage == "final":
-        draft = review.prepare(png, record["review"])
-        if lang == "zh-CN":
-            print("候选图 · 先看整图与编号裁片，再对照旧图。")
-            print("记录观察", draft)
-        else:
-            print(
-                "CANDIDATE · inspect the full frame and numbered crops, then compare."
-            )
-            print("Record evidence in", draft)
+        state = record["review"]
+        draft = review.prepare(png, state)
+        zh = lang == "zh-CN"
+        print(
+            "候选图 · 先看整图与编号裁片，再对照旧图。"
+            if zh
+            else "CANDIDATE · inspect the full frame and numbered crops, then compare."
+        )
+        print("记录观察" if zh else "Record evidence in", draft)
         revise, accept, issue = (
             ("需要修改", "确认通过", "问题")
-            if lang == "zh-CN"
+            if zh
             else ("For changes", "If ready", "issue")
         )
         command = shlex.join([sys.executable, str(ROOT / "review.py"), str(png)])
+        if review.mode(state) == "high":
+            independent = review.prepare_independent(png, state)
+            print(
+                "高质量模式 · 独立验收材料" if zh else "High-quality review files",
+                independent,
+            )
+            print("image_sha256", state["sha256"])
+            if review.needs_pick(state):
+                print("A/B", independent.parent / "blind")
+                label = (
+                    "盲选后按实际结果登记 A 或 B" if zh else "Record the blind choice"
+                )
+                print(f"{label} · {command} --picked LETTER")
+            label = (
+                "每位评审各登记一次，共三位" if zh else "Record each of three reviewers"
+            )
+            print(f"{label} · {command} --findings FILE.json --reviewer ID")
+        else:
+            print(
+                "默认自查 · 可用 review=high 开启高质量模式"
+                if zh
+                else "Self-review · use review=high for high-quality review"
+            )
         print(f'{revise} · {command} --revise "{issue}"')
         print(f"{accept} · {command} --accept")
 

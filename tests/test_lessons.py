@@ -92,7 +92,25 @@ class LessonTests(unittest.TestCase):
                 list(lessons.handbook({"岩石"}, "en")), ["Puffy · Smooth → Facets"]
             )
 
-    def frame(self, scene, ok, *, pending=False):
+    def approve(self, png):
+        state = json.loads((png.parent / "rounds.json").read_text())[-1]["review"]
+        review.prepare_independent(png, state)
+        if review.needs_pick(state):
+            submit(png, picked="AB"[review._blind_order(state).index("candidate")])
+        for i in range(3):
+            submit(
+                png,
+                reviewer=f"reviewer-{i}",
+                findings={
+                    "image_sha256": state["sha256"],
+                    "seen": f"view {i}",
+                    "severe": [],
+                    "improve": [],
+                },
+            )
+        submit(png, accept=True)
+
+    def frame(self, scene, ok, *, pending=False, mode="high"):
         folder = self.root / scene
         folder.mkdir(exist_ok=True)
         log = folder / "rounds.json"
@@ -100,7 +118,9 @@ class LessonTests(unittest.TestCase):
         n = len(records) + 1
         png = folder / f"{n:02d}_final_hero.png"
         Image.new("RGB", (45, 25), (n, 40, 80)).save(png)
-        state = review.candidate(png, "hero", {"floor": (0, 0, 1, 1)}, records)
+        state = review.candidate(
+            png, "hero", {"floor": (0, 0, 1, 1)}, records, mode=mode
+        )
         draft = review.prepare(png, state)
         record = {
             "review": state,
@@ -126,7 +146,10 @@ class LessonTests(unittest.TestCase):
         }
         draft.write_text(json.dumps(form))
         if not pending:
-            submit(png, accept=ok, fixes=[] if ok else ["横缝消失"])
+            if ok:
+                self.approve(png)
+            else:
+                submit(png, fixes=["横缝消失"])
         return png
 
     def test_cross_scene_evidence_and_failure_retention(self):
@@ -159,13 +182,13 @@ class LessonTests(unittest.TestCase):
     def test_unresolved_or_incomplete_prevention_trials_block_acceptance(self):
         png = self.frame("platform", False, pending=True)
         with self.assertRaisesRegex(ValueError, "unresolved"):
-            submit(png, accept=True)
+            submit(png, accept=True, self_reviewed="unit test")
         draft = review.folder(png) / "observations.json"
         form = json.loads(draft.read_text())
         form["trials"]["横缝消失"].update(approach=" ", resolved=True)
         draft.write_text(json.dumps(form))
         with self.assertRaisesRegex(ValueError, "approach"):
-            submit(png, accept=True)
+            submit(png, accept=True, self_reviewed="unit test")
 
     def test_older_observations_do_not_assert_an_approach(self):
         self.frame("platform", False)
@@ -175,7 +198,16 @@ class LessonTests(unittest.TestCase):
         form.pop("trials")
         form["recheck"]["横缝消失"].pop("approach")
         draft.write_text(json.dumps(form))
-        submit(png, accept=True)
+        self.approve(png)
         lines = "\n".join(lessons.brief(["test-floor"], self.root))
         self.assertIn("未记录方法", lines)
         self.assertIn("有效 0 个场景", lines)
+
+    def test_self_review_and_known_issues_are_not_verified_successes(self):
+        p = self.frame("platform", True, pending=True, mode="self")
+        submit(p, accept=True, self_reviewed="offline")
+        self.assertFalse(lessons.brief(["test-floor"], self.root))
+        q = self.frame("other", True)
+        row = json.loads((q.parent / "rounds.json").read_text())[0]
+        row["review"]["remaining"] = ["横缝消失"]
+        self.assertFalse(list(lessons._verified_checks(row, q.parent)))
