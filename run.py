@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Raymond8196
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""python run.py SCENE.py [stage=clay|look|final] [cam=NAME] [w=960] [spp=32] [lang=en|zh-CN] [raw=latest|keep] [note="what changed"] [note_alt="translation"] [blend=out/scene.blend]
+"""python run.py SCENE.py [stage=clay|look|final] [cam=NAME] [w=960] [spp=32] [gpu=auto|metal|optix] [lang=en|zh-CN] [raw=latest|keep] [note="what changed"] [note_alt="translation"] [blend=out/scene.blend]
 Every render is archived in rounds/ next to the scene with its note, its lint report and a copy of the script."""
 
 import argparse
@@ -81,6 +81,19 @@ def configure_render(sc, scene, options):
     f.color_depth = "16"
 
 
+def render_still(render_op, cycles, preferences, gpu, selected):
+    """A device can pass discovery but fail when Cycles loads its kernels."""
+    try:
+        render_op(write_still=True)
+    except RuntimeError as exc:
+        if (gpu or "").lower() != "auto" or cycles.device != "GPU":
+            raise
+        print(f"{selected[0]} render failed: {exc}. Retrying on CPU.", file=sys.stderr)
+        selected = configure_device(cycles, preferences, None)
+        render_op(write_still=True)
+    return selected
+
+
 def render(path, directory, options):
     import bpy
 
@@ -110,11 +123,9 @@ def render(path, directory, options):
     if not math.isfinite(develop["ev"]):
         raise OptionError("ev must be finite")
     configure_render(sc, scene, options)
-    backend, devices = configure_device(
-        sc.cycles,
-        bpy.context.preferences.addons["cycles"].preferences,
-        options.get("gpu"),
-    )
+    preferences = bpy.context.preferences.addons["cycles"].preferences
+    gpu = options.get("gpu")
+    backend, devices = configure_device(sc.cycles, preferences, gpu)
     if "blend" in options:
         project = Path(options["blend"]).absolute()
         if project.is_dir():
@@ -159,6 +170,10 @@ def render(path, directory, options):
 
     r = sc.render
     exr = directory / "last.exr"
+    r.filepath = str(exr)
+    backend, devices = render_still(
+        bpy.ops.render.render, sc.cycles, preferences, gpu, (backend, devices)
+    )
     if "blend" in options:
         # Factory workspaces can remember the local home in the file browser.
         # Blender serializes the whole fixed-size buffer, including bytes after
@@ -171,8 +186,6 @@ def render(path, directory, options):
                         space.params.directory = b"//"
         r.filepath = "//renders/frame-"
         bpy.ops.wm.save_as_mainfile(filepath=str(project), compress=True)
-    r.filepath = str(exr)
-    bpy.ops.render.render(write_still=True)
     png = directory / f"{number:02d}_{stage}_{camera}.png"
     exposure = post.develop(str(exr), str(png), **develop)
     png.with_suffix(".py").write_bytes(source)
