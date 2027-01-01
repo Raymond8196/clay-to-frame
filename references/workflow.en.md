@@ -39,6 +39,8 @@ Change only the selected areas and rerender. On regression, compare archived scr
 
 ## Review before delivery
 
+You run the review, but you cannot pass your own frame. Do the self-check in steps 1 to 4, then follow [Independent review](#independent-review-and-keeping-the-better-frame).
+
 For a subject leaning, hanging or resting on another object, verify both the geometry and the visible pose. `CONTACT` checks the lowest vertex against a supplied horizontal height. For side or curved supports, measure mesh clearance and penetration at the intended contact, then check whether the support reads in the delivery view. Distinguish hidden features verified in the project from what is visible in the image.
 
 1. Inspect the new image alone at display size for composition, scale, light and space. Open the full resolution image and numbered PNGs in `review/<image stem>/` at 1:1. Check support, seams, repetition, occlusion and texture scale. Record specific observations in `frame` and each entry of `regions` in the adjacent `observations.json`.
@@ -46,7 +48,22 @@ For a subject leaning, hanging or resting on another object, verify both the geo
 3. Only then open `compare.jpg` if present. Left is the baseline and right is the candidate. Check framing and settings. Record gains and regressions in `comparison`. For each `recheck`, provide the actual `approach`, boolean `resolved` and visible `evidence`. Inspect originals or add a close-up if uncertain.
 4. Record tested preventive measures in `trials` using new issue keys and the same three fields. Use consistent short phrases for the same approach. Include the view, conditions and evidence of failures as well as successes. Omit untested claims. A first pass establishes only what was visible in that image.
 5. If a material defect remains run `python review.py path/to/candidate.png --revise "location and visible problem"`. Repeat the flag for more issues. Fix, test economically and render another candidate at target settings. Recheck the whole image for regressions.
-6. Run `python review.py path/to/candidate.png --accept` only when the brief is met, important areas are verified, prior issues resolved and remaining changes are stylistic or imperceptible at delivery size. If image access, budget or another blocker prevents this, identify unverified items and the best available draft. Avoid redundant renders.
+6. Run `python review.py path/to/candidate.png --accept` only when the brief is met, important areas are verified, prior issues resolved remaining changes are stylistic or imperceptible at delivery size, and the independent review is complete. If image access, budget or another blocker prevents this, identify unverified items and the best available draft. Avoid redundant renders.
+
+## Independent review and keeping the better frame
+
+Authors overlook their own mistakes. In one test the author recorded that a cup handle was joined at both ends and accepted the frame. All three reviewers who had not built it saw the handle was detached.
+
+1. **Find problems.** For each reviewer start a subagent or session with a fresh context that does not inherit this conversation. Give it only the user's own words, any reference photo (or say there is none) and the full frame with nine crops in `review/<image stem>/independent/`. Withhold scripts, notes, round numbers, your concerns and earlier reviews. Send this:
+
+   > You are a demanding director of photography seeing this image for the first time. The user asked for: <their words>. Open every image. First list severe problems: what an ordinary viewer would notice within seconds, or a clear departure from the request. Then list up to 3 changes that would most visibly improve the whole frame. Check subject, proportions and structure, contact and floating parts, repeated texture, materials, light and shadow, edges and corners. Do not invent problems to fill the list, and do not excuse one because the image is attractive overall. Output only JSON: `{"severe": [{"part": "part and location", "what": "what you see"}], "improve": [{"part": "", "what": ""}]}`. Leave a list empty if there is nothing.
+
+2. **Record.** Save the reply unchanged and run `python review.py path/to/candidate.png --findings file.json`. Severe findings block `--accept` and are carried forward by `--revise`. If you believe one is mistaken, inspect that spot enlarged and put the visible proof in `evidence` on the next candidate.
+3. **Choose blind.** When an earlier final exists, give another fresh context only the user's words and `A.png` and `B.png` from `blind/`. Ask which is more realistic and closer to the request, without saying which is newer. Run `python review.py path/to/candidate.png --picked A` (or `B`). If the earlier frame wins, the candidate is rejected. Continue from the winner's archived script, not from the losing one.
+4. **Repeat.** For the first candidate ask one reviewer, then make one revision covering severe problems and up to 3 improvements. Once the new frame wins the blind choice, bring it to three reviewers who do not see each other's replies and record each with `--findings`. If any of them reports a severe problem, revise again, up to 3 revisions in total. `--accept` needs three reviews without a severe finding. One opinion is not enough: in a test, a cliff passed by one reviewer was later called severe by three others. Use new reviewers every time. If the last attempts all lost, return to the best frame. Accept it if it already has three reviews and nothing severe, otherwise treat it as having reached the limit.
+5. **Avoid swinging back and forth.** New reviewers lack history and may call the same thing too faint, then too strong. When opinions on one spot reverse, keep the version that won the blind choice and leave that spot alone. Protect what already works, especially features named in the request.
+
+If severe problems remain at the limit, deliver the blind winner and list each one. Where no separate context is available use `--accept --self-reviewed "reason"` and tell the user the image was only self-checked.
 
 Future lookups can recover accepted methods and unresolved counterexamples in the same project. Promote a lesson to shared notes only after replication across scenes, with evidence, conditions and failure cases. Keep private project data local.
 
@@ -58,7 +75,7 @@ Adapt checks to the subject. On mountains compare rock frequency across dark wal
 - `kit/mat.py` supplies metal, worn paint, leather, wood, glass, clear media, plain surfaces and the `NT` node builder. `kit/rig.py` supplies cameras and lights. Use available, licensed scans, PBR maps or HDRIs where helpful. `kit/post.py` handles bloom, vignette, grain and AgX.
 - Review `LINT` warnings about sharp edges, flat materials, clones, size deviations over 20%, contact, hidden parts and missing depth of field. A clean log cannot establish realism.
 
-Report what was visually checked, which details lacked a reference and what still looks artificial.
+Report whether the review was independent or a self-check, what was visually checked, which details lacked a reference and what still looks artificial.
 
 ## Independent validation
 

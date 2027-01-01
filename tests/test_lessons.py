@@ -106,7 +106,12 @@ class LessonTests(unittest.TestCase):
         }
         draft.write_text(json.dumps(form))
         if not pending:
-            submit(png, accept=ok, fixes=[] if ok else ["横缝消失"])
+            submit(
+                png,
+                accept=ok,
+                fixes=[] if ok else ["横缝消失"],
+                self_reviewed="unit test" if ok else None,
+            )
         return png
 
     def test_cross_scene_evidence_and_failure_retention(self):
@@ -139,13 +144,13 @@ class LessonTests(unittest.TestCase):
     def test_unresolved_or_incomplete_prevention_trials_block_acceptance(self):
         png = self.frame("platform", False, pending=True)
         with self.assertRaisesRegex(ValueError, "unresolved"):
-            submit(png, accept=True)
+            submit(png, accept=True, self_reviewed="unit test")
         draft = review.folder(png) / "observations.json"
         form = json.loads(draft.read_text())
         form["trials"]["横缝消失"].update(approach=" ", resolved=True)
         draft.write_text(json.dumps(form))
         with self.assertRaisesRegex(ValueError, "approach"):
-            submit(png, accept=True)
+            submit(png, accept=True, self_reviewed="unit test")
 
     def test_older_observations_do_not_assert_an_approach(self):
         self.frame("platform", False)
@@ -155,7 +160,7 @@ class LessonTests(unittest.TestCase):
         form.pop("trials")
         form["recheck"]["横缝消失"].pop("approach")
         draft.write_text(json.dumps(form))
-        submit(png, accept=True)
+        submit(png, accept=True, self_reviewed="unit test")
         lines = "\n".join(lessons.brief(["test-floor"], self.root))
         self.assertIn("未记录方法", lines)
         self.assertIn("有效 0 个场景", lines)

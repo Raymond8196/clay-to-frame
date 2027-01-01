@@ -76,9 +76,12 @@ Subsequent queries read the local journals. They exclude pending reviews and cha
 
 1. Inspect the frame and the numbered, native-resolution crops in `rounds/<scene>/review/<image stem>/`. Fill in `frame`, `regions` and the strongest remaining objection in `challenge` in the adjacent `observations.json`.
 2. Then inspect `compare.jpg` if present. The left column shows the latest accepted image for that camera, falling back to the previous final or look. The right column shows the candidate. Record gains and regressions in `comparison`. For each open issue under `recheck`, supply the `approach`, a boolean `resolved` and visual `evidence`.
-3. Run **one** of the following commands with the actual PNG path. After a revision, render again. Unresolved issues carry forward to the next candidate for that camera.
+3. Have a fresh session that did not build the scene inspect `independent/` and record its reply with `--findings`. Acceptance needs three reviewers and no severe finding from any of them. If an earlier final exists, have another one choose between A and B in `blind/` and record it with `--picked`. A losing frame becomes `rejected`. `--accept` refuses a frame that skipped either step. If no separate session is available add `--self-reviewed "reason"`.
+4. Revise or accept with the actual PNG path. After a revision, render again. Unresolved issues carry forward to the next candidate for that camera.
 
 ```bash
+python review.py scenes/rounds/rf/04_final_hero.png --findings findings.json
+python review.py scenes/rounds/rf/04_final_hero.png --picked A
 python review.py scenes/rounds/rf/04_final_hero.png --revise "Lower engraving hidden by bezel"
 python review.py scenes/rounds/rf/04_final_hero.png --accept
 ```
