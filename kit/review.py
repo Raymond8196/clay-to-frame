@@ -60,6 +60,21 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _open_issues(previous):
+    """Issues since the last decision, including severe findings nobody decided on."""
+    issues = []
+    for r in previous:
+        state = r.get("review", {})
+        # A rejected attempt is abandoned. Work resumes from the frame that beat it.
+        if state.get("status") == "rejected":
+            continue
+        decided = state.get("status") in ("accepted", "revise")
+        issues = (state["fixes"] if decided else []) + severe(state) + issues
+        if decided:
+            break
+    return list(dict.fromkeys(issues))
+
+
 def candidate(png, camera, regions, records):
     """Pin the comparison at render time. Drafts never clear previous findings."""
     previous = [
@@ -67,16 +82,11 @@ def candidate(png, camera, regions, records):
         for r in reversed(records)
         if r.get("cam") == camera and r.get("stage") in ("look", "final")
     ]
-    reviewed = [
-        r["review"]
-        for r in previous
-        if r.get("review", {}).get("status") in ("accepted", "revise")
-    ]
     result = {
         "status": "pending",
         "sha256": digest(png),
         "regions": regions,
-        "recheck": reviewed[0]["fixes"] if reviewed else [],
+        "recheck": _open_issues(previous),
     }
     # Prefer the best retained version to a newer unsuccessful experiment.
     for r in sorted(
@@ -176,15 +186,27 @@ def _save(image, path):
     image.save(path)
 
 
-def findings(png, review, data):
-    """Add one independent reviewer. A severe finding from anyone blocks acceptance."""
+def _plain(text):
+    return " ".join(text.split()).casefold()
+
+
+def findings(png, review, data, reviewer):
+    """Add one independent reviewer. A severe finding from anyone blocks acceptance.
+
+    The name is taken on trust. This stops one review from counting more than once,
+    not an author who invents reviewers.
+    """
     _check_images(png, review)
-    if not isinstance(data, dict) or set(data) != {"severe", "improve"}:
-        raise ValueError("Findings need exactly two lists: severe and improve")
-    if not all(isinstance(items, list) for items in data.values()):
+    if not isinstance(reviewer, str) or not reviewer.strip():
+        raise ValueError("Name the reviewer who wrote these findings")
+    if not isinstance(data, dict) or set(data) != {"seen", "severe", "improve"}:
+        raise ValueError("Findings need exactly three fields: seen, severe and improve")
+    if not isinstance(data["seen"], str) or not data["seen"].strip():
+        raise ValueError("seen must describe what the reviewer saw in the image")
+    if not all(isinstance(data[name], list) for name in ("severe", "improve")):
         raise ValueError("severe and improve must be lists")
-    for name, items in data.items():
-        for item in items:
+    for name in ("severe", "improve"):
+        for item in data[name]:
             if not isinstance(item, dict) or not all(
                 isinstance(item.get(k), str) and item[k].strip()
                 for k in ("part", "what")
@@ -192,7 +214,13 @@ def findings(png, review, data):
                 raise ValueError(f"Each {name} entry needs part and what")
     if len(data["improve"]) > MAX_SUGGESTIONS:
         raise ValueError(f"Keep at most {MAX_SUGGESTIONS} entries in improve")
-    return dict(review, independent=[*review.get("independent", []), data])
+    earlier = review.get("independent", [])
+    if any(_plain(r["reviewer"]) == _plain(reviewer) for r in earlier):
+        raise ValueError(f"{reviewer.strip()} already reviewed this image")
+    if any(_plain(r["seen"]) == _plain(data["seen"]) for r in earlier):
+        raise ValueError("These findings repeat an earlier review of this image")
+    entry = {"reviewer": reviewer.strip(), **data}
+    return dict(review, independent=[*earlier, entry])
 
 
 def picked(png, review, letter):

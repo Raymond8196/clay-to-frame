@@ -89,11 +89,11 @@ python kit/lessons.py paving vegetation lettering --lang zh-CN --rounds scenes/r
 
 1. 先看整图及 `rounds/场景名/review/图片主名/` 下的原尺寸编号裁片。在 `observations.json` 里填写整体观察、各局部的具体证据和最可能需要再修的地方。
 2. 有 `compare.jpg` 时再看左旧右新的对照，填写 `comparison`。优先对照同机位最近通过的图，其次为上一张候选图或材质图。逐项填写 `recheck` 的 `approach`、`resolved` 和 `evidence`。
-3. 请没参与制作的新会话看 `independent/` 里的图，用 `--findings` 登记结果，通过前需要 3 位，任何一位报严重问题都不能通过。已有更早的候选图时，另请一位盲选 `blind/` 里的 A 和 B，用 `--picked` 登记。落选的图记为 `rejected`。缺少任一步就不能 `--accept`。确实无法另开会话时加 `--self-reviewed "原因"`。
+3. 请没参与制作的新会话看 `independent/` 里的图，用 `--findings` 登记结果，用 `--reviewer` 写明评审编号，通过前需要 3 位不同的评审，任何一位报严重问题都不能通过。已有更早的候选图时，另请一位盲选 `blind/` 里的 A 和 B，用 `--picked` 登记。落选的图记为 `rejected`，原来的图仍可补齐评审。缺少任一步就不能 `--accept`。确实无法另开会话时加 `--self-reviewed "原因"`。
 4. 对这张图执行返修或通过命令。返修后继续渲染，未解决的问题会带到同机位下一张候选图。完整流程见 [中文工作流程](../references/workflow.zh-CN.md#交付前由你完成的验收)。
 
 ```bash
-python review.py scenes/rounds/rf/04_final_hero.png --findings findings.json
+python review.py scenes/rounds/rf/04_final_hero.png --findings findings.json --reviewer critic-1
 python review.py scenes/rounds/rf/04_final_hero.png --picked A
 python review.py scenes/rounds/rf/04_final_hero.png --revise "镜头下缘刻字被遮挡"
 python review.py scenes/rounds/rf/04_final_hero.png --accept
