@@ -64,10 +64,21 @@ class ReviewTests(unittest.TestCase):
         state = self.records()[-1]["review"]
         return "AB"[review._blind_order(state).index(role)]
 
+    def critique(self, png, severe=(), **changes):
+        """One more reviewer with their own name and words."""
+        self.critics = getattr(self, "critics", 0) + 1
+        data = {
+            "seen": f"rock wall, view {self.critics}",
+            "severe": list(severe),
+            "improve": [],
+        }
+        reviewer = changes.pop("reviewer", f"critic {self.critics}")
+        return submit(png, findings=data | changes, reviewer=reviewer)
+
     def accept(self, png, severe=()):
         """The complete path: independent findings, a blind choice, then acceptance."""
         for found in (list(severe), [], []):
-            submit(png, findings={"severe": found, "improve": []})
+            self.critique(png, found)
         if review.needs_pick(self.records()[-1]["review"]):
             submit(png, picked=self.letter("candidate"))
         return submit(png, accept=True)
@@ -206,12 +217,13 @@ class ReviewTests(unittest.TestCase):
         handle = {"part": "cup handle", "what": "lower end floats off the wall"}
         for bad in (
             [],
-            {"severe": []},
-            {"severe": [{"part": "cup"}], "improve": []},
-            {"severe": [], "improve": [handle] * 4},
+            {"severe": [], "improve": []},
+            {"seen": " ", "severe": [], "improve": []},
+            {"seen": "cup", "severe": [{"part": "cup"}], "improve": []},
+            {"seen": "cup", "severe": [], "improve": [handle] * 4},
         ):
             with self.assertRaises(ValueError):
-                submit(png, findings=bad)
+                submit(png, findings=bad, reviewer="critic")
         with self.assertRaisesRegex(ValueError, "severe"):
             self.accept(png, severe=[handle])
         with self.assertRaisesRegex(ValueError, "severe"):
@@ -251,15 +263,15 @@ class ReviewTests(unittest.TestCase):
         best = self.render()
         self.fill(best)
         for _ in range(review.REVIEWERS):
-            submit(best, findings={"severe": [], "improve": []})
+            self.critique(best)
         submit(best, fixes=["flat steam"])
         worse = self.render()
         self.fill(worse)
-        submit(worse, findings={"severe": [], "improve": []})
+        self.critique(worse)
         with self.assertRaisesRegex(ValueError, "1 of 3"):
             submit(worse, accept=True)
         for _ in range(review.REVIEWERS - 1):
-            submit(worse, findings={"severe": [], "improve": []})
+            self.critique(worse)
         with self.assertRaisesRegex(ValueError, "blind choice"):
             submit(worse, accept=True)
         self.assertEqual(submit(worse, picked=self.letter("baseline")), "rejected")
@@ -285,3 +297,90 @@ class ReviewTests(unittest.TestCase):
         submit(second, fixes=["grain"])
         self.render()
         self.assertEqual(self.records()[-1]["review"]["baseline"]["n"], 2)
+
+    def test_one_review_counts_once(self):
+        png = self.render()
+        self.fill(png)
+        self.critique(png, seen="Dark wall", reviewer="a1")
+        for reviewer, seen in (
+            ("a1", "another text"),
+            (" A1 ", "another text"),
+            ("b2", "dark  wall "),
+            ("", "another text"),
+            (None, "another text"),
+        ):
+            with self.assertRaises(ValueError):
+                self.critique(png, seen=seen, reviewer=reviewer)
+        self.assertEqual(len(self.records()[0]["review"]["independent"]), 1)
+        with self.assertRaisesRegex(ValueError, "1 of 3"):
+            submit(png, accept=True)
+        # The same reviewer may still look at another image.
+        self.critique(self.render(), seen="Dark wall", reviewer="a1")
+
+    def test_best_frame_can_complete_its_reviews(self):
+        best = self.render()
+        self.fill(best)
+        self.critique(best)
+        submit(best, fixes=["flat steam"])
+        worse = self.render()
+        with self.assertRaisesRegex(ValueError, "already recorded"):
+            self.critique(best)
+        submit(worse, picked=self.letter("baseline"))
+        with self.assertRaisesRegex(ValueError, "1 of 3"):
+            submit(best, accept=True)
+        with self.assertRaisesRegex(ValueError, "already recorded"):
+            submit(best, fixes=["replace the record"])
+        self.critique(best)
+        self.critique(best)
+        self.assertEqual(submit(best, accept=True), "accepted")
+
+    def test_late_severe_finding_on_the_best_frame_is_carried(self):
+        best = self.render()
+        self.fill(best)
+        submit(best, fixes=["flat steam"])
+        submit(self.render(), picked=self.letter("baseline"))
+        self.critique(best, [{"part": "cliff", "what": "melted"}])
+        with self.assertRaisesRegex(ValueError, "severe"):
+            submit(best, accept=True)
+        self.render()
+        self.assertEqual(
+            self.records()[-1]["review"]["recheck"], ["flat steam", "cliff · melted"]
+        )
+
+    def test_best_frame_can_make_a_skipped_blind_choice(self):
+        first = self.render()
+        self.fill(first)
+        submit(first, fixes=["grain"])
+        second = self.render()
+        self.fill(second)
+        letter = self.letter("candidate")
+        submit(second, fixes=["steam"])
+        submit(self.render(), picked=self.letter("baseline"))
+        for _ in range(review.REVIEWERS):
+            self.critique(second)
+        with self.assertRaisesRegex(ValueError, "blind choice"):
+            submit(second, accept=True)
+        submit(second, picked=letter)
+        with self.assertRaisesRegex(ValueError, "already recorded"):
+            submit(second, picked=letter)
+        self.assertEqual(submit(second, accept=True), "accepted")
+
+    def test_severe_findings_survive_without_a_decision(self):
+        first = self.render()
+        self.fill(first)
+        submit(first, fixes=["grain"])
+        self.critique(self.render(), [{"part": "handle", "what": "floats"}])
+        self.critique(
+            self.render(),
+            [{"part": "handle", "what": "floats"}, {"part": "cliff", "what": "melted"}],
+        )
+        self.render(cam="macro")
+        self.assertEqual(self.records()[-1]["review"]["recheck"], [])
+        last = self.render()
+        issues = ["grain", "handle · floats", "cliff · melted"]
+        self.assertEqual(self.records()[-1]["review"]["recheck"], issues)
+        # Once a later frame is decided, resolved issues do not come back.
+        self.fill(last)
+        submit(last, fixes=["steam"])
+        self.render()
+        self.assertEqual(self.records()[-1]["review"]["recheck"], ["steam"])

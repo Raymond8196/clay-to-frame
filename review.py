@@ -12,7 +12,14 @@ from kit.archive import scene_lock, write_manifest
 
 
 def submit(
-    png, accept=False, fixes=None, *, findings=None, picked=None, self_reviewed=None
+    png,
+    accept=False,
+    fixes=None,
+    *,
+    findings=None,
+    reviewer=None,
+    picked=None,
+    self_reviewed=None,
 ):
     if not png.is_file():
         raise ValueError(f"Missing candidate image: {png}")
@@ -35,13 +42,20 @@ def submit(
         ]
         lost = [r.get("review", {}).get("status") == "rejected" for r in later]
         # When every later attempt lost the blind choice, this one is still the best.
-        returning = accept and state["status"] == "revise" and later and all(lost)
+        # It may complete its missing reviews, but its recorded choices stand.
+        returning = (
+            state["status"] == "revise"
+            and later
+            and all(lost)
+            and not fixes
+            and not (picked and "picked" in state)
+        )
         if state["status"] != "pending" and not returning:
             raise ValueError("A decision is already recorded for this candidate")
         if not all(lost):
             raise ValueError("Review the latest candidate for this camera")
         if findings is not None:
-            record["review"] = review.findings(png, state, findings)
+            record["review"] = review.findings(png, state, findings, reviewer)
         elif picked:
             record["review"] = review.picked(png, state, picked)
         else:
@@ -83,6 +97,11 @@ if __name__ == "__main__":
         help="Record the image chosen blind from review/<image>/blind",
     )
     parser.add_argument(
+        "--reviewer",
+        metavar="ID",
+        help="With --findings, the agent or session that wrote them. Once per image.",
+    )
+    parser.add_argument(
         "--self-reviewed",
         metavar="REASON",
         help="With --accept, when no independent reviewer is available. Disclose it.",
@@ -92,6 +111,8 @@ if __name__ == "__main__":
         args.accept and args.self_reviewed.strip()
     ):
         parser.error("--self-reviewed needs --accept and a reason")
+    if bool(args.findings) != bool(args.reviewer and args.reviewer.strip()):
+        parser.error("--findings and --reviewer go together")
     try:
         data = None
         if args.findings:
@@ -102,6 +123,7 @@ if __name__ == "__main__":
                 args.accept,
                 args.revise,
                 findings=data,
+                reviewer=args.reviewer,
                 picked=args.picked,
                 self_reviewed=args.self_reviewed,
             )
