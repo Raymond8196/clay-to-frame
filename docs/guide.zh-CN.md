@@ -28,6 +28,8 @@ python -m pip check
 测试环境为 Linux、Python 3.13、bpy 5.3.1，默认使用 CPU。每个 bpy 版本只支持特定的 Python 版本，装不上时先核对这一点。
 雪山和庭院的最新成片使用 RTX 3070 和 `gpu=optix` 渲染。已在 macOS 的 Blender 5.3.1 上用 `gpu=metal` 测试小图，`gpu=cuda` 尚未实测。指定 GPU 后只启用该后端的可用设备，找不到时会在建模前报错。省略 `gpu` 可使用 CPU。
 
+技能默认传入 `gpu=auto`，在 macOS 上尝试 Metal，在 Linux 上尝试 OptiX。找不到兼容设备时使用 CPU。自动模式下若 Cycles 返回 GPU 渲染错误，会沿用已建场景在 CPU 上重试一次。实际使用的设备记录在 `rounds.json` 的 `backend` 和 `devices` 中。
+
 常用参数：`cam=机位名`、`w=宽度`、`spp=采样数`、`ev=曝光`、`blend=文件名.blend`（另存工程，可在 Blender 里打开）。
 
 ### 双语过程页
@@ -101,7 +103,25 @@ python review.py scenes/rounds/rf/04_final_hero.png --accept
 
 ## 作为 AI 技能使用
 
-先按[快速开始](../README.zh-CN.md#快速开始)克隆仓库并安装依赖。在仓库根目录执行对应命令，将整个仓库链接到个人技能目录。已有同名技能时先检查原链接。
+把[首页的安装指令](../README.zh-CN.md)发给能执行终端命令的编程助手，也可以按下方步骤手动安装。需要仓库访问权限、Git，以及 Python 3.9+ 搭配 [uv](https://docs.astral.sh/uv/)，或带 venv 和 pip 的 CPython 3.13。请在支持对应 bpy 安装包的 macOS 或 Linux 上使用。技能会以本机用户权限执行 Python，运行前请检查代码来源。
+
+### 轻量安装
+
+选一个安装位置。已有同名技能时请先检查，保留原目录。Claude Code 用户把 `.agents` 换成 `.claude`。
+
+```bash
+skill="$HOME/.agents/skills/clay-to-frame"
+git clone --depth 1 --filter=blob:none --sparse https://github.com/Raymond8196/clay-to-frame.git "$skill" &&
+  python3 "$skill/install.py" --lang zh-CN
+```
+
+从 GitHub 轻量安装会跳过作品集图片、视频和历史脚本。Blender 依赖本身仍需下载较大的安装包。如果技能安装器只检出了仓库根目录，在该安装目录运行同一条 `install.py` 命令即可。脚本会在当前版本补齐空白稀疏检出缺少的目录。单独复制 `SKILL.md` 无法运行。完整克隆也能用。
+
+安装脚本在技能目录创建独立的 `.venv`，安装并检查锁定版本的依赖。uv 可自动下载 CPython 3.13。没有 uv 时，脚本使用本机 Python 3.13 和 pip。自检会渲染一张 160 × 90 的陶杯图，检查像素并生成临时过程页。预览图保存在 `.venv/clay-to-frame.png`，不会占用项目的渲染轮次。更新后再运行安装命令。更换显卡或驱动后，可加 `--recheck` 重新渲染。Linux 缺少动态库时，可对照报错中列出的 Ubuntu 软件包补齐依赖。
+
+### 链接已有仓库
+
+如果已经有一份可信的本地仓库，在根目录运行 `python3 install.py --lang zh-CN`，再按使用的工具选下面一组命令。已有同名技能时先检查原链接。
 
 ```bash
 # Codex

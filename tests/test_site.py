@@ -3,6 +3,8 @@
 
 """Exercise the static site as if only docs/ were mounted at a project URL."""
 
+import ast
+import json
 import re
 import unittest
 from html import unescape
@@ -165,6 +167,64 @@ class SiteTests(unittest.TestCase):
                 "tea/img/08.jpg",
             ):
                 self.assertIn(f"docs/gallery/{image}", images)
+
+    def test_four_worlds_share_photos_scripts_and_localized_entries(self):
+        folder = DOCS / "gallery/worlds"
+        for suffix, other in (("", ".zh-CN"), (".zh-CN", "")):
+            entry = f"index{suffix}.html"
+            landing = Page(DOCS / entry)
+            viewer = Page(folder / entry)
+            self.assertIn(f"index{other}.html", viewer.links)
+            self.assertIn(f"../../{entry}#worlds", viewer.links)
+            film = f"four-worlds{suffix}.mp4"
+            self.assertIn(film, viewer.links)
+            self.assertIn("gallery/worlds/" + film, landing.links)
+            self.assertEqual((folder / film).read_bytes()[4:8], b"ftyp")
+            name = f"README{suffix}.md"
+            notes = (folder / name).read_text(encoding="utf-8")
+            for scene in ("city", "memory", "whale", "liner"):
+                with self.subTest(scene=scene, lang=suffix):
+                    self.assertIn(f"gallery/worlds/{entry}#{scene}", landing.links)
+                    self.assertIn(f"{scene}/hero.jpg", viewer.links)
+                    self.assertIn(f"scenes/{scene}.py", notes)
+                    for path in (ROOT / name, folder.parent / name):
+                        text = path.read_text(encoding="utf-8")
+                        self.assertIn(f"worlds/{scene}/hero.jpg", text)
+                        self.assertIn(f"worlds/{name}#{scene}", text)
+        for photo in folder.rglob("*.jpg"):
+            with Image.open(photo) as frame:
+                frame.verify()
+        for scene, variant in (("whale", "dawn"), ("liner", "closed")):
+            with (
+                Image.open(folder / scene / "hero.jpg") as hero,
+                Image.open(folder / scene / f"{variant}.jpg") as other,
+            ):
+                self.assertEqual(hero.size, other.size)
+
+    def test_city_replay_and_model_use_the_same_frozen_snapshot(self):
+        folder = DOCS / "gallery/worlds"
+        data = (folder / "data.js").read_text(encoding="utf-8")
+        city = json.loads(data[data.index("{") : data.rindex("}") + 1])
+        # Read the model constants without importing Blender or requiring Git history.
+        tree = ast.parse((ROOT / "scenes/city.py").read_text(encoding="utf-8"))
+        values = {
+            s.targets[0].id: ast.literal_eval(s.value)
+            for s in tree.body
+            if isinstance(s, ast.Assign)
+            and isinstance(s.targets[0], ast.Name)
+            and s.targets[0].id in {"LOTS", "REVISION"}
+        }
+        lots = values["LOTS"]
+        self.assertEqual(city["plots"], {p: list(v[:2]) for p, v in lots.items()})
+        self.assertEqual(city["files"], {p: v[2] for p, v in lots.items()})
+        stages = city["stages"]
+        self.assertEqual(len({r["commit"] for r in stages}), 53)
+        self.assertEqual(stages[-1]["commit"], values["REVISION"][:7])
+        self.assertEqual(stages[-1]["count"], len(lots))
+        self.assertEqual(stages[-1]["total"], sum(city["files"].values()))
+        frames = {p.stem for p in (folder / "city/history").glob("*.jpg")}
+        self.assertEqual(len(frames), 38)
+        self.assertEqual(frames, {r["image"] for r in stages})
 
     def test_press_files_match_notice(self):
         allowed = {f"rf/img/{n:02}.jpg" for n in [1, 2, 3, 6, 7, 14]}

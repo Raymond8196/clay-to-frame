@@ -4,13 +4,34 @@ English · [简体中文](README.zh-CN.md) · **Experimental**
 
 **An AI agent builds your scene in Blender.** Want another angle? Open the same file and shoot again. Keep the models, Python scripts and a visual record of every pass.
 
-[Watch 15 seconds](docs/gallery/short.mp4) · [Run the example](#run-the-example) · [Try one sentence](#start-with-one-sentence) · [Gallery](docs/gallery/README.md)
+**Install** · Paste this into Codex or Claude Code on macOS or Linux.
+
+`Install https://github.com/Raymond8196/clay-to-frame as a personal skill. Use the lightweight setup and run its self-test.`
+
+**Create** · Open your project in a new session.
+
+`$clay-to-frame Build a blue glazed mug by a rainy window. Keep the Blender file and every pass in this project.`
+
+Use `/clay-to-frame` in Claude Code. [Setup, requirements and manual install](docs/guide.md#use-as-an-agent-skill)
+
+[Watch 15 seconds](docs/gallery/short.mp4) · [Run the example](#run-the-example) · [Try one sentence](#start-with-one-sentence) · [Four worlds](#four-worlds-in-detail) · [Gallery](docs/gallery/README.md)
 
 [![Four renders from one RF-35 project. Main view, overhead, lens and film.](docs/gallery/rf/shots.jpg)](docs/gallery/rf/README.md#four-shots)
 
 **One scene, four shots.** We reopened one `rf.blend` and moved the camera. All 629 other objects kept their transforms. [Reproduce the shoot](docs/gallery/rf/README.md#four-shots) · [Watch the 44-second build](docs/gallery/demo.mp4)
 
-### Where did the 1 go?
+## Four Worlds in Detail
+
+The RF-35 makes a second appearance, this time on a rooftop. Open a scene to see the details and reuse the Python models.
+
+| | |
+|---|---|
+| [![A chip-sized city with a camera on a rooftop](docs/gallery/worlds/city/hero.jpg)](docs/gallery/worlds/README.md#city)<br>**[City of Code](docs/gallery/worlds/README.md#city)**<br>Find the RF-35 on the roof of rf.py | [![A CRT and a red floppy disk under fireworks](docs/gallery/worlds/memory/hero.jpg)](docs/gallery/worlds/README.md#memory)<br>**[The Last Minute of 1999](docs/gallery/worlds/README.md#memory)**<br>23:59. Stuck at 99%. What’s on the disk? |
+| [![A mechanical whale carrying a clock tower and a post office](docs/gallery/worlds/whale/hero.jpg)](docs/gallery/worlds/README.md#whale)<br>**[Night Mail on a Whale](docs/gallery/worlds/README.md#whale)**<br>Who’s still up at 2:20 a.m.? | [![A model liner with three decks exposed](docs/gallery/worlds/liner/hero.jpg)](docs/gallery/worlds/README.md#liner)<br>**[Inside Titanic](docs/gallery/worlds/README.md#liner)**<br>Slide the hull open to find the boiler room |
+
+[Watch 25 seconds](docs/gallery/worlds/four-worlds.mp4) · [Compare repairs and reshoot](docs/gallery/worlds/README.md) · [Offline viewer](docs/gallery/worlds/index.html)
+
+## Where did the 1 go?
 
 [![Pass 06 has a broken 1. Pass 07 shows the complete 135-36 label.](docs/gallery/rf/film-fix.jpg)](docs/gallery/rf/film-fix.jpg)
 
@@ -18,7 +39,7 @@ A long stroke cut through the curved film canister. Subdividing the lettering be
 
 The [14-pass rebuild](docs/gallery/rf/README.md) used a previous render as reference. The builder had seen the old script. The journal counts successful renders. The four shots above came later.
 
-### Change the time. Keep the street.
+## Change the time. Keep the street.
 
 [![The same clock shop at 10:10 and 4:40 with enlarged views of the hands](docs/gallery/clock/change.jpg)](docs/gallery/clock/README.md)
 
@@ -26,12 +47,9 @@ A fresh agent session rotated the hands on both faces of the street clock. The b
 
 ## Selected scenes
 
-| | |
-|---|---|
-| [![Daybreak over a snow ridge](docs/gallery/alpine.jpg)](docs/gallery/alpine.jpg)<br>**Daybreak** · [27 renders](docs/gallery/studies/README.md#alpine) | [![Sunlight on lime plaster and water](docs/gallery/courtyard.jpg)](docs/gallery/courtyard.jpg)<br>**Courtyard** · [21 renders](docs/gallery/studies/README.md#courtyard) |
-| [![Amber perfume in fluted glass](docs/gallery/amber.jpg)](docs/gallery/amber.jpg)<br>**Amber** · [Product scene](scenes/amber.py) | [![A cup and book beside a rainy café window](docs/gallery/rain.jpg)](docs/gallery/rain.jpg)<br>**Rain** · [Refocus on the glass](docs/gallery/rain_drops.jpg) |
+[Daybreak](docs/gallery/alpine.jpg) ([27 renders](docs/gallery/studies/README.md#alpine)) · [Courtyard](docs/gallery/courtyard.jpg) ([21 renders](docs/gallery/studies/README.md#courtyard)) · [Amber](docs/gallery/amber.jpg) ([script](scenes/amber.py)) · [Rain](docs/gallery/rain.jpg) · [Focus on the glass](docs/gallery/rain_drops.jpg) · [Fireworks](docs/gallery/fireworks.jpg)
 
-[All studies and scripts](docs/gallery/README.md) · [Fireworks over the bay](docs/gallery/fireworks.jpg) · [Press kit](docs/gallery/PRESS.md) · After cloning, open [the interactive gallery](docs/index.html) locally.
+[All studies and scripts](docs/gallery/README.md) · [Press kit](docs/gallery/PRESS.md) · After cloning, open [the interactive gallery](docs/index.html) locally.
 
 ## Quick start
 
@@ -77,7 +95,7 @@ Refresh the journal to see both camera views. Switch languages at the top of the
 
 ## Limits
 
-The [head study](docs/gallery/head.jpg) struggled with facial anatomy. Use a scan or a human base mesh for realistic faces. Animals remain untested. The examples were reviewed visually without a matched reference photo for every scene.
+The [head study](docs/gallery/head.jpg) struggled with facial anatomy. Use a scan or a human base mesh for realistic faces. Realistic animal anatomy remains untested. The examples were reviewed visually without a matched reference photo for every scene.
 
 ## Tests
 

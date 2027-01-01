@@ -15,7 +15,10 @@
 | 树木 | 中远景能 | 近景用专门的树木生成器或资产 | 远景针叶林、庭院盆栽橄榄树 |
 | 真人、人脸 | **不能** | 用扫描头模、MPFB 或 MetaHuman 底模。材质、毛发、灯光仍可复用本框架 | 人头：皮肤和头发过关，五官失败 |
 | 远处行人、车辆 | 只能当虚化背景 | 要有迈步的腿和倾斜的伞，不能是直立的人形标志 | 雨天窗边 |
-| 动物 | 预计不能，没有测试 | 用现成模型 | 无 |
+| 数据驱动的微缩建筑 | 能 | 给每个标识固定地块和随机序列，检查独立生成的屋顶设备 | [代码城](../docs/gallery/worlds/README.zh-CN.md#city) |
+| 怀旧桌面、带字道具 | 能 | 用日期和物件交代时间，核对凸屏、边框与按键字面 | [1999 年的最后一分钟](../docs/gallery/worlds/README.zh-CN.md#memory) |
+| 机械微缩景观、剖面 | 能做静态展品 | 按舱段排窗，给可拆外壳独立分组，固定机位对照 | [灯城夜邮](../docs/gallery/worlds/README.zh-CN.md#whale)、[邮轮](../docs/gallery/worlds/README.zh-CN.md#liner) |
+| 写实动物 | 尚未验证 | 优先使用合适的底模 | 机械鲸与猫摆件只测试了造型 |
 
 先运行 `python kit/lessons.py 地形 云雾 --lang zh-CN` 或 `python kit/lessons.py 铺装 植被 --lang zh-CN`，按实际题材替换主题。详见[经验清单](pitfalls.md)。
 

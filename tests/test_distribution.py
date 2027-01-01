@@ -48,7 +48,7 @@ class DistributionTests(unittest.TestCase):
                     self.assertTrue(target.is_file() and target.is_relative_to(ROOT))
 
     @unittest.skipUnless(shutil.which("git"), "Git is required to check ignore rules")
-    def test_generated_images_are_ignored_but_scenes_can_be_committed(self):
+    def test_local_rounds_and_previews_are_ignored_but_scenes_can_be_committed(self):
         with TemporaryDirectory() as folder:
             shutil.copy(ROOT / ".gitignore", folder)
             subprocess.run(["git", "init", "-q"], cwd=folder, check=True)
@@ -56,8 +56,8 @@ class DistributionTests(unittest.TestCase):
                 [
                     "git",
                     "check-ignore",
-                    "output/imagegen/draft.png",
-                    "output/imagegen/draft.txt",
+                    "scenes/rounds/new/01_clay_main.png",
+                    "out/journal/index.html",
                     "scenes/new.py",
                     "docs/gallery/new.jpg",
                 ],
@@ -66,7 +66,7 @@ class DistributionTests(unittest.TestCase):
             )
             self.assertEqual(
                 ignored.splitlines(),
-                ["output/imagegen/draft.png", "output/imagegen/draft.txt"],
+                ["scenes/rounds/new/01_clay_main.png", "out/journal/index.html"],
             )
 
     @unittest.skipUnless(shutil.which("bash"), "The castle wrapper uses Bash")
