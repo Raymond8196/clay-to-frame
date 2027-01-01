@@ -28,7 +28,7 @@ class ReviewTests(unittest.TestCase):
     def records(self):
         return json.loads(self.log.read_text())
 
-    def render(self, cam="hero", stage="final"):
+    def render(self, cam="hero", stage="final", *, mode="high"):
         records = self.records()
         n = len(records) + 1
         png = self.directory / f"{n:02d}_{stage}_{cam}.png"
@@ -42,10 +42,13 @@ class ReviewTests(unittest.TestCase):
             "note": "",
         }
         if stage == "final":
-            state = review.candidate(png, cam, {"rock": (0, 0, 0.5, 1)}, records)
+            state = review.candidate(
+                png, cam, {"rock": (0, 0, 0.5, 1)}, records, mode=mode
+            )
             row["review"] = state
             review.prepare(png, state)
-            review.prepare_independent(png, state)
+            if mode == "high":
+                review.prepare_independent(png, state)
         write_manifest(self.log, records + [row])
         return png
 
@@ -84,6 +87,125 @@ class ReviewTests(unittest.TestCase):
         if review.needs_pick(self.records()[-1]["review"]):
             submit(png, picked=self.letter("candidate"))
         return submit(png, accept=True)
+
+    def test_self_review_needs_evidence_but_no_reviewers(self):
+        first = self.render(mode="self")
+        self.assertFalse((review.folder(first) / "independent").exists())
+        with self.assertRaisesRegex(ValueError, "visual evidence"):
+            submit(first, accept=True)
+        self.fill(first)
+        submit(first, fixes=["seam"])
+        second = self.render(mode="self")
+        self.assertFalse(review.needs_pick(self.records()[-1]["review"]))
+        draft = self.fill(second, resolved=False)
+        self.assertIn("seam", json.loads(draft.read_text())["recheck"])
+        with self.assertRaisesRegex(ValueError, "unresolved"):
+            submit(second, accept=True)
+        self.fill(second)
+        submit(second)
+        for name in ("blind", "independent", "materials.json"):
+            self.assertFalse((draft.parent / name).exists())
+        self.assertTrue((draft.parent / "compare.jpg").is_file())
+        self.assertEqual(submit(second, accept=True), "accepted (self-reviewed)")
+        self.assertEqual(review.status(self.records()[-1], second), "self-reviewed")
+        with self.assertRaisesRegex(ValueError, "pending"):
+            submit(second, high_quality=True)
+        self.render(mode="self")
+        latest = self.records()[-1]["review"]
+        self.assertEqual(latest["baseline"]["file"], second.name)
+        self.assertEqual(latest["recheck"], [])
+
+    def test_upgrade_is_persistent_and_preserves_existing_observations(self):
+        base = self.render(mode="self")
+        self.fill(base)
+        submit(base, accept=True)
+        p = self.render(mode="self")
+        draft = self.fill(p)
+        before = draft.read_bytes()
+        with self.assertRaisesRegex(ValueError, "high-quality"):
+            self.critique(p)
+        with self.assertRaisesRegex(ValueError, "high-quality"):
+            submit(p, picked="A")
+        with self.assertRaisesRegex(ValueError, "one review action"):
+            submit(p, high_quality=True, accept=True)
+        self.assertEqual(submit(p, high_quality=True), draft)
+        self.assertEqual(draft.read_bytes(), before)
+        self.assertEqual(self.records()[-1]["review"]["mode"], "high")
+        self.assertTrue((draft.parent / "blind" / "A.png").is_file())
+        (draft.parent / "independent" / "09.png").unlink()
+        submit(p)
+        self.assertTrue((draft.parent / "independent" / "09.png").is_file())
+        with self.assertRaisesRegex(ValueError, "0 of 3"):
+            submit(p, accept=True)
+        with self.assertRaisesRegex(ValueError, "cannot use --self-reviewed"):
+            submit(p, accept=True, self_reviewed="skip")
+        self.assertEqual(self.accept(p), "accepted")
+
+    def test_old_archives_keep_active_independent_checks(self):
+        first = self.render(mode="self")
+        self.fill(first)
+        rows = self.records()
+        rows[0]["review"].pop("mode")
+        write_manifest(self.log, rows)
+        self.assertEqual(submit(first, accept=True), "accepted (self-reviewed)")
+        second = self.render()
+        self.fill(second)
+        self.critique(second)
+        rows = self.records()
+        rows[1]["review"].pop("mode")
+        write_manifest(self.log, rows)
+        submit(second)
+        with self.assertRaisesRegex(ValueError, "1 of 3"):
+            submit(second, accept=True)
+        submit(second, picked=self.letter("candidate"))
+        with self.assertRaisesRegex(ValueError, "cannot use --self-reviewed"):
+            submit(second, accept=True, self_reviewed="skip")
+        self.critique(second)
+        self.critique(second)
+        self.assertEqual(submit(second, accept=True), "accepted")
+
+    def test_severe_findings_still_reach_self_review(self):
+        self.critique(self.render(), [{"part": "base", "what": "gap"}])
+        p = self.render(mode="self")
+        self.fill(p, resolved=False)
+        self.assertEqual(self.records()[-1]["review"]["recheck"], ["base · gap"])
+        with self.assertRaisesRegex(ValueError, "unresolved"):
+            submit(p, accept=True)
+
+    def test_switching_modes_keeps_each_reference(self):
+        winner = self.render()
+        self.fill(winner)
+        self.accept(winner)
+        p = self.render(mode="self")
+        self.fill(p)
+        submit(p, accept=True)
+        self.render(mode="self")
+        self.assertEqual(self.records()[-1]["review"]["baseline"]["file"], p.name)
+        self.render(mode="high")
+        self.assertEqual(self.records()[-1]["review"]["baseline"]["file"], winner.name)
+
+    def test_upgrade_compares_to_retained_high_quality_winner(self):
+        best = self.render()
+        self.fill(best)
+        self.accept(best)
+        alternate = self.render(mode="self")
+        self.fill(alternate)
+        submit(alternate, accept=True)
+        p = self.render(mode="self")
+        draft = self.fill(p)
+        before = json.loads(draft.read_text())
+        self.assertEqual(
+            self.records()[-1]["review"]["baseline"]["file"], alternate.name
+        )
+        submit(p, high_quality=True)
+        self.assertEqual(self.records()[-1]["review"]["baseline"]["file"], best.name)
+        after = json.loads(draft.read_text())
+        self.assertEqual(after["self_comparison"], before["comparison"])
+        self.assertEqual(after["frame"], before["frame"])
+        with self.assertRaisesRegex(ValueError, "comparison"):
+            submit(p, accept=True)
+        self.fill(p)
+        self.assertEqual(self.accept(p), "accepted")
 
     def test_regions_by_camera_and_validation(self):
         scene = SimpleNamespace(REVIEW_REGIONS={"hero": {"wall": (0, 0.25, 1, 1)}})
@@ -211,7 +333,7 @@ class ReviewTests(unittest.TestCase):
         self.fill(png)
         self.assertEqual(self.accept(png), "accepted")
 
-    def test_author_cannot_pass_their_own_frame(self):
+    def test_high_quality_requires_independent_reviews(self):
         png = self.render()
         self.fill(png)
         with self.assertRaisesRegex(ValueError, "independent findings"):
@@ -244,8 +366,8 @@ class ReviewTests(unittest.TestCase):
             ["steam", "cup handle · lower end floats off the wall"],
         )
 
-    def test_self_review_is_possible_but_recorded(self):
-        png = self.render()
+    def test_optional_self_review_note_is_preserved(self):
+        png = self.render(mode="self")
         self.fill(png)
         result = submit(png, accept=True, self_reviewed="no second agent here")
         self.assertEqual(result, "accepted (self-reviewed)")
@@ -516,7 +638,7 @@ class ReviewTests(unittest.TestCase):
         submit(b, picked=self.letter("baseline"))
         with self.assertRaisesRegex(ValueError, "Prepare"):
             submit(a, accept=True)
-        draft = submit(a)
+        draft = submit(a, high_quality=True)
         self.assertEqual(self.records()[0]["review"]["status"], "pending")
         form = json.loads(draft.read_text())
         form.update(
@@ -635,7 +757,7 @@ class ReviewTests(unittest.TestCase):
         best = self.render()
         self.fill(best)
         self.accept(best)
-        other = self.render()
+        other = self.render(mode="self")
         self.fill(other)
         submit(other, accept=True, self_reviewed="private reason")
         self.render()

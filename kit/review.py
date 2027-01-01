@@ -61,9 +61,18 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def mode(state):
+    """Keep pre-mode reviews with votes or reports on the independent path."""
+    if "independent" in state or "picked" in state:
+        return "high"
+    selected = state.get("mode", "self")
+    if selected not in ("self", "high"):
+        raise ValueError("Unexpected review mode")
+    return selected
+
+
 def _eligible(state):
-    # Older accepted frames retain their standing. A self-review is a delivery
-    # exception, not a win over an earlier final.
+    # An unpicked high-quality challenger cannot replace a retained frame.
     if state.get("status") == "rejected":
         return False
     return (
@@ -73,7 +82,7 @@ def _eligible(state):
     )
 
 
-def baseline(directory, camera, records):
+def baseline(directory, camera, records, *, high_quality=True):
     """Use the most recent retained final for this view, or a look as reference."""
     previous = [
         r
@@ -81,13 +90,17 @@ def baseline(directory, camera, records):
         if r.get("cam") == camera and r.get("stage") in ("look", "final")
     ]
 
-    # A winner outranks a legacy frame with no decision. Sorting is stable.
+    # In self mode keep the latest approved revision. When returning to
+    # high quality, a self-review cannot displace a blind winner.
     def priority(row):
         state = row.get("review", {})
+        accepted = state.get("status") == "accepted"
+        winner = state.get("picked") == "candidate"
         return (
             row["stage"] == "final",
-            state.get("picked") == "candidate"
-            or (state.get("status") == "accepted" and not state.get("self_reviewed")),
+            winner
+            or (accepted and (not high_quality or not state.get("self_reviewed"))),
+            high_quality and accepted and state.get("mode") == "self",
         )
 
     for r in sorted(previous, key=priority, reverse=True):
@@ -133,11 +146,14 @@ def _open_issues(records, camera, ref):
     return list(dict.fromkeys(issues))
 
 
-def candidate(png, camera, regions, records):
+def candidate(png, camera, regions, records, *, mode="self"):
     """Pin the image and its review obligations together at render time."""
-    ref = baseline(png.parent, camera, records)
+    if mode not in ("self", "high"):
+        raise OptionError("review must be self or high")
+    ref = baseline(png.parent, camera, records, high_quality=mode == "high")
     result = {
         "status": "pending",
+        "mode": mode,
         "sha256": digest(png),
         "regions": regions,
         "recheck": _open_issues(records, camera, ref),
@@ -145,6 +161,15 @@ def candidate(png, camera, regions, records):
     if ref:
         result["baseline"] = ref
     return result
+
+
+def upgrade(png, state, camera, previous):
+    """Select the same reference as a new high-quality render, without rerendering."""
+    _check_images(png, state)
+    upgraded = candidate(png, camera, state["regions"], previous, mode="high")
+    # Never lose outstanding checks when moving between retained versions.
+    upgraded["recheck"] = list(dict.fromkeys(state["recheck"] + upgraded["recheck"]))
+    return upgraded
 
 
 def _crop(image, box):
@@ -186,7 +211,11 @@ def with_stage(review, records):
 
 def needs_pick(review):
     """Drafts are not deliverable, so only an earlier final can win a blind choice."""
-    return "baseline" in review and review["baseline"].get("stage") != "look"
+    return (
+        mode(review) == "high"
+        and "baseline" in review
+        and review["baseline"].get("stage") != "look"
+    )
 
 
 def _blind_order(review):
@@ -208,7 +237,7 @@ def _material_names(review):
 def _checked_folder(png, review):
     """Preflight every destination before either preparation path writes a file."""
     out = folder(png)
-    groups = _material_names(review)
+    groups = _material_names(review) if mode(review) == "high" else {}
     for directory in [out.parent, out, *(out / name for name in groups)]:
         if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
             raise ValueError("Expected an ordinary review directory, not a symlink")
@@ -216,6 +245,7 @@ def _checked_folder(png, review):
         out / name
         for name in (
             "observations.json",
+            "observations.json.tmp",
             "materials.json",
             "materials.json.tmp",
             "compare.jpg",
@@ -269,6 +299,8 @@ def _rgb(path):
 
 def prepare_independent(png, review):
     """Publish an inventory outside the anonymized directories only after all saves."""
+    if mode(review) != "high":
+        raise ValueError("Independent materials require high-quality review")
     _check_images(png, review)
     out = _checked_folder(png, review)
     groups = _material_names(review)
@@ -396,11 +428,13 @@ def severe(review):
 
 
 def check_acceptance(png, review, self_reviewed):
-    """The author cannot pass their own frame unless they say so on the record."""
+    """Require the evidence selected for this frame, even after a restart."""
     if severe(review):
         raise ValueError("Cannot accept with severe independent findings")
-    if self_reviewed:
+    if mode(review) == "self":
         return
+    if self_reviewed:
+        raise ValueError("High-quality review cannot use --self-reviewed")
     count = len(_reviewers(review))
     if count < REVIEWERS:
         raise ValueError(f"Missing independent findings: {count} of {REVIEWERS}")
@@ -411,7 +445,7 @@ def check_acceptance(png, review, self_reviewed):
         _verify_materials(png, review, "blind")
 
 
-def prepare(png, review):
+def prepare(png, review, *, upgrading_from=None):
     """Native crops first. Keep the old image and its notes out of the first pass."""
     _check_images(png, review)
     out = _checked_folder(png, review)
@@ -449,6 +483,20 @@ def prepare(png, review):
         with draft.open("x", encoding="utf-8") as f:
             json.dump(review.get("observations", form), f, ensure_ascii=False, indent=2)
             f.write("\n")
+    elif upgrading_from is not None:
+        # Keep the self-review notes. A comparison of a different pair is
+        # not evidence for this one, so require a fresh comparison.
+        saved = _read_form(png, review)
+        if upgrading_from.get("baseline") != review.get("baseline"):
+            if saved.get("comparison"):
+                saved["self_comparison"] = saved["comparison"]
+            saved["comparison"] = ""
+        elif upgrading_from["recheck"] == review["recheck"]:
+            return draft
+        if not isinstance(saved.get("recheck", {}), dict):
+            raise ValueError("Expected a recheck object in observations.json")
+        saved["recheck"] = form["recheck"] | saved.get("recheck", {})
+        write_manifest(draft, saved)
     return draft
 
 

@@ -85,12 +85,17 @@ python kit/lessons.py paving vegetation lettering --lang zh-CN --rounds scenes/r
 
 **从中断处继续。** 在 `rounds.json` 找到目标机位最近一张候选图。状态为 `pending` 时，可运行 `python review.py 候选图.png` 重建缺失的检查材料，已有草稿会保留。看图并补齐未完成的观察后再决定。已记录的决定要保留，`revise` 按待修清单继续。若原图或对照图已变，先核实变更原因。
 
-`stage=final` 会记录一张待验收的图。运行脚本的视觉 AI 或人负责看图和改场景。使用本仓库的技能时，AI 应主动完成复核和返修。命令行不会调用外部模型，也不会给画面自动打分。
+**默认自查。** `stage=final` 会记录一张待验收的图。运行脚本的视觉 AI 或人负责看图和改场景。使用本仓库的技能时，AI 应主动完成复核和返修。命令行不会调用外部模型，也不会给画面自动打分。
 
 1. 先看整图及 `rounds/场景名/review/图片主名/` 下的原尺寸编号裁片。在 `observations.json` 里填写整体观察、各局部的具体证据和最可能需要再修的地方。
 2. 有 `compare.jpg` 时再看左旧右新的对照，填写 `comparison`。旧图取同机位的保留稿，没有可用的成图时才用材质图。逐项填写 `recheck` 的 `approach`、`resolved` 和 `evidence`。
-3. 把用户原话、参考资料、`independent/` 里的图片和命令打印的 `image_sha256` 交给未参与制作的评审。按[独立验收提示和 JSON 格式](../references/workflow.zh-CN.md#独立验收与择优保留)原样保存每份回复，必须包含 `image_sha256`、`seen`、`severe` 和 `improve`。用评审的实际编号登记。任何严重问题都会阻止通过。
-4. 有更早的候选图时，另请一位评审只按用户要求盲选 `blind/` 里的两张图。`materials.json` 留在本地。按真实选择登记一次，例如 `python review.py scenes/rounds/rf/04_final_hero.png --picked A`。若返回 `rejected`，回到旧稿。材料缺失或变动时先重建，再重新看图。
+
+完成这两步并解决所有复查和试验中的问题后，执行 `python review.py 候选图.png --accept`。仍需修改时改用 `--revise "部位和可见问题"`。默认无需三人评审或盲选，过程页会标注“仅自查通过”。
+
+**可选高质量模式。** 执行 `python run.py scenes/rf.py stage=final review=high lang=zh-CN`，每次返修出图时也加 `review=high`。已有待验收的图可用 `python review.py 候选图.png --high-quality` 原地升级，保留已有观察并生成匿名材料。如果高质量模式下的保留稿与自查时的对照图不同，原对比记录会保存到 `self_comparison`，请查看新对照图并重填 `comparison`。模式保存在 `rounds.json` 的 `review.mode` 中，渲染参数不变。先完成上述两步自查，再继续以下步骤。
+
+1. 把用户原话、参考资料、`independent/` 里的图片和命令打印的 `image_sha256` 交给未参与制作的评审。按[独立验收提示和 JSON 格式](../references/workflow.zh-CN.md#独立验收与择优保留)原样保存每份回复，必须包含 `image_sha256`、`seen`、`severe` 和 `improve`。用评审的实际编号登记。任何严重问题都会阻止通过。
+2. 有更早的候选图时，另请一位评审只按用户要求盲选 `blind/` 里的两张图。`materials.json` 留在本地。按真实选择登记一次，例如 `python review.py scenes/rounds/rf/04_final_hero.png --picked A`。若返回 `rejected`，回到旧稿。材料缺失或变动时先重建，再重新看图。
 
 完成必要的盲选且本稿胜出后，登记三份独立意见。替换下方的路径和编号。仅在复查和试验都已解决、没有严重问题时执行最后一行。
 
@@ -102,7 +107,7 @@ python review.py "$png" --findings three.json --reviewer critic-3
 python review.py "$png" --accept
 ```
 
-需要返修时执行 `python review.py "$png" --revise "镜头下缘刻字被遮挡"`，再渲染下一稿。跳过盲选不能关闭保留稿的问题。回到保留稿时沿用原验收证据。只有无法独立评审时才能用 `--accept --self-reviewed "原因"` 并披露自查情况。未经盲选胜出的自查稿不能取代已有候选图。画廊会标明自查或有遗留问题，不公开具体内容。
+需要返修时执行 `python review.py "$png" --revise "镜头下缘刻字被遮挡"`，再渲染下一稿。跳过盲选不能关闭保留稿的问题。回到保留稿时沿用原验收证据。无法收齐独立评审时保留草稿。高质量模式不能用自查备注跳过验收要求。画廊会标明自查或有遗留问题，不公开具体内容。
 
 按实际轮次替换路径。省略选项可重建裁片并保留已有观察。默认按重叠的四个分区裁切。可在场景中声明 `REVIEW_REGIONS = {"hero": {"池沿": (0.3, 0.6, 0.8, 0.9)}}`，按左、上、右、下给出归一化坐标，原点在左上角。参考[雪山](../scenes/alpine.py)与[庭院](../scenes/courtyard.py)。网页展示验收状态，详细观察保留在本地存档。
 
