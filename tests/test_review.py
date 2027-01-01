@@ -60,6 +60,18 @@ class ReviewTests(unittest.TestCase):
         p.write_text(json.dumps(form))
         return p
 
+    def letter(self, role):
+        state = self.records()[-1]["review"]
+        return "AB"[review._blind_order(state).index(role)]
+
+    def accept(self, png, severe=()):
+        """The complete path: independent findings, a blind choice, then acceptance."""
+        for found in (list(severe), [], []):
+            submit(png, findings={"severe": found, "improve": []})
+        if review.needs_pick(self.records()[-1]["review"]):
+            submit(png, picked=self.letter("candidate"))
+        return submit(png, accept=True)
+
     def test_regions_by_camera_and_validation(self):
         scene = SimpleNamespace(REVIEW_REGIONS={"hero": {"wall": (0, 0.25, 1, 1)}})
         self.assertEqual(list(review.regions_for(scene, "hero")), ["wall"])
@@ -83,7 +95,7 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(submit(png), draft)
         with Image.open(crop) as im:
             self.assertEqual(im.size, (45, 50))
-        self.assertEqual(submit(png, accept=True), "accepted")
+        self.assertEqual(self.accept(png), "accepted")
         evidence = json.loads(draft.read_text())
         draft.unlink()
         submit(png)
@@ -123,7 +135,7 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse(self.records()[-1]["review"]["recheck"])
         self.assertNotIn("baseline", self.records()[-1]["review"])
         self.fill(macro)
-        submit(macro, accept=True)
+        self.accept(macro)
         new = self.render()
         form = self.fill(new, resolved=False)
         self.assertEqual(self.records()[-1]["review"]["baseline"]["n"], 1)
@@ -142,12 +154,12 @@ class ReviewTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 submit(last, accept=True)
         draft.write_text(json.dumps(form))
-        self.assertEqual(submit(last, accept=True), "accepted")
+        self.assertEqual(self.accept(last), "accepted")
 
     def test_compare_to_last_accepted_and_reject_changed_baseline(self):
         best = self.render()
         self.fill(best)
-        submit(best, accept=True)
+        self.accept(best)
         other = self.render()
         self.fill(other)
         submit(other, fixes=["lighting"])
@@ -184,4 +196,92 @@ class ReviewTests(unittest.TestCase):
         png = self.render()
         self.assertEqual(self.records()[-1]["review"]["baseline"]["file"], image.name)
         self.fill(png)
-        self.assertEqual(submit(png, accept=True), "accepted")
+        self.assertEqual(self.accept(png), "accepted")
+
+    def test_author_cannot_pass_their_own_frame(self):
+        png = self.render()
+        self.fill(png)
+        with self.assertRaisesRegex(ValueError, "independent findings"):
+            submit(png, accept=True)
+        handle = {"part": "cup handle", "what": "lower end floats off the wall"}
+        for bad in (
+            [],
+            {"severe": []},
+            {"severe": [{"part": "cup"}], "improve": []},
+            {"severe": [], "improve": [handle] * 4},
+        ):
+            with self.assertRaises(ValueError):
+                submit(png, findings=bad)
+        with self.assertRaisesRegex(ValueError, "severe"):
+            self.accept(png, severe=[handle])
+        with self.assertRaisesRegex(ValueError, "severe"):
+            submit(png, accept=True, self_reviewed="no reviewer")
+        # A severe finding follows the scene even if the author leaves it out.
+        submit(png, fixes=["steam"])
+        self.render()
+        self.assertEqual(
+            self.records()[-1]["review"]["recheck"],
+            ["steam", "cup handle · lower end floats off the wall"],
+        )
+
+    def test_self_review_is_possible_but_recorded(self):
+        png = self.render()
+        self.fill(png)
+        result = submit(png, accept=True, self_reviewed="no second agent here")
+        self.assertEqual(result, "accepted (self-reviewed)")
+        self.assertIn("no second agent", self.records()[0]["review"]["self_reviewed"])
+
+    def test_independent_files_hide_the_process(self):
+        old = self.render()
+        self.assertFalse((review.folder(old) / "blind").exists())
+        self.fill(old)
+        submit(old, fixes=["layers"])
+        new = self.render()
+        submit(new)
+        out = review.folder(new)
+        names = sorted(p.name for p in (out / "independent").iterdir())
+        self.assertEqual(names, [f"{n:02d}.png" for n in range(1, 10)] + ["frame.png"])
+        blind = {p.stem: p for p in (out / "blind").iterdir()}
+        self.assertEqual(sorted(blind), ["A", "B"])
+        for role, png in (("candidate", new), ("baseline", old)):
+            with Image.open(png) as source, Image.open(blind[self.letter(role)]) as im:
+                self.assertEqual(im.getpixel((0, 0)), source.getpixel((0, 0)))
+
+    def test_losing_candidate_returns_to_the_best_frame(self):
+        best = self.render()
+        self.fill(best)
+        for _ in range(review.REVIEWERS):
+            submit(best, findings={"severe": [], "improve": []})
+        submit(best, fixes=["flat steam"])
+        worse = self.render()
+        self.fill(worse)
+        submit(worse, findings={"severe": [], "improve": []})
+        with self.assertRaisesRegex(ValueError, "1 of 3"):
+            submit(worse, accept=True)
+        for _ in range(review.REVIEWERS - 1):
+            submit(worse, findings={"severe": [], "improve": []})
+        with self.assertRaisesRegex(ValueError, "blind choice"):
+            submit(worse, accept=True)
+        self.assertEqual(submit(worse, picked=self.letter("baseline")), "rejected")
+        with self.assertRaisesRegex(ValueError, "already recorded"):
+            submit(worse, accept=True)
+        # A third attempt starts again from the best frame and its open issues.
+        third = self.render()
+        state = self.records()[-1]["review"]
+        self.assertEqual(state["baseline"]["n"], 1)
+        self.assertEqual(state["recheck"], ["flat steam"])
+        with self.assertRaisesRegex(ValueError, "already recorded|latest"):
+            submit(best, accept=True)
+        submit(third, picked=self.letter("baseline"))
+        self.assertEqual(submit(best, accept=True), "accepted")
+
+    def test_blind_winner_becomes_the_next_baseline(self):
+        first = self.render()
+        self.fill(first)
+        self.accept(first)
+        second = self.render()
+        self.fill(second)
+        submit(second, picked=self.letter("candidate"))
+        submit(second, fixes=["grain"])
+        self.render()
+        self.assertEqual(self.records()[-1]["review"]["baseline"]["n"], 2)

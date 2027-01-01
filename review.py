@@ -11,7 +11,9 @@ from kit import review
 from kit.archive import scene_lock, write_manifest
 
 
-def submit(png, accept=False, fixes=None):
+def submit(
+    png, accept=False, fixes=None, *, findings=None, picked=None, self_reviewed=None
+):
     if not png.is_file():
         raise ValueError(f"Missing candidate image: {png}")
     with scene_lock(png.parent):
@@ -21,20 +23,39 @@ def submit(png, accept=False, fixes=None):
         if not record or "review" not in record:
             raise ValueError("Expected an archived final candidate with a review")
         state = record["review"]
-        if not accept and not fixes:
+        if not (accept or fixes or picked) and findings is None:
+            review.prepare_independent(png, state)
             return review.prepare(png, state)
-        if state["status"] != "pending":
-            raise ValueError("A decision is already recorded for this candidate")
-        if any(
-            r.get("cam") == record["cam"]
+        later = [
+            r
+            for r in records
+            if r.get("cam") == record["cam"]
             and r.get("stage") == "final"
             and r["n"] > record["n"]
-            for r in records
-        ):
+        ]
+        lost = [r.get("review", {}).get("status") == "rejected" for r in later]
+        # When every later attempt lost the blind choice, this one is still the best.
+        returning = accept and state["status"] == "revise" and later and all(lost)
+        if state["status"] != "pending" and not returning:
+            raise ValueError("A decision is already recorded for this candidate")
+        if not all(lost):
             raise ValueError("Review the latest candidate for this camera")
-        record["review"] = review.decide(png, state, fixes or [])
+        if findings is not None:
+            record["review"] = review.findings(png, state, findings)
+        elif picked:
+            record["review"] = review.picked(png, state, picked)
+        else:
+            fixes = list(fixes or [])
+            if fixes:
+                fixes += [x for x in review.severe(state) if x not in fixes]
+            record["review"] = review.decide(png, state, fixes)
+            if accept:
+                review.check_acceptance(state, self_reviewed)
+            if self_reviewed:
+                record["review"]["self_reviewed"] = self_reviewed
         write_manifest(manifest, records)
-        return record["review"]["status"]
+        status = record["review"]["status"]
+        return f"{status} (self-reviewed)" if self_reviewed else status
 
 
 if __name__ == "__main__":
@@ -50,8 +71,40 @@ if __name__ == "__main__":
         metavar="ISSUE",
         help="Carry a specific issue to the next candidate. Repeat for more issues.",
     )
+    actions.add_argument(
+        "--findings",
+        type=Path,
+        metavar="JSON",
+        help="Record the findings of a reviewer who did not build the scene",
+    )
+    actions.add_argument(
+        "--picked",
+        choices=("A", "B"),
+        help="Record the image chosen blind from review/<image>/blind",
+    )
+    parser.add_argument(
+        "--self-reviewed",
+        metavar="REASON",
+        help="With --accept, when no independent reviewer is available. Disclose it.",
+    )
     args = parser.parse_args()
+    if args.self_reviewed is not None and not (
+        args.accept and args.self_reviewed.strip()
+    ):
+        parser.error("--self-reviewed needs --accept and a reason")
     try:
-        print(submit(args.png, args.accept, args.revise))
+        data = None
+        if args.findings:
+            data = json.loads(args.findings.read_text(encoding="utf-8"))
+        print(
+            submit(
+                args.png,
+                args.accept,
+                args.revise,
+                findings=data,
+                picked=args.picked,
+                self_reviewed=args.self_reviewed,
+            )
+        )
     except (ValueError, OSError) as exc:
         parser.error(str(exc))

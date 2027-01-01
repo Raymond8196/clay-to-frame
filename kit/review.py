@@ -18,6 +18,21 @@ DEFAULT_REGIONS = {
     "bottom left": (0, 0.45, 0.55, 1),
     "bottom right": (0.45, 0.45, 1, 1),
 }
+# A reviewer who did not build the scene gets a finer, fixed grid. They must not
+# inherit the author's idea of which regions matter.
+GRID = [
+    (
+        max(0, col / 3 - 0.03),
+        max(0, row / 3 - 0.03),
+        min(1, (col + 1) / 3 + 0.03),
+        min(1, (row + 1) / 3 + 0.03),
+    )
+    for row in range(3)
+    for col in range(3)
+]
+MAX_SUGGESTIONS = 3
+# One reviewer once passed a cliff that three later reviewers all called severe.
+REVIEWERS = 3
 
 
 def regions_for(scene, camera):
@@ -65,9 +80,10 @@ def candidate(png, camera, regions, records):
     }
     # Prefer the best retained version to a newer unsuccessful experiment.
     for r in sorted(
-        previous,
+        (r for r in previous if r.get("review", {}).get("status") != "rejected"),
         key=lambda r: (
-            r.get("review", {}).get("status") == "accepted",
+            r.get("review", {}).get("status") == "accepted"
+            or r.get("review", {}).get("picked") == "candidate",
             r["stage"] == "final",
         ),
         reverse=True,
@@ -83,7 +99,12 @@ def candidate(png, camera, regions, records):
         except (OSError, SyntaxError):
             continue
         if r.get("review", {}).get("sha256", sha) == sha:
-            result["baseline"] = {"n": r["n"], "file": path.name, "sha256": sha}
+            result["baseline"] = {
+                "n": r["n"],
+                "file": path.name,
+                "sha256": sha,
+                "stage": r["stage"],
+            }
             break
     return result
 
@@ -109,6 +130,102 @@ def _check_images(png, review):
 
 def folder(png):
     return png.parent / "review" / png.stem
+
+
+def needs_pick(review):
+    """Drafts are not deliverable, so only an earlier final can win a blind choice."""
+    return review.get("baseline", {}).get("stage") == "final"
+
+
+def _blind_order(review):
+    """Stable but unrelated to age, so rebuilt files keep the same letters."""
+    pair = review["sha256"] + review["baseline"]["sha256"]
+    swap = hashlib.sha256(pair.encode()).digest()[0] % 2
+    return ("baseline", "candidate") if swap else ("candidate", "baseline")
+
+
+def prepare_independent(png, review):
+    """Files for reviewers who did not build the scene. No notes, rounds or dates."""
+    _check_images(png, review)
+    inspect, blind = folder(png) / "independent", folder(png) / "blind"
+    for out in (inspect, blind) if needs_pick(review) else (inspect,):
+        if out.is_symlink():
+            raise ValueError("Review output cannot be a symlink")
+        out.mkdir(parents=True, exist_ok=True)
+    with Image.open(png) as image:
+        current = image.convert("RGB")
+    # Re-encoding from RGB also drops any metadata.
+    _save(current, inspect / "frame.png")
+    for n, box in enumerate(GRID, 1):
+        _save(_crop(current, box), inspect / f"{n:02d}.png")
+    if needs_pick(review):
+        with Image.open(png.parent / review["baseline"]["file"]) as image:
+            previous = image.convert("RGB")
+        # A size difference would reveal which one is newer.
+        width = min(current.width, previous.width)
+        for letter, role in zip("AB", _blind_order(review)):
+            image = current if role == "candidate" else previous
+            size = (width, round(image.height * width / image.width))
+            _save(image.resize(size, Image.Resampling.LANCZOS), blind / f"{letter}.png")
+    return inspect
+
+
+def _save(image, path):
+    if path.is_symlink():
+        raise ValueError("Review image cannot be a symlink")
+    image.save(path)
+
+
+def findings(png, review, data):
+    """Add one independent reviewer. A severe finding from anyone blocks acceptance."""
+    _check_images(png, review)
+    if not isinstance(data, dict) or set(data) != {"severe", "improve"}:
+        raise ValueError("Findings need exactly two lists: severe and improve")
+    if not all(isinstance(items, list) for items in data.values()):
+        raise ValueError("severe and improve must be lists")
+    for name, items in data.items():
+        for item in items:
+            if not isinstance(item, dict) or not all(
+                isinstance(item.get(k), str) and item[k].strip()
+                for k in ("part", "what")
+            ):
+                raise ValueError(f"Each {name} entry needs part and what")
+    if len(data["improve"]) > MAX_SUGGESTIONS:
+        raise ValueError(f"Keep at most {MAX_SUGGESTIONS} entries in improve")
+    return dict(review, independent=[*review.get("independent", []), data])
+
+
+def picked(png, review, letter):
+    """Resolve a blind A/B choice. A candidate that loses is rejected at once."""
+    _check_images(png, review)
+    if not needs_pick(review):
+        raise ValueError("There is no earlier final to compare with")
+    winner = _blind_order(review)["AB".index(letter)]
+    state = dict(review, picked=winner)
+    if winner == "baseline":
+        state["status"] = "rejected"
+    return state
+
+
+def severe(review):
+    return [
+        f"{item['part']} · {item['what']}"
+        for reviewer in review.get("independent", [])
+        for item in reviewer["severe"]
+    ]
+
+
+def check_acceptance(review, self_reviewed):
+    """The author cannot pass their own frame unless they say so on the record."""
+    if severe(review):
+        raise ValueError("Cannot accept with severe independent findings")
+    if self_reviewed:
+        return
+    count = len(review.get("independent", []))
+    if count < REVIEWERS:
+        raise ValueError(f"Missing independent findings: {count} of {REVIEWERS}")
+    if needs_pick(review) and review.get("picked") != "candidate":
+        raise ValueError("Missing blind choice against the earlier final")
 
 
 def prepare(png, review):

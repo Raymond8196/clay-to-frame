@@ -215,14 +215,17 @@ def render(path, directory, options):
     print("SAVED", png, exposure, record["seconds"], "s")
     if stage == "final":
         draft = review.prepare(png, record["review"])
+        independent = review.prepare_independent(png, record["review"])
         if lang == "zh-CN":
             print("候选图 · 先看整图与编号裁片，再对照旧图。")
             print("记录观察", draft)
+            print("交给未参与制作的验收者", independent)
         else:
             print(
                 "CANDIDATE · inspect the full frame and numbered crops, then compare."
             )
             print("Record evidence in", draft)
+            print("For a reviewer who did not build it", independent)
         revise, accept, issue = (
             ("需要修改", "确认通过", "问题")
             if lang == "zh-CN"

@@ -43,6 +43,7 @@ TEXT = {
         "accepted": "已通过",
         "pending": "待验收",
         "revise": "需返修",
+        "rejected": "未入选",
         "unreviewed": "未验收",
         "changed": "原图已更改",
     },
