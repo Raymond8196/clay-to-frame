@@ -45,6 +45,7 @@ class ReviewTests(unittest.TestCase):
             state = review.candidate(png, cam, {"rock": (0, 0, 0.5, 1)}, records)
             row["review"] = state
             review.prepare(png, state)
+            review.prepare_independent(png, state)
         write_manifest(self.log, records + [row])
         return png
 
@@ -68,6 +69,7 @@ class ReviewTests(unittest.TestCase):
         """One more reviewer with their own name and words."""
         self.critics = getattr(self, "critics", 0) + 1
         data = {
+            "image_sha256": review.digest(png),
             "seen": f"rock wall, view {self.critics}",
             "severe": list(severe),
             "improve": [],
@@ -215,12 +217,18 @@ class ReviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "independent findings"):
             submit(png, accept=True)
         handle = {"part": "cup handle", "what": "lower end floats off the wall"}
+        sha = review.digest(png)
         for bad in (
             [],
             {"severe": [], "improve": []},
-            {"seen": " ", "severe": [], "improve": []},
-            {"seen": "cup", "severe": [{"part": "cup"}], "improve": []},
-            {"seen": "cup", "severe": [], "improve": [handle] * 4},
+            {"image_sha256": sha, "seen": " ", "severe": [], "improve": []},
+            {
+                "image_sha256": sha,
+                "seen": "cup",
+                "severe": [{"part": "cup"}],
+                "improve": [],
+            },
+            {"image_sha256": sha, "seen": "cup", "severe": [], "improve": [handle] * 4},
         ):
             with self.assertRaises(ValueError):
                 submit(png, findings=bad, reviewer="critic")
@@ -337,6 +345,13 @@ class ReviewTests(unittest.TestCase):
             submit(best, accept=True), "accepted with known issues: flat steam"
         )
         self.assertEqual(self.records()[0]["review"]["remaining"], ["flat steam"])
+        self.render()
+        self.assertEqual(self.records()[-1]["review"]["recheck"], ["flat steam"])
+        build(self.directory.parent, self.root / "web")
+        html = (self.root / "web/index.html").read_text()
+        self.assertIn("01 / accepted with known issues", html)
+        self.assertIn("01 / 已通过（有遗留问题）", html)
+        self.assertNotIn("flat steam", html)
 
     def test_late_severe_finding_on_the_best_frame_is_carried(self):
         best = self.render()
@@ -386,7 +401,8 @@ class ReviewTests(unittest.TestCase):
         last = self.render()
         issues = ["grain", "handle · floats", "cliff · melted"]
         self.assertEqual(self.records()[-1]["review"]["recheck"], issues)
-        # Once a later frame is decided, resolved issues do not come back.
+        # Only a frame that beat the baseline can close its open issues.
+        submit(last, picked=self.letter("candidate"))
         self.fill(last)
         submit(last, fixes=["steam"])
         self.render()
@@ -457,5 +473,217 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual((state["status"], state["picked"]), ("pending", "candidate"))
 
     def test_empty_findings_file_is_an_error(self):
-        with self.assertRaisesRegex(ValueError, "three fields"):
+        with self.assertRaisesRegex(ValueError, "image_sha256"):
             submit(self.render(), findings=None, reviewer="critic")
+
+    def test_skipped_revision_cannot_close_the_retained_frames_issues(self):
+        first = self.render()
+        self.fill(first)
+        self.critique(first, [{"part": "handle", "what": "gap"}])
+        submit(first, fixes=["glaze"])
+        skipped = self.render()
+        self.fill(skipped)
+        submit(skipped, fixes=["lighting"])
+        third = self.render()
+        state = self.records()[-1]["review"]
+        self.assertEqual(state["baseline"]["n"], 1)
+        self.assertEqual(state["recheck"], ["glaze", "handle · gap", "lighting"])
+        submit(third, picked=self.letter("baseline"))
+        self.critique(first)
+        self.assertEqual(len(self.records()[0]["review"]["independent"]), 2)
+        with self.assertRaisesRegex(ValueError, "severe"):
+            submit(first, accept=True)
+
+    def test_old_baseline_without_stage_is_ranked_consistently(self):
+        for cam, touched in (("hero", True), ("wide", False)):
+            a = self.render(cam)
+            b = self.render(cam)
+            rows = self.records()
+            del rows[-1]["review"]["baseline"]["stage"]
+            write_manifest(self.log, rows)
+            if touched:
+                self.critique(b)
+            self.render(cam)
+            self.assertEqual(self.records()[-1]["review"]["baseline"]["file"], a.name)
+
+    def test_return_to_legacy_winner_requires_fresh_review(self):
+        a = self.render()
+        rows = self.records()
+        rows[0].pop("review")
+        write_manifest(self.log, rows)
+        (review.folder(a) / "observations.json").unlink()
+        b = self.render()
+        submit(b, picked=self.letter("baseline"))
+        with self.assertRaisesRegex(ValueError, "Prepare"):
+            submit(a, accept=True)
+        draft = submit(a)
+        self.assertEqual(self.records()[0]["review"]["status"], "pending")
+        form = json.loads(draft.read_text())
+        form.update(
+            frame="cup",
+            challenge="glare",
+            regions=dict.fromkeys(form["regions"], "checked"),
+        )
+        draft.write_text(json.dumps(form))
+        with self.assertRaisesRegex(ValueError, "0 of 3"):
+            submit(a, accept=True)
+        for _ in range(3):
+            self.critique(a)
+        self.assertEqual(submit(a, accept=True), "accepted")
+
+    def test_skipped_frame_cannot_replace_a_missing_reference(self):
+        a = self.render()
+        self.render()
+        a.unlink()
+        self.render()
+        self.assertNotIn("baseline", self.records()[-1]["review"])
+
+    def test_blind_files_are_verified_before_vote_and_acceptance(self):
+        self.render()
+        b = self.render()
+        self.fill(b)
+        output = review.folder(b)
+        blind = output / "blind"
+        a_path, b_path = blind / "A.png", blind / "B.png"
+        original = a_path.read_bytes(), b_path.read_bytes()
+        before = self.log.read_bytes()
+        a_path.write_bytes(original[1])
+        b_path.write_bytes(original[0])
+        with self.assertRaisesRegex(ValueError, "blind files"):
+            submit(b, picked="A")
+        b_path.unlink()
+        with self.assertRaisesRegex(ValueError, "blind files"):
+            submit(b, picked="B")
+        self.assertEqual(self.log.read_bytes(), before)
+        submit(b)
+        self.assertEqual((a_path.read_bytes(), b_path.read_bytes()), original)
+        for _ in range(3):
+            self.critique(b)
+        submit(b, picked=self.letter("candidate"))
+        a_path.unlink()
+        with self.assertRaisesRegex(ValueError, "blind files"):
+            submit(b, accept=True)
+        submit(b)
+        self.assertEqual(submit(b, accept=True), "accepted")
+
+    def test_review_files_and_responses_belong_to_this_image(self):
+        a = self.render()
+        b = self.render()
+        output = review.folder(b)
+        before = self.log.read_bytes()
+        with self.assertRaisesRegex(ValueError, "another image"):
+            self.critique(b, image_sha256=review.digest(a))
+        for name in ("frame.png", "09.png"):
+            path = output / "independent" / name
+            path.write_bytes((review.folder(a) / "independent" / name).read_bytes())
+            with self.assertRaisesRegex(ValueError, "independent files"):
+                self.critique(b)
+            self.assertEqual(self.log.read_bytes(), before)
+            submit(b)
+        (output / "materials.json").unlink()
+        with self.assertRaisesRegex(ValueError, "independent files"):
+            self.critique(b)
+        submit(b)
+        self.critique(b)
+        self.assertEqual(len(self.records()[1]["review"]["independent"]), 1)
+
+    def test_output_preflight_precedes_any_writes(self):
+        p = self.render()
+        out = review.folder(p)
+        (out / "01.png").unlink()
+        target = out / "independent" / "09.png"
+        target.unlink()
+        target.mkdir()
+        with self.assertRaisesRegex(ValueError, "ordinary review file"):
+            submit(p)
+        self.assertFalse((out / "01.png").exists())
+
+    def test_rejection_preserves_observations(self):
+        self.render()
+        b = self.render()
+        draft = self.fill(b)
+        before = json.loads(draft.read_text())
+        submit(b, picked=self.letter("baseline"))
+        draft.unlink()
+        submit(b)
+        self.assertEqual(json.loads(draft.read_text()), before)
+
+    def test_reopening_cannot_delete_a_failed_trial(self):
+        a = self.render()
+        draft = self.fill(a)
+        form = json.loads(draft.read_text())
+        form["trials"] = {
+            "bloom": {
+                "approach": "clamp",
+                "resolved": False,
+                "evidence": "still bright",
+            }
+        }
+        draft.write_text(json.dumps(form))
+        for _ in range(3):
+            self.critique(a)
+        submit(a, fixes=["lighting"])
+        submit(self.render(), picked=self.letter("baseline"))
+        form["trials"] = {}
+        draft.write_text(json.dumps(form))
+        with self.assertRaisesRegex(ValueError, "unresolved"):
+            submit(a, accept=True)
+        self.assertIn("bloom", self.records()[0]["review"]["observations"]["trials"])
+
+    def test_self_review_cannot_displace_a_blind_winner(self):
+        self.render()
+        best = self.render()
+        self.fill(best)
+        self.accept(best)
+        other = self.render()
+        self.fill(other)
+        submit(other, accept=True, self_reviewed="private reason")
+        self.render()
+        self.assertEqual(self.records()[-1]["review"]["baseline"]["n"], 2)
+        build(self.directory.parent, self.root / "web")
+        html = (self.root / "web/index.html").read_text()
+        self.assertIn("03 / self-reviewed", html)
+        self.assertIn("03 / 仅自查通过", html)
+        self.assertNotIn("private reason", html)
+
+    def test_api_rejects_invalid_or_ambiguous_actions(self):
+        self.render()
+        p = self.render()
+        self.fill(p)
+        with self.assertRaises(TypeError):
+            submit(p, accept="false")
+        for kwargs in (
+            {"picked": "AB"},
+            {"picked": ""},
+            {"accept": True, "self_reviewed": "  "},
+            {"self_reviewed": "alone"},
+            {"accept": True, "fixes": ["issue"]},
+            {"picked": "B", "accept": True},
+        ):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                submit(p, **kwargs)
+        self.assertEqual(self.records()[-1]["review"]["status"], "pending")
+
+    def test_issue_fields_with_separators_stay_distinct(self):
+        p = self.render()
+        self.critique(
+            p,
+            [
+                {"part": "cup · top", "what": "gap"},
+                {"part": "cup", "what": "top · gap"},
+            ],
+        )
+        self.render()
+        self.assertEqual(len(set(self.records()[-1]["review"]["recheck"])), 2)
+
+    def test_blind_pair_preserves_different_aspects_on_one_canvas(self):
+        p = self.render()
+        Image.new("RGB", (90, 120), "blue").save(p)
+        rows = self.records()
+        rows[-1]["review"]["sha256"] = review.digest(p)
+        write_manifest(self.log, rows)
+        second = self.render()
+        blind = review.folder(second) / "blind"
+        with Image.open(blind / "A.png") as a, Image.open(blind / "B.png") as b:
+            self.assertEqual(a.size, b.size)
+            self.assertEqual(a.size, (90, 120))

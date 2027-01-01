@@ -245,6 +245,19 @@ def render(path, directory, options):
             else ("For changes", "If ready", "issue")
         )
         command = shlex.join([sys.executable, str(ROOT / "review.py"), str(png)])
+        print("image_sha256", record["review"]["sha256"])
+        review_label, pick_label = (
+            ("每位评审各登记一次，共三位", "盲选后按实际结果登记 A 或 B")
+            if lang == "zh-CN"
+            else (
+                "Record each of three reviewers",
+                "After comparing A/B, record the chosen letter",
+            )
+        )
+        print(f"{review_label} · {command} --findings FILE.json --reviewer ID")
+        if review.needs_pick(record["review"]):
+            print("A/B", independent.parent / "blind")
+            print(f"{pick_label} · {command} --picked LETTER")
         print(f'{revise} · {command} --revise "{issue}"')
         print(f"{accept} · {command} --accept")
 
