@@ -16,3 +16,4 @@ v/
 
 # Generated review gallery
 /out/
+*.feedback/

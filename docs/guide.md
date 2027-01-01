@@ -39,6 +39,44 @@ For older rounds, put `journal-notes.json` next to the scene's `rounds.json`. Ke
 
 Use `blend=out/rf.blend` even on the first pass. Missing parent directories are created before modelling.
 
+### Image feedback
+
+Single images and comparisons open in annotation mode. In the journal, choose **Annotate** to pause playback and show the selected round alone. Switching between English and Chinese keeps your notes intact.
+
+- **Click** a detail, **drag** a rectangle, or select **Whole image**. With multiple images, choose the target from the list. In standalone reviews, select **Actual size** to scroll and annotate at full resolution.
+- Choose a quick note to save it immediately. For a custom note, press Enter to save, Shift + Enter for a new line or Esc to cancel. Click a number to edit, **Undo** to reverse the last change, or **View feedback** to review notes and crops, edit comments or copy the summary.
+- On a local page, wait for **Saved locally**, then tell your agent “Ready” in chat or paste the copied summary there. Saving neither opens a conversation nor changes review status. Retry failed saves. If another tab made changes, copy your notes before loading its version.
+- When opening an offline page directly, select **Copy notes** and paste into your chat, or export JSON from **View feedback**. The browser retains drafts when local storage is available.
+
+#### Start a review
+
+A single PNG, JPEG or WebP file is enough. Choose one command and open the printed local URL. Add `--title "Project name"` to name a standalone review.
+
+```bash
+python feedback.py serve render.png
+python feedback.py serve render.png --reference photo.jpg
+python feedback.py serve out/journal
+```
+
+For offline use, run `python feedback.py build render.png out/review` with an optional `--reference photo.jpg`. This creates a new directory containing original files. Check images and metadata before sharing. Use `python feedback.py serve out/review` to enable local saves later. Rebuild older pages and restart the server to use updated controls.
+
+#### Read feedback as an agent
+
+Use the same image or directory as the server. Include the same `--reference` when applicable.
+
+```bash
+python feedback.py read render.png --crops
+python feedback.py read render.png --reference photo.jpg --crops
+python feedback.py read out/journal --originals scenes/rounds
+python feedback.py read out/review --input claytoframe-feedback.json --crops
+```
+
+The server listens on loopback. Saving, editing or deleting updates the current list for that image edition in an adjacent folder such as `render.png.feedback/` or `out/journal.feedback/`. Deleting the last note clears the list. Use `serve --once` for manual submission of a single batch, followed by printing and exit.
+
+Each output line is a JSON record. Pins include original pixel coordinates in `point_pixels` and a surrounding crop. Boxes include `pixels` bounds. Whole-image notes have `kind=whole`. Coordinates start at the upper left, exclude the right and bottom edges, and use the displayed photo orientation. Journal notes also identify the scene, camera and round. Changed images are checked against the recorded version.
+
+For a custom page, describe each image with `feedback.describe`, embed `feedback.panel(images, paper=True, marking=True)`, then add `data-ctf` to each `<img>` in its own wrapper. Dynamic viewers can use `ctfFeedback.bind(img, reveal)` to restore the original view when locating a note and `ctfFeedback.refresh()` to update pins.
+
 ### Inspect the finished model in four passes
 
 These commands use the finished scene. To recreate the original progression, use the [round-by-round scripts](gallery/rf/README.md). Inspect the image and revise the script between commands. The CLI renders your edits. A human or a vision-capable agent decides what to change. Use a dedicated gallery directory. Keep its hidden `.claytoframe.json` inventory. Rebuilding removes unchanged previews and scripts that are no longer selected. If an output is edited or belongs to another site, the build stops before replacing files. For older galleries without the inventory, choose a fresh directory such as `out/journal-v2`. Review all files before sharing, especially after using `--include-source`. Blender exports use a relative render path. Check external assets, metadata and custom scene data separately.

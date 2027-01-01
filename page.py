@@ -16,6 +16,7 @@ from urllib.parse import quote
 
 from PIL import Image
 
+from feedback import describe, panel
 from kit.journal import (
     TEXT,
     metadata_for,
@@ -130,6 +131,7 @@ def build(
 
 def _generate(src, out, include_source, lang, require_translations):
     labels = TEXT[lang]
+    targets = []
     images = out / "img"
     images.mkdir(parents=True, exist_ok=True)
     groups = defaultdict(list)
@@ -145,9 +147,22 @@ def _generate(src, out, include_source, lang, require_translations):
             ):
                 raise ValueError(f"Invalid round image: {source}")
             name = f"{scene}-{record['n']:02d}"
+            preview = images / (name + ".jpg")
             with Image.open(source) as image:
                 image.thumbnail((1400, 1400))
-                image.convert("RGB").save(images / (name + ".jpg"), quality=93)
+                image.convert("RGB").save(preview, quality=93)
+            targets.append(
+                describe(
+                    source,
+                    f"img/{name}.jpg",
+                    source.relative_to(src).as_posix(),
+                    preview_sha256=_digest(preview),
+                    scene=scene,
+                    cam=record["cam"],
+                    round=record["n"],
+                    stage=record["stage"],
+                )
+            )
             script = source.with_suffix(".py")
             link = ""
             if include_source and script.is_file() and not script.is_symlink():
@@ -202,7 +217,12 @@ def _generate(src, out, include_source, lang, require_translations):
     )
     html = (
         Template(template)
-        .substitute(lang=lang, messages=json.dumps(TEXT, ensure_ascii=False), **labels)
+        .substitute(
+            lang=lang,
+            messages=json.dumps(TEXT, ensure_ascii=False),
+            feedback=panel(targets),
+            **labels,
+        )
         .replace(
             "<!-- rounds -->",
             "".join(sections) or f'<p data-ui="empty">{labels["empty"]}</p>',

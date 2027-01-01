@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="$lang">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>$title · ClayToFrame</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f5f1;color:#272623;font:15px/1.5 system-ui,sans-serif}
+main{width:min(94%,1600px);margin:0 auto;padding:clamp(16px,3vh,42px) 0}
+header,nav,figcaption,footer,.brand{display:flex;align-items:center;gap:12px}
+header,footer,figcaption{justify-content:space-between}
+header,footer,nav{flex-wrap:wrap}
+.brand{gap:9px;font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.11em;color:#8a432b;text-transform:uppercase}
+h1{font-size:clamp(21px,2.2vw,32px);letter-spacing:-.035em;line-height:1.25;margin:6px 0 0;overflow-wrap:anywhere}
+nav button{font:inherit;font-size:14px;color:inherit;padding:7px 12px;background:transparent;border-radius:8px;border:1px solid #d5d2ca;cursor:pointer}
+nav button:hover,nav button:focus-visible{background:white;border-color:#8a432b}
+header{padding-bottom:8px}
+#images{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);margin:auto}
+#images.paired{grid-template-columns:repeat(2,minmax(0,1fr))}
+figure{margin:0;min-width:0}
+.frame{position:relative;border-radius:10px;background:#fff;box-shadow:0 0 0 1px #25210f12;overflow:hidden;scroll-margin-top:110px}
+.sheet{position:relative;margin:auto}
+.frame img{display:block;width:100%;height:min(65vh,75vw);object-fit:contain;image-orientation:from-image}
+.paired .frame img{height:min(65vh,36vw)}
+figcaption{padding:7px 2px 10px;font-size:14px}
+figcaption span{color:#78736b;font:12px/1.4 ui-monospace,monospace}
+footer{margin-top:18px;color:#66625b;font-size:13px;gap:6px}
+footer a{color:inherit;text-underline-offset:3px}
+@media(max-width:760px){#images.paired{grid-template-columns:1fr;gap:8px}.paired .frame img{height:auto;max-height:54vh}.frame img{height:auto;max-height:68vh}nav{gap:6px}nav button{font-size:13px}main{padding-top:14px}header{padding:0}}
+#images.actual .frame{max-height:65vh;overflow:auto;overscroll-behavior:contain}
+#images.actual .sheet{width:max-content}
+#images.actual .sheet img{height:auto;width:auto;max-height:none;max-width:none}
+#zoom[aria-pressed=true]{background:#272623;color:white}
+</style>
+<main>
+<header>
+  <div><div class="brand"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M2 8V2h6m4 0h6v6m0 4v6h-6m-4 0H2v-6"/><circle cx="10" cy="10" r="3" fill="currentColor" stroke="none"/></svg>ClayToFrame</div>
+  <h1>$title</h1></div>
+  <nav><button id="zoom" aria-pressed="false"></button><button id="compare" hidden></button><button id="language"></button></nav>
+</header>
+$feedback
+<div id="images">$figures</div>
+<footer><span id="instructions"></span><a id="original" target="_blank" rel="noopener"></a></footer>
+</main>
+<script>
+const get = id => document.getElementById(id);
+const langKey='ctf:language:'+location.pathname;
+try {
+  const lang=sessionStorage.getItem(langKey);
+  if (['en','zh-CN'].includes(lang)) document.documentElement.lang=lang;
+} catch {}
+let actual=false;
+const ref = document.querySelector('figure.reference');
+const original = get('original');
+original.href = document.querySelector('figure.image img').src;
+function labels() {
+  const zh = document.documentElement.lang === 'zh-CN';
+  get('zoom').textContent=actual?(zh?'适应窗口':'Fit image'):(zh?'原尺寸标注':'Actual size');
+  get('zoom').setAttribute('aria-pressed',String(actual));
+  get('language').textContent = zh ? 'English' : '中文';
+  for (const el of document.querySelectorAll('[data-role]')) {
+    el.textContent = el.dataset.role === 'image' ? (zh?'评审图':'Image') : (zh?'参考图':'Reference');
+  }
+  original.textContent = zh ? '查看原图 ↗' : 'Open original ↗';
+  get('instructions').textContent = zh ? '点编号可修改意见。按 Esc 取消，Shift + Enter 换行。' :
+    'Select a number to edit. Esc cancels. Shift + Enter adds a line.';
+  if (actual) get('instructions').textContent = zh ? '滚动查看细节。触屏上可切到「查看」移动图片，再切回「标注」选点。' :
+    'Scroll to inspect details. On touchscreens, use View to pan, then Annotate to mark a detail.';
+  if (ref) {
+    get('compare').hidden = false;
+    get('compare').textContent = ref.hidden ? (zh?'显示参考图':'Show reference') : (zh?'只看评审图':'Image only');
+    get('images').classList.toggle('paired',!ref.hidden);
+  }
+  ctfFeedback.refresh();
+}
+get('language').onclick = () => {
+  document.documentElement.lang = document.documentElement.lang === 'en' ? 'zh-CN' : 'en';
+  try {sessionStorage.setItem(langKey,document.documentElement.lang)} catch {}
+  labels();
+};
+function zoom(on) {
+  actual=on;
+  get('images').classList.toggle('actual',on);
+  labels();
+  for(const stage of document.querySelectorAll('.frame')){
+    stage.scrollLeft=(stage.scrollWidth-stage.clientWidth)/2;
+    stage.scrollTop=(stage.scrollHeight-stage.clientHeight)/2;
+  }
+}
+get('zoom').onclick=()=>zoom(!actual);
+get('compare').onclick = () => {ref.hidden = !ref.hidden; labels()};
+document.addEventListener('ctf-reveal', e => {
+  if (ref && ref.contains(e.target)) ref.hidden=false;
+  zoom(false);
+});
+labels();
+</script>
+</html>

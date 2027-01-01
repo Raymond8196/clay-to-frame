@@ -1,0 +1,106 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<style>
+.ctf {--bg:#1e201d;--fg:#f5f4ee;--muted:#b8baaf;--border:#494b43;--accent:#e9fa81;--on:#171815;font:14px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+.ctf,.ctf *,.ctf-layer *{box-sizing:border-box}
+.ctf.paper {--bg:#fff;--fg:#27231f;--muted:#69635e;--border:#dad7d0;--accent:#963e26;--on:white}
+#ctf-bar {display:flex;align-items:center;gap:9px;flex-wrap:wrap;position:sticky;top:6px;z-index:5;padding:8px 10px;margin:12px 0;border:1px solid var(--border);border-radius:10px;box-shadow:0 2px 10px #00000008}
+.ctf button {cursor:pointer;font:inherit;font-weight:550;color:var(--fg);border:1px solid var(--border);padding:7px 12px;background:transparent;border-radius:7px;line-height:1.45}
+.ctf button:hover,.ctf button:focus-visible {border-color:var(--accent);outline-offset:3px}
+.ctf button.primary,.ctf-modes button[aria-pressed=true] {color:var(--on);background:var(--accent);border-color:var(--accent)}
+.ctf button:disabled {opacity:.45;cursor:default}
+.ctf [hidden],.ctf-layer[hidden] {display:none!important}
+.ctf small,.ctf .hint {color:var(--muted);font-size:13px;line-height:1.5}
+#ctf-hint {flex:1;min-width:160px}
+#ctf-open {margin-left:auto}
+#ctf-sync {font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+#ctf-sync[data-state=ok]::before {content:"";width:7px;height:7px;border-radius:50%;background:#58aa74}
+#ctf-sync[data-state=error] {color:#e98955}
+.ctf.paper #ctf-sync[data-state=error] {color:#a43918}
+#ctf-quick {gap:6px}
+#ctf-quick button {font-size:13px;padding:6px 11px;border-radius:20px}
+#ctf-quick button:hover {color:var(--on);background:var(--accent)}
+#ctf-dialog .ctf-row .hint {flex:1;min-width:110px}
+#ctf-chooser {max-width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--bg);font:inherit;color:inherit}
+#ctf-dialog textarea {margin:0}
+#ctf-bar button {white-space:nowrap}
+.ctf-modes{display:flex;align-items:center;border-radius:8px;background:#8881;padding:2px;border:1px solid var(--border)}
+.ctf-modes button {border-color:transparent;font-size:13px;padding:5px 10px;border-radius:6px}
+#ctf-undo {font-size:13px;border:0;text-decoration:underline;text-underline-offset:3px;padding:4px}
+#ctf-dialog form .ctf-info {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#ctf-preview .ctf-pin {font-weight:500;background:transparent;box-shadow:0 0 0 2px #f76a29,0 0 0 3px white;color:#fff;text-shadow:0 1px 2px #000;font-size:16px;min-width:16px;height:16px}
+.ctf-info small{overflow-wrap:anywhere}
+.ctf-layer .ctf-point {border-radius:50%;width:0;height:0;box-shadow:none;border:0}
+.ctf-point .ctf-pin {top:-12px;left:-12px;width:24px;height:24px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 2px 7px #1117}
+.ctf-layer .ctf-point .ctf-pin:hover {transform:scale(1.12)}
+.ctf-layer .ctf-whole {border-style:dashed}
+.ctf-layer:focus-visible {outline:3px solid #ff733b;outline-offset:-3px}
+.ctf-layer .ctf-pin {touch-action:manipulation}
+.ctf-marking .ctf-target {user-select:none;-webkit-user-select:none}
+.ctf-marking img.ctf-target {transition:none!important}
+.ctf-layer {position:absolute;inset:0;overflow:hidden;z-index:3;cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
+.ctf-box {position:absolute;border:2px solid #ff733b;border-radius:3px;box-shadow:0 0 0 1px #1b151396,inset 0 0 0 1px #1b15136e;pointer-events:none}
+.ctf-box.ctf-draft {background:#ff733b22;box-shadow:0 0 0 5000px #18100b42}
+.ctf-pin {position:absolute;top:-1px;left:-1px;display:grid;place-content:center;min-width:22px;height:22px;border-radius:3px;background:#ff733b;color:#241307;box-shadow:0 1px 4px #0003;font:bold 13px/1 monospace;cursor:pointer;pointer-events:auto}
+.ctf-pin:focus-visible {outline:3px solid white}
+#ctf-dialog {width:min(590px,94vw);max-height:88dvh;padding:0;border:1px solid var(--border);border-radius:14px;box-shadow:0 16px 70px #0004;overscroll-behavior:contain}
+#ctf-dialog::backdrop {background:#11131085}
+#ctf-dialog form,#ctf-summary {display:flex;flex-direction:column;gap:14px;padding:20px;max-height:86dvh;margin:0;overflow:auto}
+#ctf-dialog h3 {margin:0 auto 0 0;font-size:18px;letter-spacing:0}
+.ctf-row {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ctf-row>strong,.ctf-row>h3,.ctf-row>.hint {margin-right:auto}
+.ctf textarea {width:100%;display:block;padding:11px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit;resize:vertical;min-height:68px}
+.ctf textarea:focus {outline:2px solid var(--accent)}
+.ctf-crop {flex:none;overflow:hidden;position:relative;background:#8881;max-width:100%;border-radius:5px}
+.ctf-crop img {position:absolute;display:block;margin:0;max-width:none;max-height:none}
+#ctf-preview {display:flex;justify-content:center;flex-shrink:0}
+#ctf-label {overflow-wrap:anywhere}
+#ctf-rows {overflow:auto;min-height:70px}
+.ctf-item {display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--border);overflow-wrap:anywhere}
+.ctf-item .ctf-row {justify-content:flex-start}
+.ctf-item button {font-size:12px;padding:4px 9px}
+.ctf-item div.comment {margin:4px 0 9px;white-space:pre-wrap}
+.ctf-item small {font-weight:600}
+#ctf-status {white-space:pre-line;overflow-wrap:anywhere}
+@media(max-width:640px){#ctf-hint {order:3;flex-basis:100%}.ctf button{padding:6px 9px}.ctf textarea{font-size:16px}#ctf-dialog form,#ctf-summary{padding:14px}#ctf-bar{gap:6px;padding:7px}#ctf-sync{order:4;font-size:12px;flex-basis:100%}#ctf-dialog .ctf-row .hint{font-size:12px}.ctf-item{grid-template-columns:70px minmax(0,1fr)}}
+@media(max-height:480px){#ctf-preview {display:none}}
+</style>
+<div class="ctf" id="ctf-bar">
+  <div class="ctf-modes">
+    <button id="ctf-view" type="button" aria-pressed="true"></button>
+    <button id="ctf-mode" type="button" aria-pressed="false"></button>
+  </div>
+  <button id="ctf-whole" type="button"></button>
+  <div class="hint" id="ctf-hint"></div>
+  <div id="ctf-sync" role="status" aria-live="polite"></div>
+  <button id="ctf-undo" hidden type="button"></button>
+  <button id="ctf-retry" hidden type="button"></button>
+  <button id="ctf-open" type="button"></button>
+  <button id="ctf-share" type="button" class="primary" hidden></button>
+  <button id="ctf-lang" type="button" hidden></button>
+</div>
+<dialog class="ctf" id="ctf-dialog" aria-labelledby="ctf-heading">
+  <form id="ctf-edit" hidden>
+    <div class="ctf-row"><h3 id="ctf-heading"></h3><button type="button" id="ctf-delete" data-msg="remove" hidden></button></div>
+    <select id="ctf-chooser" hidden></select>
+    <div id="ctf-preview"></div>
+    <div class="ctf-info"><small id="ctf-label"></small><small id="ctf-quick-help" data-msg="quickHelp"></small></div>
+    <div class="ctf-row" id="ctf-quick"></div>
+    <textarea id="ctf-text" rows="2" maxlength="2000" required></textarea>
+    <div class="ctf-row">
+      <div class="hint" data-msg="keys"></div>
+      <button type="button" id="ctf-cancel" data-msg="cancel"></button>
+      <button class="primary" id="ctf-save" data-msg="save"></button>
+    </div>
+  </form>
+  <div id="ctf-summary" hidden>
+    <div class="ctf-row"><h3 id="ctf-title"></h3><button id="ctf-close" data-msg="close"></button></div>
+    <div id="ctf-rows"></div>
+    <div class="hint" role="status" id="ctf-status"></div>
+    <textarea id="ctf-fallback" readonly hidden rows="4"></textarea>
+    <div class="ctf-row">
+      <button id="ctf-export" data-msg="export"></button>
+      <button id="ctf-copy" data-msg="copy"></button>
+      <button id="ctf-send" class="primary" data-msg="send" hidden></button>
+    </div>
+  </div>
+</dialog>
