@@ -2,6 +2,17 @@
 
 [English](README.md) · [项目首页](../../README.zh-CN.md) · [离线交互版](../index.zh-CN.html) · [宣传素材](PRESS.zh-CN.md)
 
+## 近看四个世界
+
+点击作品看近景、返修对照和对应的 Blender 建模脚本。
+
+| | |
+|---|---|
+| [![芯片上的城市，楼顶有一台微型旁轴相机](worlds/city/hero.jpg)](worlds/README.zh-CN.md#city)<br>**[代码城](worlds/README.zh-CN.md#city)**<br>在 rf.py 楼顶找上一部短片里的相机 | [![烟花下的显像管电脑与红色软盘](worlds/memory/hero.jpg)](worlds/README.zh-CN.md#memory)<br>**[1999 年的最后一分钟](worlds/README.zh-CN.md#memory)**<br>23:59，安装卡在 99%。软盘里存着什么？ |
+| [![机械鲸背着亮灯的钟楼和邮局穿过云海](worlds/whale/hero.jpg)](worlds/README.zh-CN.md#whale)<br>**[灯城夜邮](worlds/README.zh-CN.md#whale)**<br>凌晨两点二十分，谁在鲸背上守夜？ | [![陈列台上的邮轮敞开三层船舱](worlds/liner/hero.jpg)](worlds/README.zh-CN.md#liner)<br>**[泰坦尼克号剖面](worlds/README.zh-CN.md#liner)**<br>移开右舷，从大钟看到锅炉房 |
+
+[看 25 秒短片](worlds/four-worlds.zh-CN.mp4) · [四组返修对照与复拍命令](worlds/README.zh-CN.md) · [本地互动展厅](worlds/index.zh-CN.html)
+
 ## 可以复查的改拍
 
 - [一份 RF-35 工程，四个机位](rf/README.zh-CN.md#four-shots) · [灰模到成片](rf/build.jpg) · [胶卷返修](rf/film-fix.jpg)

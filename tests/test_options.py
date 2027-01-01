@@ -3,8 +3,10 @@
 
 import unittest
 from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from kit.options import camera_settings, configure_device, parse_options
+from run import render_still
 
 
 class OptionsTests(unittest.TestCase):
@@ -77,4 +79,62 @@ class OptionsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "No usable METAL"):
             configure_device(cycles, preferences, "metal")
         self.assertEqual(configure_device(cycles, preferences, None), ("CPU", ["CPU"]))
+        self.assertEqual(cycles.device, "CPU")
+
+    def test_auto_only_selects_supported_platform_backends(self):
+        for platform, expected in (
+            ("darwin", "METAL"),
+            ("linux", "OPTIX"),
+            ("win32", "CPU"),
+        ):
+            with (
+                self.subTest(platform=platform),
+                patch("kit.options.sys.platform", platform),
+            ):
+                device = SimpleNamespace(
+                    type=expected, name="present", id="a", meets_driver_requirement=True
+                )
+                prefs = SimpleNamespace(
+                    devices=[device], get_devices_for_type=Mock(return_value=[device])
+                )
+                cycles = SimpleNamespace()
+                self.assertEqual(
+                    configure_device(cycles, prefs, "auto"), (expected, ["present"])
+                )
+                prefs.get_devices_for_type.assert_called_once_with(expected)
+                self.assertEqual(cycles.device, "CPU" if expected == "CPU" else "GPU")
+
+    @patch("kit.options.sys.platform", "linux")
+    def test_auto_can_recover_from_missing_devices_and_driver_errors(self):
+        for result in ([], RuntimeError("driver unavailable")):
+            with self.subTest(result=result):
+                prefs = SimpleNamespace(
+                    get_devices_for_type=Mock(side_effect=[result, []])
+                )
+                cycles = SimpleNamespace()
+                self.assertEqual(
+                    configure_device(cycles, prefs, "auto"), ("CPU", ["CPU"])
+                )
+                self.assertEqual(cycles.device, "CPU")
+
+    def test_only_auto_retries_a_failed_gpu_render_once(self):
+        prefs = SimpleNamespace(get_devices_for_type=lambda kind: [])
+        selection = ("METAL", ["GPU"])
+        for gpu, initial, attempts in (
+            ("auto", "GPU", 2),
+            ("metal", "GPU", 1),
+            ("auto", "CPU", 1),
+            (None, "CPU", 1),
+        ):
+            with self.subTest(gpu=gpu, initial=initial):
+                render = Mock(side_effect=RuntimeError("render failed"))
+                cycles = SimpleNamespace(device=initial)
+                with self.assertRaisesRegex(RuntimeError, "render failed"):
+                    render_still(render, cycles, prefs, gpu, selection)
+                self.assertEqual(render.call_count, attempts)
+        render = Mock(side_effect=[RuntimeError("kernel failed"), None])
+        cycles = SimpleNamespace(device="GPU")
+        self.assertEqual(
+            render_still(render, cycles, prefs, "auto", selection), ("CPU", ["CPU"])
+        )
         self.assertEqual(cycles.device, "CPU")

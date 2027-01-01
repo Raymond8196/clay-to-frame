@@ -17,4 +17,7 @@ Use procedural geometry when the shape can be described by construction rules. J
 | Trees | Distant conifers and a courtyard olive have been tried. Consider a specialist generator for close-ups. | Courtyard |
 | Faces | Use scans or a human base mesh. Procedural facial anatomy failed in the included study. | Head |
 | Distant people and vehicles | Restrict these to defocused backgrounds. Vary stride and umbrella angles. | Rain |
-| Animals | Untested. Prefer a suitable existing model. | No study |
+| Data-driven miniatures | Use stable plots and random streams per ID. Check competing rooftop rules. | [City of Code](../docs/gallery/worlds/README.md#city) |
+| Period desks and lettering | Ground the date in the props. Inspect screen curvature, bezel depth and key legends. | [The Last Minute of 1999](../docs/gallery/worlds/README.md#memory) |
+| Mechanical miniatures and cutaways | For static models, space windows per bay and isolate removable shells. Match the camera for comparisons. | [Night Mail](../docs/gallery/worlds/README.md#whale), [Titanic](../docs/gallery/worlds/README.md#liner) |
+| Realistic animals | Untested. Prefer a suitable existing model. | The mechanical whale and cat figurine are stylized. |

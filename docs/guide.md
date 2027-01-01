@@ -27,6 +27,8 @@ Open `out/journal/index.html` to compare rounds. Each render archives a PNG and 
 
 Use `cam=macro` for the lens close-up, `cam=film` for the canister, `w=640` for width, `spp=16` for samples, `ev=0.5` for exposure or `blend=rf.blend` to save an editable project. The latest Daybreak and Courtyard renders used `gpu=optix` on Linux with an RTX 3070. A small `gpu=metal` render has also been tested on macOS with Blender 5.3.1. CUDA is untested. An explicit GPU request enables only compatible devices on that backend and fails before scene construction if none are available. Omit `gpu` for CPU rendering.
 
+The skill uses `gpu=auto` by default. It tries Metal on macOS or OptiX on Linux, then uses CPU if no compatible device is found. If Cycles raises a GPU render error in auto mode, it retries once on CPU without rebuilding the scene. Check `backend` and `devices` in `rounds.json` for the actual device.
+
 ### Bilingual journals
 
 Each export includes English and Simplified Chinese in one offline `index.html`. Use the top-right link to switch while comparing frames. The reference, selected frame and divider stay in place. The initial language follows `--lang` (default `en`). Append `#en` or `#zh-CN` to open a specific language.
@@ -90,7 +92,25 @@ Omit the flag to rebuild crops while retaining the draft. The default crops cove
 
 ## Use as an agent skill
 
-After [installing the dependencies](../README.md#quick-start), run the relevant pair of commands from the repository root. Link the entire checkout so the agent can find the scripts and references. Check for an existing installation first.
+Paste the [install request](../README.md) into a coding agent with shell access, or use the commands below. You need access to the repository, Git, and Python 3.9+ with [uv](https://docs.astral.sh/uv/) or CPython 3.13 with venv and pip. Use a macOS or Linux machine with a compatible bpy wheel. Review the source before running it. The skill executes Python with your local permissions.
+
+### Lightweight install
+
+Choose one destination. Leave any existing skill in place. For Claude Code change `.agents` to `.claude`.
+
+```bash
+skill="$HOME/.agents/skills/clay-to-frame"
+git clone --depth 1 --filter=blob:none --sparse https://github.com/Raymond8196/clay-to-frame.git "$skill" &&
+  python3 "$skill/install.py"
+```
+
+On GitHub this skips the gallery images, videos and archived scripts. The Blender wheel still requires a large download. If a skill installer checked out only the root files, run the same `install.py` inside that installation. It expands an empty Git sparse selection at the installed revision. A copy of `SKILL.md` alone is incomplete. A full checkout also works.
+
+The installer creates a private `.venv`, installs the pinned dependencies and checks them. With uv it can fetch CPython 3.13. Without uv it uses a local Python 3.13 and pip. It renders a 160 × 90 mug, checks the pixels and builds a temporary journal. The preview stays at `.venv/clay-to-frame.png`. No rounds are added to your project. Run the installer again after updates. Add `--recheck` to repeat the render after a driver or hardware change. On Linux, check the reported missing library against the Ubuntu packages printed on failure.
+
+### Link an existing checkout
+
+From the root of a trusted checkout, run `python3 install.py` and then **one** pair of commands below. Check for an existing installation first.
 
 ```bash
 # Codex

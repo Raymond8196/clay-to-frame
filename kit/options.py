@@ -4,6 +4,7 @@
 """Validate the key=value CLI before building a potentially expensive scene."""
 
 import math
+import sys
 
 DEFAULTS = {"clay": (960, 16), "look": (1100, 40), "final": (1920, 160)}
 OPTIONS = {
@@ -82,6 +83,14 @@ def camera_settings(scene, options):
 
 
 def configure_device(cycles, preferences, gpu):
+    if gpu and gpu.lower() == "auto":
+        backend = {"darwin": "metal", "linux": "optix"}.get(sys.platform)
+        if backend:
+            try:
+                return configure_device(cycles, preferences, backend)
+            except (OptionError, RuntimeError) as exc:
+                print(f"gpu=auto ({backend}): {exc}. Using CPU.", file=sys.stderr)
+        gpu = None
     if gpu is None:
         cycles.device = "CPU"
         devices = preferences.get_devices_for_type("CPU")

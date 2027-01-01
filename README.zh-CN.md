@@ -4,13 +4,34 @@
 
 **让 AI 用 Blender 搭景。** 想换个角度？打开同一份工程，接着拍。模型、Python 脚本和每轮过程稿都可以留下来。
 
-[看 15 秒短片](docs/gallery/short.zh-CN.mp4) · [本地试跑](#在本机跑示例) · [一句话创作](#从一句话开始) · [作品集](docs/gallery/README.zh-CN.md)
+**安装** · 在 macOS 或 Linux 上，把这句话发给 Codex 或 Claude Code。
+
+`把 https://github.com/Raymond8196/clay-to-frame 轻量安装为我的个人技能，并运行自检。`
+
+**创作** · 在自己的项目里开一个新会话。
+
+`$clay-to-frame 做一只放在雨天窗边的蓝釉陶杯，把 Blender 工程和每轮过程稿保存在当前项目里。`
+
+Claude Code 用 `/clay-to-frame`。[环境要求与手动安装](docs/guide.zh-CN.md#作为-ai-技能使用)
+
+[看 15 秒短片](docs/gallery/short.zh-CN.mp4) · [本地试跑](#在本机跑示例) · [一句话创作](#从一句话开始) · [近看四个世界](#近看四个世界) · [作品集](docs/gallery/README.zh-CN.md)
 
 [![同一份 RF-35 工程的主视角、俯拍、镜头特写和胶卷特写](docs/gallery/rf/shots.jpg)](docs/gallery/rf/README.zh-CN.md#four-shots)
 
 **一份工程，四个机位。** 重新打开 `rf.blend`，只调相机，其余 629 个物体的位置、旋转和缩放都没变。[自己拍这四张](docs/gallery/rf/README.zh-CN.md#four-shots) · [看 44 秒制作过程](docs/gallery/demo.zh-CN.mp4)
 
-### 胶卷上的 1 去哪了？
+## 近看四个世界
+
+这次把 RF-35 缩小，放到了代码城的屋顶。点开任意一张图，能看到特写、返修前后和可复拍的 Python 脚本。
+
+| | |
+|---|---|
+| [![芯片上的城市，楼顶有一台微型旁轴相机](docs/gallery/worlds/city/hero.jpg)](docs/gallery/worlds/README.zh-CN.md#city)<br>**[代码城](docs/gallery/worlds/README.zh-CN.md#city)**<br>在 rf.py 楼顶找上一部短片里的相机 | [![烟花下的显像管电脑与红色软盘](docs/gallery/worlds/memory/hero.jpg)](docs/gallery/worlds/README.zh-CN.md#memory)<br>**[1999 年的最后一分钟](docs/gallery/worlds/README.zh-CN.md#memory)**<br>23:59，安装卡在 99%。软盘里存着什么？ |
+| [![机械鲸背着亮灯的钟楼和邮局穿过云海](docs/gallery/worlds/whale/hero.jpg)](docs/gallery/worlds/README.zh-CN.md#whale)<br>**[灯城夜邮](docs/gallery/worlds/README.zh-CN.md#whale)**<br>凌晨两点二十分，谁在鲸背上守夜？ | [![陈列台上的邮轮敞开三层船舱](docs/gallery/worlds/liner/hero.jpg)](docs/gallery/worlds/README.zh-CN.md#liner)<br>**[泰坦尼克号剖面](docs/gallery/worlds/README.zh-CN.md#liner)**<br>移开右舷，从大钟看到锅炉房 |
+
+[看 25 秒短片](docs/gallery/worlds/four-worlds.zh-CN.mp4) · [四组返修对照与复拍命令](docs/gallery/worlds/README.zh-CN.md) · [本地互动展厅](docs/gallery/worlds/index.zh-CN.html)
+
+## 胶卷上的 1 去哪了？
 
 [![第 06 轮缺了一笔，第 07 轮恢复完整的 135-36](docs/gallery/rf/film-fix.jpg)](docs/gallery/rf/film-fix.jpg)
 
@@ -18,7 +39,7 @@
 
 [RF-35 的 14 轮记录](docs/gallery/rf/README.zh-CN.md)只统计成功渲染。重建参考了早期成图，作者此前看过旧脚本。上面的四个机位是后来补拍的。
 
-### 只改挂钟时间，保留整条街
+## 只改挂钟时间，保留整条街
 
 [![同一间钟表店，挂钟从 10:10 调到 4:40，下面是表盘放大对照](docs/gallery/clock/change.jpg)](docs/gallery/clock/README.zh-CN.md)
 
@@ -26,12 +47,9 @@
 
 ## 精选场景
 
-| | |
-|---|---|
-| [![破晓时的雪线和岩层](docs/gallery/alpine.jpg)](docs/gallery/alpine.jpg)<br>**破晓** · [27 轮记录](docs/gallery/studies/README.zh-CN.md#alpine) | [![阳光下的灰泥拱廊与水波](docs/gallery/courtyard.jpg)](docs/gallery/courtyard.jpg)<br>**花影庭院** · [21 轮记录](docs/gallery/studies/README.zh-CN.md#courtyard) |
-| [![棱纹玻璃香水瓶](docs/gallery/amber.jpg)](docs/gallery/amber.jpg)<br>**琥珀** · [商品场景源码](scenes/amber.py) | [![雨天咖啡馆窗边的杯子和书](docs/gallery/rain.jpg)](docs/gallery/rain.jpg)<br>**雨天窗边** · [把焦点移到玻璃上](docs/gallery/rain_drops.jpg) |
+[破晓](docs/gallery/alpine.jpg)（[27 轮](docs/gallery/studies/README.zh-CN.md#alpine)） · [花影庭院](docs/gallery/courtyard.jpg)（[21 轮](docs/gallery/studies/README.zh-CN.md#courtyard)） · [琥珀](docs/gallery/amber.jpg)（[源码](scenes/amber.py)） · [雨天窗边](docs/gallery/rain.jpg) · [焦点移到玻璃](docs/gallery/rain_drops.jpg) · [海上烟花](docs/gallery/fireworks.jpg)
 
-[完整作品集与源码](docs/gallery/README.zh-CN.md) · [海上烟花](docs/gallery/fireworks.jpg) · [宣传包](docs/gallery/PRESS.zh-CN.md) · 下载仓库后可在本地打开[交互作品集](docs/index.zh-CN.html)。
+[完整作品集与源码](docs/gallery/README.zh-CN.md) · [宣传包](docs/gallery/PRESS.zh-CN.md) · 下载仓库后可在本地打开[交互作品集](docs/index.zh-CN.html)。
 
 ## 快速开始
 
@@ -77,7 +95,7 @@ python page.py scenes/rounds out/journal --lang zh-CN
 
 ## 能力边界
 
-[人头实验](docs/gallery/head.jpg)的五官结构失真。写实人脸建议使用扫描或人体底模。动物尚未测试。样例通过看图验收，没有逐一对照实拍照片。
+[人头实验](docs/gallery/head.jpg)的五官结构失真。写实人脸建议使用扫描或人体底模。写实动物尚未测试。样例通过看图验收，没有逐一对照实拍照片。
 
 ## 运行测试
 
