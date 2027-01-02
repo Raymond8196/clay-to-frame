@@ -19,6 +19,8 @@ The CLI defaults to English. Use `lang=zh-CN` in `run.py` or `--lang zh-CN` in `
 
 ## Document a build
 
+Working with an existing project? [Separate material and lighting changes in four renders](retakes.md).
+
 Render the blockout, then capture each actual refinement from a consistent hero view. Add `note="specific change"` to each command. In the scene archive keep a `process.md` with round numbers, commands, observations and decisions. Save the original PNGs and scripts. For grading add `raw=keep` each time to retain a numbered multilayer EXR. Budget extra disk space per pass. Use the original images for publication, as the gallery uses previews.
 
 Open `out/journal/index.html` to compare rounds. Each render archives a PNG and the exact scene script it ran. A per-scene lock rejects a second render of the same scene while allowing other scenes to run. By default only the latest raw image is kept in `last.exr`.
