@@ -95,6 +95,8 @@ python page.py scenes/rounds out/journal --lang zh-CN
 
 单张图片也能[点选、框选或评价整图](docs/guide.zh-CN.md#框选反馈)。用 `python feedback.py serve render.png --lang zh-CN` 打开。希望 Agent 接着改图时，让它运行 `python feedback.py serve render.png --lang zh-CN --once --crops --timeout 600` 并等待。点 **提交反馈** 就能把意见和局部图交回当前任务。
 
+改拍已有场景时，用[四张图对照材质和光照](docs/retakes.zh-CN.md)，看同一处材质修改在两套光照下的效果。
+
 [完整指南与 pip 安装](docs/guide.zh-CN.md) · [中文工作流程](references/workflow.zh-CN.md) · [经验清单](references/pitfalls.md) · [场景模板](scenes/template.py)
 
 ## 能力边界

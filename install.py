@@ -84,6 +84,7 @@ def prepare_checkout(root):
                 "/references/",
                 "/docs/**/*.md",
                 "/tools/rf_views.py",
+                "/tools/check_passes.py",
                 cwd=root,
             )
     missing = [name for name in REQUIRED if not (root / name).is_file()]

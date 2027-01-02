@@ -9,7 +9,16 @@ from PIL import Image, ImageChops, ImageStat
 
 PASSES = "AMLB"
 PAIRS = ("AM", "AL", "LB", "MB", "AB")
-SETTINGS = ("w", "h", "spp", "ev", "develop", "backend", "blender_version", "kit_sha256")
+SETTINGS = (
+    "w",
+    "h",
+    "spp",
+    "ev",
+    "develop",
+    "backend",
+    "blender_version",
+    "kit_sha256",
+)
 
 
 def settings(path, size, journals):
@@ -45,10 +54,16 @@ def compare(root, group, journals):
             raise ValueError(f"{key} reuses an image path")
         paths.add(path)
         with Image.open(path) as image:
-            if image.format != "PNG" or image.mode != "RGB" or "transparency" in image.info:
+            if (
+                image.format != "PNG"
+                or image.mode != "RGB"
+                or "transparency" in image.info
+            ):
                 raise ValueError(f"{name}: expected an opaque RGB PNG")
             if image.is_animated or image.getexif().get(274, 1) != 1:
-                raise ValueError(f"{name}: expected a single frame in display orientation")
+                raise ValueError(
+                    f"{name}: expected a single frame in display orientation"
+                )
             if key != "A" and image.size != images["A"].size:
                 raise ValueError(f"{key} and A have different dimensions")
             if journals is not None:
@@ -84,10 +99,20 @@ def check(manifest, check_rounds=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("manifest", type=Path, help="JSON listing four PNG paths per view")
-    parser.add_argument("--check-rounds", action="store_true", help="Compare adjacent rounds.json settings")
+    parser.add_argument(
+        "manifest", type=Path, help="JSON listing four PNG paths per view"
+    )
+    parser.add_argument(
+        "--check-rounds",
+        action="store_true",
+        help="Compare adjacent rounds.json settings",
+    )
     args = parser.parse_args()
     try:
-        print(json.dumps(check(args.manifest, args.check_rounds), ensure_ascii=False, indent=2))
+        print(
+            json.dumps(
+                check(args.manifest, args.check_rounds), ensure_ascii=False, indent=2
+            )
+        )
     except (ValueError, OSError) as error:
         parser.error(str(error))

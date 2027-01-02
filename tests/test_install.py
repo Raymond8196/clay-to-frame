@@ -89,7 +89,12 @@ class InstallTests(unittest.TestCase):
 
         git("init", "-q")
         git("config", "uploadpack.allowFilter", "true")
-        for item in (*install.REQUIRED, "docs/guide.md", "docs/gallery/test.jpg"):
+        for item in (
+            *install.REQUIRED,
+            "docs/guide.md",
+            "docs/gallery/test.jpg",
+            "tools/check_passes.py",
+        ):
             path = source / item
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(item, encoding="utf-8")
@@ -125,6 +130,7 @@ class InstallTests(unittest.TestCase):
         install.prepare_checkout(skill)
         self.assertTrue((skill / "kit/options.py").is_file())
         self.assertTrue((skill / "docs/guide.md").is_file())
+        self.assertTrue((skill / "tools/check_passes.py").is_file())
         self.assertFalse((skill / "docs/gallery/test.jpg").exists())
         self.assertIn(
             "?" + media,
