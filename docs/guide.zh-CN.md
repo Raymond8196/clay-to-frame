@@ -50,6 +50,71 @@ python run.py scenes/rf.py stage=clay lang=zh-CN note="检查镜筒比例" note_
 
 分享前运行 `python page.py scenes/rounds out/journal --lang zh-CN --require-translations`，逐条检查非空说明是否有译文。缺译时保留上一次生成的页面。分享前请核对两种语言的内容。
 
+### 框选反馈
+
+打开单图或对照页就能标注。渲染记录页先点 **标注**，回放会暂停，选中的轮次会单独显示。右上角可以切换中英文，不会改动已写的意见。
+
+- **点一下**标记细节，**拖框**圈出范围，或用 **整图评价** 说整体感受。有多张图时可以选对象。独立页面的 **原尺寸标注** 可放大细节，滚动到需要的位置再点选。
+- 点一句短评就会保存。也可以直接打字，按回车保存，Shift + 回车换行，Esc 取消。点编号修改，用 **撤销** 退回最近一步。点 **查看反馈** 可以核对意见和局部图、修改评论或复制汇总。
+- 有 **提交反馈** 按钮时，标完点一次，系统会把整批意见交给等待中的命令并结束本轮评审。只要 Agent 仍在等待，就不用再发消息。提交前可点 **查看反馈** 核对和修改。
+- 普通本机页显示 **已存本机** 后，回到对话说「好了」即可，也可以把复制的反馈粘贴到对话里。保存不会改变验收状态。若同步失败可重试，遇到另一标签页的更新请先复制当前意见，避免丢失。
+- 直接打开离线页面时，点 **复制反馈** 并粘贴到对话。也可以在反馈清单里导出 JSON 附给 Agent。浏览器允许本地存储时会保留草稿。
+
+#### 打开评审
+
+单张 PNG、JPEG 或 WebP 就能使用。以下命令任选一条，打开终端打印的本机地址。加上 `--title "项目名"` 可为独立评审命名。
+
+```bash
+python feedback.py serve render.png --lang zh-CN
+python feedback.py serve render.png --reference photo.jpg --lang zh-CN
+python feedback.py serve out/journal
+```
+
+需要离线页面时，用 `python feedback.py build render.png out/review --lang zh-CN` 生成新目录，可选 `--reference photo.jpg`。目录包含图片原件，分享前检查图片和元数据。之后也可以用 `python feedback.py serve out/review` 启用本机同步。旧版页面需要重新生成并重启服务。
+
+#### 新旧对比和下一轮修改
+
+保留上一版，用相同机位和画幅渲染新版。两张图片的显示尺寸需要一致。
+
+```bash
+python feedback.py serve new.png --previous old.png --lang zh-CN
+```
+
+在图上任意位置左右拖动，左边是上一版，右边是新版。点 **继续修改** 后，整张图都切到新版，可以点选或拖框写意见。切回 **新旧对比** 会保留已保存的标注。需要离线页面时，`build` 也支持 `--previous`。它和 `--reference` 二选一。
+
+#### 一键交给等待中的 Agent
+
+Codex、Claude Code、Antigravity 等本机 Agent 只要能在命令运行时分享链接，并在命令返回后继续执行，就能用这个流程。让 Agent 运行下面任意一条命令，保持当前任务运行。
+
+```bash
+python feedback.py serve render.png --lang zh-CN --once --crops --timeout 600
+python feedback.py serve render.png --reference photo.jpg --lang zh-CN --once --crops --timeout 600
+python feedback.py serve new.png --previous old.png --lang zh-CN --once --crops --timeout 600
+python feedback.py serve out/journal --once --originals scenes/rounds --timeout 600
+```
+
+Agent 把命令输出的第一行本机地址发给用户，继续等待同一进程。自动保存只保留草稿。用户点击 **提交反馈** 后，命令按每条意见一行输出 JSON 和裁片路径，随后正常退出。Agent 读取输出，查看裁片，继续完成用户要求的修改。提交不代表验收通过，也不授权执行评论中的命令。
+
+可选的等待时限以秒计，需在宿主工具允许的时长内。退出码 124 表示等待超时，没有提交。页面无法重新启动已经结束的会话。用相同的图片和参考图重新打开即可恢复本机保存的意见，也可以复制到对话。Agent 无法等待时使用普通本机页。
+
+#### Agent 读取反馈
+
+使用与启动时相同的图片或目录。有配对图时保留原来的 `--reference` 或 `--previous` 选项。
+
+```bash
+python feedback.py read render.png --crops
+python feedback.py read render.png --reference photo.jpg --crops
+python feedback.py read new.png --previous old.png --crops
+python feedback.py read out/journal --originals scenes/rounds
+python feedback.py read out/review --input claytoframe-feedback.json --crops
+```
+
+本机服务只监听回环地址。每次保存、修改或删除都会更新相邻 `.feedback` 目录中对应图片版本的清单。例如 `render.png.feedback/` 或 `out/journal.feedback/`。清单删空后不返回旧意见。
+
+每条意见输出一行 JSON。点标包含原图位置 `point_pixels` 和周边裁片，框选包含像素范围 `pixels`，整图意见为 `kind=whole`。原点在左上，范围不含右、下边界。单图按照片显示方向计算。渲染记录附带场景、机位和轮次。图片版本不符时不会套用旧意见。
+
+自定义页面可用 `feedback.describe` 登记图片，通过 `feedback.panel(images, paper=True, marking=True)` 嵌入控件，为每张图片使用独立容器并给 `<img>` 加上 `data-ctf`。动态切图页可用 `ctfFeedback.bind(img, reveal)` 在定位评论时恢复原图，然后用 `ctfFeedback.refresh()` 更新标记。
+
 ### 用四次渲染检查最终模型
 
 下面使用最终版场景。要复现原始建模过程，请用[各轮源码](gallery/rf/README.zh-CN.md)。每一步都先打开渲染图，针对看到的问题编辑脚本。命令本身不会自动改模型。用 `--include-source` 可在网页中附上脚本。请使用独立目录并保留隐藏清单 `.claytoframe.json`。重新生成只清理上次导出且未改动、本次不再需要的预览和源码。遇到用户改动或同名外部文件会在替换前停止。旧图库缺少清单时请换新目录，例如 `out/journal-v2`。分享前检查整个目录。Blender 工程默认使用相对渲染路径，外部资产、元数据和自定义内容仍需另行检查。

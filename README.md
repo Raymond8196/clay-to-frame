@@ -93,6 +93,8 @@ Refresh the journal to see both camera views. Switch languages at the top of the
 
 Final renders use visual self-review by default. Add `review=high` to `stage=final` for [three independent reviews and blind comparison](docs/guide.md#review-a-candidate). The review setting leaves render quality and sampling unchanged.
 
+Use [pins, regions or whole-image feedback](docs/guide.md#image-feedback) with `python feedback.py serve render.png`. For a live agent review, have the agent run `python feedback.py serve render.png --once --crops --timeout 600` and wait. Click **Submit feedback** to return all notes and crops to that running task.
+
 [User guide and pip setup](docs/guide.md) · [Agent workflow](references/workflow.en.md) · [Field notes](references/pitfalls.en.md) · [Scene template](scenes/template.py)
 
 ## Limits
