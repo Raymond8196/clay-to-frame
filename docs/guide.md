@@ -61,6 +61,16 @@ python feedback.py serve out/journal
 
 For offline use, run `python feedback.py build render.png out/review` with an optional `--reference photo.jpg`. This creates a new directory containing original files. Check images and metadata before sharing. Use `python feedback.py serve out/review` to enable local saves later. Rebuild older pages and restart the server to use updated controls.
 
+#### Compare renders and start another round
+
+Keep the previous render. Use the same framing and displayed dimensions for the new one.
+
+```bash
+python feedback.py serve new.png --previous old.png
+```
+
+Drag anywhere on the image to reveal the previous render on the left and the new render on the right. Choose **Revise this version** to pin a detail or draw a box on the new render. Switch back to **Compare** to check a change without losing saved notes. Offline pages built with `build` also support `--previous`. Choose either `--previous` or `--reference`.
+
 #### Return feedback to a waiting agent
 
 A local agent such as Codex, Claude Code or Antigravity can use this flow if it can share a link while a terminal command is running and continue on command completion. Have it run one of these commands and keep the current task active.
@@ -68,6 +78,7 @@ A local agent such as Codex, Claude Code or Antigravity can use this flow if it 
 ```bash
 python feedback.py serve render.png --once --crops --timeout 600
 python feedback.py serve render.png --reference photo.jpg --once --crops --timeout 600
+python feedback.py serve new.png --previous old.png --once --crops --timeout 600
 python feedback.py serve out/journal --once --originals scenes/rounds --timeout 600
 ```
 
@@ -77,11 +88,12 @@ The optional timeout is in seconds. Exit code 124 means nothing was submitted. K
 
 #### Read feedback as an agent
 
-Use the same image or directory as the server. Include the same `--reference` when applicable.
+Use the same image or directory as the server. Keep the same `--reference` or `--previous` option when applicable.
 
 ```bash
 python feedback.py read render.png --crops
 python feedback.py read render.png --reference photo.jpg --crops
+python feedback.py read new.png --previous old.png --crops
 python feedback.py read out/journal --originals scenes/rounds
 python feedback.py read out/review --input claytoframe-feedback.json --crops
 ```

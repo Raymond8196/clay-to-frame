@@ -11,10 +11,15 @@ const ctfFeedback = (() => {
   const local = !!document.querySelector('meta[name="ctf-inbox"][content="local"]');
   const auto = local && !!document.querySelector('meta[name="ctf-sync"][content="auto"]');
   const session = document.querySelector('meta[name="ctf-session"]')?.content;
-  const storageKey = 'ctf:comments:1:' + location.pathname;
+  const comparing = images.some(im=>im.side==='previous' && im.readonly);
+  const edition = comparing ? ':' + images.map(im=>im.sha256).join(':') : '';
+  const storageKey = 'ctf:comments:1:' + location.pathname + edition;
   const i18n = {
     en: {
       start:'Annotate', stop:'View', undo:'Undo', list:'Feedback', viewNotes:'View feedback', limit:'Up to 200 notes per review.',
+      compare:'Compare', revise:'Revise this version', drag:'Drag anywhere on the image to compare. Choose “Revise this version” to mark the new render.',
+      reviseHint:'Mark the new render. Switch to Compare at any time without losing notes.',
+      compared:'You can still drag to compare. Add further notes when the next render is ready.',
       help:'Choose Annotate to mark a detail or comment on the whole image.',
       draw:'Click to pin or drag a box. Choose a quick note or type your own.',
       whole:'Whole image', point:'Point', box:'Region', keys:'Enter to save · Shift + Enter for a new line',
@@ -41,6 +46,9 @@ const ctfFeedback = (() => {
     },
     'zh-CN': {
       start:'标注', stop:'查看', undo:'撤销', list:'反馈', viewNotes:'查看反馈', limit:'每次评审最多保存 200 条意见。',
+      compare:'新旧对比', revise:'继续修改', drag:'在图上左右拖动对比。点「继续修改」可在新版上标注。',
+      reviseHint:'在新版上点选或拖框。随时切回「新旧对比」，意见会保留。',
+      compared:'仍可拖动对比。等下一版渲染完成后，就能继续标注。',
       help:'点「标注」可指出细节，也可以直接评价整张图。',
       draw:'点一下或拖框，选一句短评，也可以自己写。',
       whole:'整图评价', point:'标记点', box:'选区', keys:'回车保存 · Shift + 回车换行',
@@ -185,7 +193,10 @@ const ctfFeedback = (() => {
     const status=error || (submitted?'submitted':submitting?'submitting':loading?'loading':
       auto ? (writing || pending ? 'saving':revision && rows.length?'sync':'ready'):
       copied?'copied':rows.length?'draft':'');
-    const hint=submitted ? ui.finished : submitting ? '' : status==='sync' ? (session ? ui.waiting : ui.next) : marking ? ui.draw : ui.help;
+    let hint=comparing ? (marking ? ui.reviseHint : ui.drag) : (marking ? ui.draw : ui.help);
+    if(submitted) hint=comparing ? ui.compared : ui.finished;
+    else if(submitting) hint='';
+    else if(status==='sync') hint=session ? ui.waiting : ui.next;
     el('hint').textContent=[hint,volatile ? ui.volatile : '',outdated.length ? ui.stale : ''].filter(Boolean).join(' ');
     el('sync').textContent=ui[status] || '';
     el('sync').dataset.state=error?'error':status==='sync' || submitted?'ok':'';
@@ -194,7 +205,7 @@ const ctfFeedback = (() => {
     el('share').hidden=!rows.length || (auto && !error);
     el('share').textContent=ui.copyNow;
     for (const button of [el('submit'),el('send')]) {
-      button.hidden=!session || submitted || !!error;
+      button.hidden=!session || submitted || !!error || (comparing && !marking && !rows.length);
       button.disabled=status!=='sync';
       button.textContent=submitting ? ui.submitting : ui.send;
     }
@@ -375,8 +386,9 @@ const ctfFeedback = (() => {
     const locked=loading || submitting || submitted;
     el('whole').disabled=locked;
     el('mode').disabled=locked;
-    el('mode').textContent=ui.start;
-    el('view').textContent=ui.stop;
+    el('mode').textContent=comparing ? ui.revise : ui.start;
+    el('view').textContent=comparing ? ui.compare : ui.stop;
+    el('whole').hidden=comparing && !marking;
     el('view').disabled=locked;
     el('view').setAttribute('aria-pressed',String(!marking));
     el('undo').textContent=ui.undo;
@@ -384,6 +396,7 @@ const ctfFeedback = (() => {
     el('mode').setAttribute('aria-pressed',String(marking));
     el('open').textContent=ui.viewNotes+' · '+rows.length;
     el('open').disabled=locked || !rows.length;
+    el('open').hidden=comparing && !marking && !rows.length;
     progress();
     dialog.querySelectorAll('[data-msg]').forEach(n => n.textContent=ui[n.dataset.msg]);
     views.forEach(v=>v.paint());
@@ -526,6 +539,7 @@ const ctfFeedback = (() => {
       await post('',{revision});
       submitted=true;
       document.documentElement.classList.add('ctf-submitted');
+      if (comparing) mode(false);
       document.dispatchEvent(new Event('ctf-submitted'));
     } catch (e) {
       error=e.message==='409'?'conflict':'unconfirmed';

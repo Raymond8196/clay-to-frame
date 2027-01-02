@@ -72,6 +72,16 @@ python feedback.py serve out/journal
 
 需要离线页面时，用 `python feedback.py build render.png out/review --lang zh-CN` 生成新目录，可选 `--reference photo.jpg`。目录包含图片原件，分享前检查图片和元数据。之后也可以用 `python feedback.py serve out/review` 启用本机同步。旧版页面需要重新生成并重启服务。
 
+#### 新旧对比和下一轮修改
+
+保留上一版，用相同机位和画幅渲染新版。两张图片的显示尺寸需要一致。
+
+```bash
+python feedback.py serve new.png --previous old.png --lang zh-CN
+```
+
+在图上任意位置左右拖动，左边是上一版，右边是新版。点 **继续修改** 后，整张图都切到新版，可以点选或拖框写意见。切回 **新旧对比** 会保留已保存的标注。需要离线页面时，`build` 也支持 `--previous`。它和 `--reference` 二选一。
+
 #### 一键交给等待中的 Agent
 
 Codex、Claude Code、Antigravity 等本机 Agent 只要能在命令运行时分享链接，并在命令返回后继续执行，就能用这个流程。让 Agent 运行下面任意一条命令，保持当前任务运行。
@@ -79,6 +89,7 @@ Codex、Claude Code、Antigravity 等本机 Agent 只要能在命令运行时分
 ```bash
 python feedback.py serve render.png --lang zh-CN --once --crops --timeout 600
 python feedback.py serve render.png --reference photo.jpg --lang zh-CN --once --crops --timeout 600
+python feedback.py serve new.png --previous old.png --lang zh-CN --once --crops --timeout 600
 python feedback.py serve out/journal --once --originals scenes/rounds --timeout 600
 ```
 
@@ -88,11 +99,12 @@ Agent 把命令输出的第一行本机地址发给用户，继续等待同一�
 
 #### Agent 读取反馈
 
-使用与启动时相同的图片或目录。有配对图时保留 `--reference`。
+使用与启动时相同的图片或目录。有配对图时保留原来的 `--reference` 或 `--previous` 选项。
 
 ```bash
 python feedback.py read render.png --crops
 python feedback.py read render.png --reference photo.jpg --crops
+python feedback.py read new.png --previous old.png --crops
 python feedback.py read out/journal --originals scenes/rounds
 python feedback.py read out/review --input claytoframe-feedback.json --crops
 ```

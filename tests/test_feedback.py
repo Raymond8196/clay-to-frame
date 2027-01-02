@@ -194,6 +194,14 @@ class StandaloneFeedbackTests(unittest.TestCase):
         Image.new("RGB", (400, 200), "red").save(self.image)
 
     def test_wait_command_returns_only_submitted_notes_and_crops(self):
+        self.check_submission()
+
+    def test_submit_next_round_uses_current_render(self):
+        previous = self.root / "before.png"
+        Image.new("RGB", (400, 200), "blue").save(previous)
+        self.check_submission(previous)
+
+    def check_submission(self, previous=None):
         # Act as a CLI agent. The link is available before the command completes.
         with subprocess.Popen(
             [
@@ -201,6 +209,7 @@ class StandaloneFeedbackTests(unittest.TestCase):
                 feedback.__file__,
                 "serve",
                 self.image,
+                *(["--previous", previous] if previous else []),
                 "--once",
                 "--crops",
                 "--timeout",
@@ -244,8 +253,11 @@ class StandaloneFeedbackTests(unittest.TestCase):
                 result = json.loads(output)
                 self.assertEqual(result["text"], row["text"])
                 self.assertEqual(result["source_path"], str(self.image.resolve()))
+                if previous:
+                    self.assertEqual(result["paired_path"], str(previous.resolve()))
                 with Image.open(result["crop"]) as crop:
                     self.assertEqual(crop.size, (200, 100))
+                    self.assertEqual(crop.getpixel((0, 0)), (255, 0, 0))
             finally:
                 if proc.poll() is None:
                     proc.kill()
@@ -384,6 +396,51 @@ class StandaloneFeedbackTests(unittest.TestCase):
         self.assertEqual(request("/feedback/sync", data)[0], 400)
         new = self.start(self.image)
         self.assertEqual(json.loads(new("/feedback/state", {})[1])["comments"], [])
+
+    def test_previous_version_is_readonly_and_binds_the_review(self):
+        old = self.root / "old.png"
+        Image.new("RGB", (400, 200), "blue").save(old)
+        request = self.start(self.image, previous=old)
+        html = request("/")[1].decode()
+        self.assertEqual(html.count("<img data-ctf "), 1)
+        self.assertIn('id="split"', html)
+        self.assertNotIn('id="ctf-bar" data-marking', html)
+        current, previous = feedback._registry(html).values()
+        self.assertEqual(current["pair"], previous["image"])
+        self.assertEqual(request("/" + previous["image"])[1], old.read_bytes())
+        note = {"box": [0.25, 0.25, 0.75, 0.75], "text": "Lower the red dot"}
+        data = {"version": 1, "comments": [dict(previous, **note)], "revision": ""}
+        self.assertEqual(request("/feedback/sync", data)[0], 400)
+        data["comments"] = [dict(current, **note)]
+        self.assertEqual(request("/feedback/sync", data)[0], 201)
+        read = [
+            sys.executable,
+            feedback.__file__,
+            "read",
+            self.image,
+            "--previous",
+            old,
+        ]
+        self.assertEqual(
+            json.loads(subprocess.check_output(read))["pixels"], [100, 50, 300, 150]
+        )
+        # Replacing either render starts a separate review, even at the same URL.
+        Image.new("RGB", (400, 200), "green").save(old)
+        rebuilt = self.start(self.image, previous=old)
+        self.assertEqual(json.loads(rebuilt("/feedback/state", {})[1])["comments"], [])
+        self.assertEqual(rebuilt("/feedback/sync", data)[0], 400)
+
+    def test_previous_version_requires_aligned_pair(self):
+        old = self.root / "old.png"
+        Image.new("RGB", (200, 400), "blue").save(old)
+        with self.assertRaisesRegex(ValueError, "dimensions"):
+            feedback.standalone(self.image, previous=old)
+        with self.assertRaisesRegex(ValueError, "reference"):
+            feedback.standalone(self.image, previous=old, reference=old)
+        Image.new("RGB", (400, 200), "blue").save(old)
+        out = self.root / "comparison"
+        feedback.build(self.image, out, previous=old)
+        self.assertEqual((out / "previous" / old.name).read_bytes(), old.read_bytes())
 
     def test_reference_with_same_filename_and_offline_export(self):
         reference = self.root / "other" / self.image.name

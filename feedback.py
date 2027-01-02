@@ -49,12 +49,18 @@ def panel(images, *, paper=False, marking=False):
     return f"{TAG}{data}</script>\n{template}\n<script id='ctf-feedback'>\n{script}\n</script>"
 
 
-def standalone(image, reference=None, lang="en", title=None):
+def standalone(image, reference=None, lang="en", title=None, previous=None):
     """A review of ordinary image files, independent of Blender and rounds.json."""
     if lang not in ("en", "zh-CN"):
         raise ValueError("Expected en or zh-CN")
+    if previous and reference:
+        raise ValueError("Choose a previous version or a reference")
     files, items = {}, []
-    for side, path in (("image", image), ("reference", reference)):
+    for side, path in (
+        ("image", image),
+        ("reference", reference),
+        ("previous", previous),
+    ):
         if path is None:
             continue
         if path.is_symlink() or not path.is_file():
@@ -74,24 +80,39 @@ def standalone(image, reference=None, lang="en", title=None):
         item["size"] = size
         files[name] = path
         items.append(item)
-    if reference:
+    if previous and items[0]["size"] != items[1]["size"]:
+        raise ValueError("The previous version must have the same displayed dimensions")
+    if reference or previous:
         items[0]["pair"] = items[1]["image"]
         items[1]["pair"] = items[0]["image"]
     figures = []
-    for item in reversed(items):
+    overlay = ""
+    if previous:
+        old = items[1]
+        old["readonly"] = True
+        items[0]["previous_sha256"] = old["sha256"]
+        w, h = old["size"]
+        overlay = (
+            f'<div id="wipe" style="--ratio:{w / h};--split:50%">'
+            f'<img src="{quote(old["image"])}" alt="{escape(old["label"])}" draggable="false">'
+            '<span class="edge" aria-hidden="true">↔</span>'
+            '<span id="before-label"></span><span id="after-label"></span>'
+            '<input type="range" id="split" min="0" max="100" value="50" step="0.1"></div>'
+        )
+    for item in reversed(items[:1] if previous else items):
         source = quote(item["image"])
         figures.append(
             f'<figure class="{item["side"]}"><figcaption>'
             f'<strong data-role="{item["side"]}"></strong>'
             f"<span>{item['size'][0]} × {item['size'][1]}</span></figcaption>"
             f'<div class="frame"><div class="sheet"><img data-ctf src="{source}" '
-            f'alt="{escape(item["label"])}" draggable="false"></div></div></figure>'
+            f'alt="{escape(item["label"])}" draggable="false">{overlay}</div></div></figure>'
         )
     html = Template((KIT / "review.html").read_text(encoding="utf-8")).substitute(
         lang=lang,
         title=escape(title or image.stem),
         figures="".join(figures),
-        feedback=panel(items, paper=True, marking=True),
+        feedback=panel(items, paper=True, marking=not previous),
     )
     return html, files
 
@@ -110,8 +131,8 @@ def build(image, out, **options):
 def _page(root, **options):
     if root.is_file():
         return standalone(root, **options)
-    if options.get("reference"):
-        raise ValueError("--reference requires an image file")
+    if options.get("reference") or options.get("previous"):
+        raise ValueError("--reference and --previous require an image file")
     return _asset(root, "index.html").read_text(encoding="utf-8"), {}
 
 
@@ -177,6 +198,8 @@ def validate(data, images, *, allow_empty=False):
         original = images.get(row["image"])
         if not original or any(row.get(k) != v for k, v in original.items()):
             raise ValueError("Image changed or is not in this gallery")
+        if original.get("readonly"):
+            raise ValueError("Mark the new render, not the previous version")
         text, box = row.get("text"), row.get("box")
         if not isinstance(text, str) or not 1 <= len(text.strip()) <= 2000:
             raise ValueError("Expected a non-empty comment of at most 2000 characters")
@@ -473,8 +496,14 @@ def main():
             help="Crop full-resolution images from this rounds directory",
         )
     for action in (build_page, serve, read):
-        action.add_argument(
+        pair = action.add_mutually_exclusive_group()
+        pair.add_argument(
             "--reference", type=Path, help="Optional reference for a raw image"
+        )
+        pair.add_argument(
+            "--previous",
+            type=Path,
+            help="Compare to an earlier render and mark the new image",
         )
     for action in (build_page, serve):
         action.add_argument("--lang", choices=("en", "zh-CN"), default="en")
@@ -486,6 +515,7 @@ def main():
                 args.image,
                 args.out,
                 reference=args.reference,
+                previous=args.previous,
                 lang=args.lang,
                 title=args.title,
             )
@@ -507,6 +537,7 @@ def main():
                 args.port,
                 args.once,
                 reference=args.reference,
+                previous=args.previous,
                 lang=args.lang,
                 title=args.title,
             ) as httpd:
@@ -531,7 +562,7 @@ def main():
                     return
                 batch, files = httpd.batch, httpd.files
         else:
-            html, files = _page(root, reference=args.reference)
+            html, files = _page(root, reference=args.reference, previous=args.previous)
             images = _registry(html)
             path = args.input or _latest(root, images)
             if not path:
