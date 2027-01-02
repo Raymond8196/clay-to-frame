@@ -13,7 +13,9 @@ const ctfFeedback = (() => {
   const session = document.querySelector('meta[name="ctf-session"]')?.content;
   const comparing = images.some(im=>im.side==='previous' && im.readonly);
   const edition = comparing ? ':' + images.map(im=>im.sha256).join(':') : '';
-  const storageKey = 'ctf:comments:1:' + location.pathname + edition;
+  const legacyKey = 'ctf:comments:1:' + location.pathname + edition;
+  const storageKey = legacyKey + ':' + el('bar').dataset.edition;
+  const limit = 200;
   const i18n = {
     en: {
       start:'Annotate', stop:'View', undo:'Undo', list:'Feedback', viewNotes:'View feedback', limit:'Up to 200 notes per review.',
@@ -38,10 +40,13 @@ const ctfFeedback = (() => {
       waiting:'Choose “Submit feedback” when done. The waiting agent will receive all notes.',
       submitting:'Submitting…', submitted:'Feedback submitted', finished:'This review is closed. No chat message needed.',
       unconfirmed:'Submission unconfirmed. The wait may have ended. Copy your notes or check with your agent.',
+      closed:'This review has closed or timed out. Copy or export your notes.',
+      rejected:'Submission failed. Check the source images and output folder, then retry or copy your notes.',
+      resubmit:'Retry submission',
       copied:'Copied. Paste the summary into your agent chat.', manual:'Select and copy the summary below.',
       failed:'Save failed. Retry or copy your notes.',
       volatile:'Drafts only last until you close this page. Copy or export before leaving.',
-      stale:'Some saved notes no longer match the images. Only matching notes are shown.',
+      stale:'Some draft notes were invalid or over the limit and could not be restored.',
       note:'Visual feedback', coords:'Original image pixels, top-left origin, [left, top, right, bottom).'
     },
     'zh-CN': {
@@ -67,16 +72,19 @@ const ctfFeedback = (() => {
       waiting:'标完点「提交反馈」，等待中的 Agent 就能收到全部意见。',
       submitting:'提交中…', submitted:'反馈已提交', finished:'本轮评审已结束，无需再发消息。',
       unconfirmed:'未确认提交成功，等待可能已结束。请复制反馈或回到对话确认。',
+      closed:'本轮评审已关闭或超时。请复制或导出反馈。',
+      rejected:'提交失败。请检查源图和输出目录后重试，或复制反馈。',
+      resubmit:'重新提交',
       copied:'已复制，请粘贴到 Agent 对话中。', manual:'请选中下方汇总并复制。',
       failed:'未能同步，请重试或复制反馈。',
       volatile:'当前浏览器无法保存草稿，离开前请复制或导出。',
-      stale:'部分旧评论对应的图片已变更，只显示与当前图片匹配的评论。',
+      stale:'部分草稿格式无效或超出条数限制，未能恢复。',
       note:'画面修改意见', coords:'坐标为原图像素，以左上角为原点，按 [左, 上, 右, 下) 排列。'
     }
   };
   let ui, marking = el('bar').hasAttribute('data-marking'), writing = false, volatile = false;
   let submitting = false, submitted = false;
-  let rows = [], outdated = [], undo=null;
+  let rows = [], skipped = false, undo=null;
   let revision = null, loading = auto, pending = false, error = '', copied = false;
   const dirtyKey = storageKey + ':pending';
   const dialog = el('dialog'), text = el('text');
@@ -93,31 +101,37 @@ const ctfFeedback = (() => {
     return row;
   }
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    // Read matching drafts from older pages without mixing editions on future writes.
+    const key = localStorage.getItem(storageKey) === null ? legacyKey : storageKey;
+    const saved = JSON.parse(localStorage.getItem(key) || '[]');
+    const draft = auto && JSON.parse(localStorage.getItem(key + ':pending') || 'null');
+    const sameEdition = draft && draft.edition === el('images').textContent;
+    let matching = 0;
     for (const row of saved) {
-      const im = images.find(i => i.image === row.image && i.sha256 === row.sha256 && i.file === row.file);
-      if (!im) { outdated.push(row); continue }
+      if (key === legacyKey && draft && !sameEdition) break;
+      const im = images.find(i => i.image === row?.image && i.sha256 === row.sha256 && i.file === row.file && i.pair === row.pair);
+      if (!im || im.readonly || im.previous_sha256 !== row.previous_sha256) continue;
+      matching++;
+      if (rows.length >= limit) break;
+      if (row.kind !== undefined && !['whole','box','point'].includes(row.kind)) continue;
       const b = row.box;
       if (typeof row.text === 'string' && row.text.trim() && row.text.length<=2000 && Array.isArray(b) && b.length === 4 &&
           b.every(x => Number.isFinite(x) && x >= 0 && x <= 1) && b[0]<b[2] && b[1]<b[3]) {
+        if (row.kind==='whole' && (b[0]!==0 || b[1]!==0 || b[2]!==1 || b[3]!==1)) continue;
         if (row.kind==='point' && (!Array.isArray(row.point) || row.point.length!==2 ||
             !row.point.every((x,j)=>Number.isFinite(x) && x>=b[j] && x<=b[j+2]))) continue;
         rows.push(record(im,b,row.text,row.kind,row.point));
       }
     }
+    skipped = matching > rows.length;
+    if (sameEdition && draft.body===payload()) {
+      revision=draft.revision;
+      pending=true;
+    }
   } catch { volatile = true }
-  if (auto && !volatile) {
-    try {
-      const draft=JSON.parse(localStorage.getItem(dirtyKey) || 'null');
-      if (draft && draft.edition===el('images').textContent && draft.body===payload()) {
-        revision=draft.revision;
-        pending=true;
-      }
-    } catch { volatile=true }
-  }
   function cache() {
     try {
-      localStorage.setItem(storageKey,JSON.stringify([...outdated,...rows]));
+      localStorage.setItem(storageKey,JSON.stringify(rows));
       if (auto) {
         if (pending) localStorage.setItem(dirtyKey,JSON.stringify({revision,edition:el('images').textContent,body:payload()}));
         else localStorage.removeItem(dirtyKey);
@@ -131,6 +145,8 @@ const ctfFeedback = (() => {
   }
   function persist() {
     copied=false;
+    skipped=false;
+    if (retrySubmission()) error='';
     pending=auto;
     cache();
     refresh();
@@ -140,7 +156,7 @@ const ctfFeedback = (() => {
     const headers={'Content-Type':'application/json'};
     if (session) headers['X-CTF-Session']=session;
     const response=await fetch('/feedback'+path,{method:'POST',headers,
-      body:JSON.stringify(data),signal:AbortSignal.timeout?.(12000)});
+      body:JSON.stringify(data),signal:AbortSignal.timeout?.(path ? 12000 : 120000)});
     if (!response.ok) throw new Error(String(response.status));
     return response.json();
   }
@@ -165,7 +181,7 @@ const ctfFeedback = (() => {
         if (JSON.stringify(rows)===JSON.stringify(canonical)) pending=false;
         cache();
       }
-    } catch { error='failed' }
+    } catch (e) { error=e.message==='410'?'closed':'failed' }
     finally {
       loading=false;
       refresh();
@@ -186,9 +202,16 @@ const ctfFeedback = (() => {
         pending=body!==payload();
         cache();
       }
-    } catch (e) { error=e.message==='409'?'conflict':'failed' }
-    finally { writing=false; progress() }
+    } catch (e) { error=e.message==='410'?'closed':e.message==='409'?'conflict':'failed' }
+    finally {
+      writing=false;
+      if (error==='closed') {
+        refresh();
+        if (dialog.open && !el('summary').hidden) review();
+      } else progress();
+    }
   }
+  function retrySubmission() { return error==='unconfirmed' || error==='rejected' }
   function progress() {
     const status=error || (submitted?'submitted':submitting?'submitting':loading?'loading':
       auto ? (writing || pending ? 'saving':revision && rows.length?'sync':'ready'):
@@ -197,11 +220,11 @@ const ctfFeedback = (() => {
     if(submitted) hint=comparing ? ui.compared : ui.finished;
     else if(submitting) hint='';
     else if(status==='sync') hint=session ? ui.waiting : ui.next;
-    el('hint').textContent=[hint,volatile ? ui.volatile : '',outdated.length ? ui.stale : ''].filter(Boolean).join(' ');
+    el('hint').textContent=[error==='closed' ? '' : hint,volatile ? ui.volatile : '',skipped ? ui.stale : ''].filter(Boolean).join(' ');
     el('sync').textContent=ui[status] || '';
     el('sync').dataset.state=error?'error':status==='sync' || submitted?'ok':'';
-    el('retry').hidden=!error;
-    el('retry').textContent=error==='conflict'?ui.reload:error==='draft'?ui.syncDraft:ui.retry;
+    el('retry').hidden=!error || error==='closed';
+    el('retry').textContent=retrySubmission()?ui.resubmit:error==='conflict'?ui.reload:error==='draft'?ui.syncDraft:ui.retry;
     el('share').hidden=!rows.length || (auto && !error);
     el('share').textContent=ui.copyNow;
     for (const button of [el('submit'),el('send')]) {
@@ -215,6 +238,8 @@ const ctfFeedback = (() => {
     }
   }
   el('retry').onclick=()=>{
+    if (error==='closed') return;
+    if (retrySubmission()) return submit();
     if (error==='conflict') { if (confirm(ui.discard)) load(true); return }
     error='';
     if (revision===null || !pending) load(); else sync();
@@ -291,10 +316,10 @@ const ctfFeedback = (() => {
     let drag;
     const current = () => byPath.get(img.src);
     function paint() {
-      area.hidden = !marking || loading || submitting || submitted;
+      area.hidden = !marking || loading || submitting || submitted || error==='closed';
       drag = null;
       area.replaceChildren();
-      if (!marking || !img.complete || !img.naturalWidth || !current()) return;
+      if (area.hidden || !img.complete || !img.naturalWidth || !current()) return;
       const image = geometry(img), viewport = area.getBoundingClientRect();
       rows.forEach((r,i) => {
         if (r.image !== current().image) return;
@@ -356,7 +381,7 @@ const ctfFeedback = (() => {
       draft.remove();
       if (im!==current()) return;
       const dx=(box[2]-box[0])*image.width, dy=(box[3]-box[1])*image.height;
-      if (rows.length >= 200) return alert(ui.limit);
+      if (rows.length >= limit) return alert(ui.limit);
       if (Math.max(dx,dy)<6) {
         const [x,y]=start, half=.075*Math.min(...im.size);
         const w=half/im.size[0], h=half/im.size[1];
@@ -369,14 +394,16 @@ const ctfFeedback = (() => {
     };
     document.addEventListener('keydown',e=>{
       if (e.key==='Escape' && drag) {
-        area.releasePointerCapture(drag.id);
+        if (area.hasPointerCapture?.(drag.id)) area.releasePointerCapture(drag.id);
         area.onpointercancel();
       }
     });
     new ResizeObserver(paint).observe(parent);
     img.addEventListener('load',paint);
+    img.addEventListener('error',paint);
     views.push({img,paint,reveal,current});
     paint();
+    return paint;
   }
   function refresh() {
     ui = /^zh/i.test(document.documentElement.lang) ? i18n['zh-CN'] : i18n.en;
@@ -384,15 +411,16 @@ const ctfFeedback = (() => {
     el('lang').textContent=ui===i18n.en?'中文':'English';
     el('whole').textContent=ui.whole;
     const locked=loading || submitting || submitted;
-    el('whole').disabled=locked;
-    el('mode').disabled=locked;
+    const readOnly=locked || error==='closed';
+    el('whole').disabled=readOnly;
+    el('mode').disabled=readOnly;
     el('mode').textContent=comparing ? ui.revise : ui.start;
     el('view').textContent=comparing ? ui.compare : ui.stop;
     el('whole').hidden=comparing && !marking;
-    el('view').disabled=locked;
+    el('view').disabled=readOnly;
     el('view').setAttribute('aria-pressed',String(!marking));
     el('undo').textContent=ui.undo;
-    el('undo').hidden=!undo || locked;
+    el('undo').hidden=!undo || readOnly;
     el('mode').setAttribute('aria-pressed',String(marking));
     el('open').textContent=ui.viewNotes+' · '+rows.length;
     el('open').disabled=locked || !rows.length;
@@ -414,17 +442,17 @@ const ctfFeedback = (() => {
     dialog.setAttribute('aria-labelledby',editing?'ctf-heading':'ctf-title');
     if (!dialog.open) dialog.showModal();
   }
-  function remove(i) {
+  function remove(i,back=true) {
     if (!confirm(ui.confirm)) return;
     change(()=>rows.splice(i,1));
-    if (rows.length) review(); else dialog.close();
+    if (back && rows.length) review(); else dialog.close();
   }
   function edit(r,i,options=[]) {
     const back=dialog.open;
     const done=()=>back ? review() : dialog.close();
     el('heading').textContent=i<0?ui[r.kind || 'box']:ui.edit+' #'+(i+1);
     el('delete').hidden=i<0;
-    el('delete').onclick=()=>remove(i);
+    el('delete').onclick=()=>remove(i,back);
     const chooser=el('chooser');
     chooser.hidden=options.length<2;
     chooser.setAttribute('aria-label',ui.pick);
@@ -479,6 +507,7 @@ const ctfFeedback = (() => {
     rows.forEach((r,i)=>{
       const item=node('div','ctf-item'), info=node('div'), actions=node('div','ctf-row');
       const action=(name,fn)=>{
+        if (error==='closed') return;
         const b=node('button','',ui[name]);
         b.onclick=fn;
         actions.append(b);
@@ -530,9 +559,10 @@ const ctfFeedback = (() => {
     a.click();
     setTimeout(()=>URL.revokeObjectURL(url),30000);
   };
-  el('submit').onclick=el('send').onclick=async()=>{
-    if (!session || el('submit').disabled || !rows.length) return;
+  async function submit() {
+    if (!session || (!retrySubmission() && el('submit').disabled) || !rows.length) return;
     if (dialog.open) dialog.close();
+    error='';
     submitting=true;
     refresh();
     try {
@@ -542,10 +572,12 @@ const ctfFeedback = (() => {
       if (comparing) mode(false);
       document.dispatchEvent(new Event('ctf-submitted'));
     } catch (e) {
-      error=e.message==='409'?'conflict':'unconfirmed';
+      error=e.message==='409'?'conflict':e.message==='410'?'closed':
+        ['400','500'].includes(e.message)?'rejected':'unconfirmed';
     }
     finally { submitting=false; refresh() }
-  };
+  }
+  el('submit').onclick=el('send').onclick=submit;
   text.onkeydown=e=>{
     if (!e.shiftKey && e.key==='Enter' && !e.isComposing && e.keyCode!==229) {
       e.preventDefault();
@@ -566,7 +598,7 @@ const ctfFeedback = (() => {
   };
   el('share').onclick=()=>el('copy').click();
   el('whole').onclick=()=>{
-    if (rows.length>=200) return alert(ui.limit);
+    if (rows.length>=limit) return alert(ui.limit);
     if (!marking) mode(true);
     const visible=views.filter(v=>v.current() && v.img.getClientRects().length);
     const distance=v=>Math.abs(v.img.getBoundingClientRect().top+v.img.clientHeight/2-innerHeight/2);

@@ -118,7 +118,7 @@ for (const section of document.querySelectorAll('section')) {
   const find = selector => section.querySelector(selector);
   const stage = find('.stage'), slider = find('input'), reference = find('select'), play = find('.play');
   const label = n => picks[n].querySelector('strong').textContent;
-  let timer, index;
+  let timer, index, repaint;
   function display(n, target) {
     const image = picks[n].querySelector('img');
     target.src = image.src;
@@ -137,6 +137,7 @@ for (const section of document.querySelectorAll('section')) {
   function show(n) {
     index = n;
     display(n, find('.current'));
+    repaint?.();
     updateLabel();
     picks.forEach((button, i) => button.setAttribute('aria-pressed', i === n));
   }
@@ -165,7 +166,7 @@ for (const section of document.querySelectorAll('section')) {
   reference.onchange();
   document.addEventListener('ctf-marking',stop);
   document.addEventListener('ctf-submitted',stop);
-  ctfFeedback.bind(find('.current'), row => {
+  repaint = ctfFeedback.bind(find('.current'), row => {
     const n = picks.findIndex(b => decodeURIComponent(b.querySelector('img').getAttribute('src')) === row.image);
     if (n < 0) return false;
     show(n);

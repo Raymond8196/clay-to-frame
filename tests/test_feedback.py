@@ -9,6 +9,7 @@ from http.client import HTTPConnection
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
+from unittest.mock import patch
 from urllib.parse import quote
 
 from PIL import Image
@@ -112,10 +113,81 @@ class FeedbackTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             feedback._asset(self.out, self.row["image"])
 
+    def test_cli_rejects_invalid_sources_before_opening_inbox(self):
+        gallery_link = self.root / "linked-gallery"
+        image_link = self.root / "linked.png"
+        gallery_link.symlink_to(self.out, target_is_directory=True)
+        image_link.symlink_to(self.png)
+        for target, options, message in (
+            (gallery_link, [], "symlink"),
+            (image_link, [], "symlink"),
+            (self.png, ["--originals", self.src], "gallery directory"),
+            (self.out, ["--originals", self.root / "missing"], "regular directory"),
+            (self.out, ["--originals", gallery_link], "regular directory"),
+            (self.out, ["--originals", self.png], "regular directory"),
+        ):
+            for action in (
+                ["serve", target, "--once", "--timeout", "1"],
+                ["read", target],
+            ):
+                with self.subTest(action=action, options=options):
+                    result = subprocess.run(
+                        [sys.executable, feedback.__file__, *action, *options],
+                        check=False,
+                        text=True,
+                        capture_output=True,
+                        timeout=5,
+                    )
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn(message, result.stderr)
+
+    def test_failed_save_and_dangling_feedback_link(self):
+        dest = feedback.inbox(self.out)
+        with (
+            patch.object(Path, "replace", side_effect=OSError),
+            self.assertRaises(OSError),
+        ):
+            feedback.save(self.out, self.data)
+        self.assertEqual(list(dest.iterdir()), [])
+        (dest / "draft.json").symlink_to(self.root / "missing")
+        with self.assertRaisesRegex(ValueError, "symlink"):
+            feedback._state(self.out, self.images)
+
+    def test_bad_second_original_leaves_no_read_output_or_crops(self):
+        second = self.png.with_name("02.png")
+        second.write_bytes(self.png.read_bytes())
+        rounds = json.loads(self.manifest.read_bytes())
+        rounds.append(dict(rounds[0], n=2, file=second.name))
+        self.manifest.write_text(json.dumps(rounds))
+        build(self.src, self.out)
+        images = feedback._registry(self.index.read_text())
+        rows = [dict(im, box=self.row["box"], text="note") for im in images.values()]
+        feedback.save(self.out, {"version": 1, "comments": rows})
+        second.write_bytes(b"changed")
+        result = subprocess.run(
+            [
+                sys.executable,
+                feedback.__file__,
+                "read",
+                self.out,
+                "--originals",
+                self.src,
+            ],
+            check=False,
+            text=True,
+            capture_output=True,
+            timeout=5,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("changed", result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(list(feedback.inbox(self.out).glob("crops-*")), [])
+
     def test_local_round_trip_keeps_feedback_out_of_published_files(self):
         archive = self.manifest.read_bytes()
         inventory = (self.out / ".claytoframe.json").read_bytes()
-        with feedback.server(self.out, once=True) as httpd:
+        with feedback.server(self.out, once=True, originals=self.src) as httpd:
             thread = Thread(target=httpd.serve_forever, args=(0.02,), daemon=True)
             thread.start()
             host = "127.0.0.1:" + str(httpd.server_port)
@@ -161,10 +233,23 @@ class FeedbackTests(unittest.TestCase):
                 self.assertTrue(thread.is_alive())
                 self.assertIsNone(httpd.batch)
                 self.assertEqual(request("/feedback", '{"revision":""}')[0], 409)
-                status, receipt = request(
-                    "/feedback", json.dumps({"revision": json.loads(draft)["revision"]})
+                submit = json.dumps({"revision": json.loads(draft)["revision"]})
+                original = self.png.read_bytes()
+                self.png.write_bytes(b"changed")
+                self.assertEqual(request("/feedback", submit)[0], 400)
+                self.png.write_bytes(original)
+                with patch.object(Image.Image, "save", side_effect=OSError):
+                    self.assertEqual(request("/feedback", submit)[0], 500)
+                self.assertIsNone(httpd.batch)
+                self.assertIsNone(httpd.output)
+                self.assertEqual(
+                    list(feedback.inbox(self.out).iterdir()),
+                    [feedback._live(self.out, self.images)],
                 )
+                status, receipt = request("/feedback", submit)
                 self.assertEqual(status, 201)
+                with Image.open(json.loads(httpd.output)["crop"]) as crop:
+                    self.assertEqual(crop.size, (600, 750))
                 thread.join(2)
                 self.assertFalse(thread.is_alive())
             finally:
@@ -486,6 +571,21 @@ class StandaloneFeedbackTests(unittest.TestCase):
             self.start(self.image, reference=reference)("/" + quote(ref["image"]))[1],
             reference.read_bytes(),
         )
+
+    def test_failed_offline_build_leaves_no_partial_page(self):
+        out = self.root / "offline"
+        broken = self.root / "bad.jpg"
+        Image.new("RGB", (512, 512)).save(broken)
+        data = broken.read_bytes()
+        broken.write_bytes(data[: len(data) // 2])
+        before = set(self.root.iterdir())
+        with self.assertRaises(OSError):
+            feedback.build(self.image, out, reference=broken)
+        self.assertEqual(set(self.root.iterdir()), before)
+        out.mkdir()
+        with self.assertRaises(FileExistsError):
+            feedback.build(self.image, out)
+        self.assertEqual(list(out.iterdir()), [])
 
     def test_exif_orientation_used_for_points_and_crops(self):
         path = self.root / "rotated.jpg"

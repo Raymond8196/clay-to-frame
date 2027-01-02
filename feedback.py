@@ -8,9 +8,11 @@ import math
 import mimetypes
 import re
 import secrets
+import shutil
 import sys
 import tempfile
 import threading
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -43,13 +45,16 @@ def panel(images, *, paper=False, marking=False):
     template = (KIT / "feedback.html").read_text(encoding="utf-8")
     if paper:
         template = template.replace('class="ctf"', 'class="ctf paper"')
-    if marking:
-        template = template.replace('id="ctf-bar"', 'id="ctf-bar" data-marking')
+    edition = hashlib.sha256(data.encode()).hexdigest()
+    bar = 'id="ctf-bar"' + (" data-marking" if marking else "")
+    template = template.replace('id="ctf-bar"', f'{bar} data-edition="{edition}"')
     script = (KIT / "feedback.js").read_text(encoding="utf-8")
     return f"{TAG}{data}</script>\n{template}\n<script id='ctf-feedback'>\n{script}\n</script>"
 
 
-def standalone(image, reference=None, lang="en", title=None, previous=None):
+def standalone(
+    image, reference=None, lang="en", title=None, previous=None, *, copy_to=None
+):
     """A review of ordinary image files, independent of Blender and rounds.json."""
     if lang not in ("en", "zh-CN"):
         raise ValueError("Expected en or zh-CN")
@@ -68,6 +73,12 @@ def standalone(image, reference=None, lang="en", title=None, previous=None):
         name = f"{side}/{path.name}"
         if "\\" in name or ":" in name:
             raise ValueError(f"Invalid image name: {path.name}")
+        if copy_to is not None:
+            # Inspect and hash the actual copy, even if the source changes later.
+            dest = copy_to / name
+            dest.parent.mkdir()
+            shutil.copyfile(path, dest)
+            path = dest
         with Image.open(path) as im:
             if im.format not in ("PNG", "JPEG", "WEBP") or getattr(
                 im, "is_animated", False
@@ -75,9 +86,12 @@ def standalone(image, reference=None, lang="en", title=None, previous=None):
                 raise ValueError("Choose a still PNG, JPEG or WebP image")
             if Image.registered_extensions().get(path.suffix.lower()) != im.format:
                 raise ValueError("Image type and extension do not match")
-            size = list(ImageOps.exif_transpose(im).size)
+            # Still reject truncated images. Reading EXIF alone can't detect them.
+            im.load()
+            rotated = im.getexif().get(274) in (5, 6, 7, 8)
         item = describe(path, name, name, side=side, label=path.name)
-        item["size"] = size
+        if rotated:
+            item["size"].reverse()
         files[name] = path
         items.append(item)
     if previous and items[0]["size"] != items[1]["size"]:
@@ -119,16 +133,23 @@ def standalone(image, reference=None, lang="en", title=None, previous=None):
 
 def build(image, out, **options):
     """Publish an offline copy to a new directory. Never replace existing work."""
-    html, files = standalone(image, **options)
-    out.mkdir(parents=True, exist_ok=False)
-    for name, path in files.items():
-        dest = out / name
-        dest.parent.mkdir()
-        dest.write_bytes(path.read_bytes())
-    (out / "index.html").write_text(html, encoding="utf-8")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+        stage = Path(tmp) / "review"
+        stage.mkdir()
+        html, _ = standalone(image, copy_to=stage, **options)
+        (stage / "index.html").write_text(html, encoding="utf-8")
+        if out.exists() or out.is_symlink():
+            raise FileExistsError(f"Output already exists: {out}")
+        stage.rename(out)
 
 
-def _page(root, **options):
+def _page(root, originals=None, **options):
+    if originals is not None:
+        if root.is_file():
+            raise ValueError("--originals requires a gallery directory")
+        if originals.is_symlink() or not originals.is_dir():
+            raise ValueError(f"--originals requires a regular directory: {originals}")
     if root.is_file():
         return standalone(root, **options)
     if options.get("reference") or options.get("previous"):
@@ -137,6 +158,8 @@ def _page(root, **options):
 
 
 def _asset(root, name):
+    if root.is_symlink():
+        raise ValueError("Expected a local directory")
     parts = name.split("/")
     if any(p in {"", ".", ".."} or "\\" in p or ":" in p for p in parts):
         raise ValueError("Invalid image path")
@@ -173,11 +196,15 @@ def _checked_image(root, item, original=False, files=None):
     return data
 
 
-def _check_sources(root, images, batch, files):
+def _check_sources(root, images, batch, files, originals=None):
     names = {row["image"] for row in batch["comments"]}
-    names.update(row["pair"] for row in batch["comments"] if row.get("pair") in images)
-    for name in names:
+    pairs = {row["pair"] for row in batch["comments"] if row.get("pair") in images}
+    for name in names | pairs:
         _checked_image(root, images[name], files=files)
+    # Annotated originals are checked when cropping the exact bytes in report().
+    if originals is not None:
+        for name in pairs - names:
+            _checked_image(originals, images[name], original=True)
 
 
 def validate(data, images, *, allow_empty=False):
@@ -258,33 +285,61 @@ def save(root, batch, *, live=None, submitted=False):
     if submitted:
         stamp = "submitted-" + stamp
     raw = json.dumps(batch, ensure_ascii=False, indent=2).encode("utf-8")
-    with tempfile.NamedTemporaryFile(dir=dest, prefix=stamp, delete=False) as tmp:
+    with tempfile.NamedTemporaryFile(
+        dir=dest, prefix=stamp, delete_on_close=False
+    ) as tmp:
         tmp.write(raw)
-    path = live or Path(tmp.name + ".json")
-    Path(tmp.name).replace(path)
-    return path
+        tmp.close()
+        path = live or Path(tmp.name + ".json")
+        Path(tmp.name).replace(path)
+    return path, hashlib.sha256(raw).hexdigest()
 
 
 def report(root, batch, crops=None, originals=None, files=None):
-    """Never interpret comment text as a command. Each line is one JSON record."""
+    """Prepare the entire JSONL response before exposing any records."""
+    rows, groups = [], {}
     for number, item in enumerate(batch["comments"], 1):
         row = dict(item, number=number)
         if files:
             row["source_path"] = str(files[item["image"]].resolve())
             if item.get("pair"):
                 row["paired_path"] = str(files[item["pair"]].resolve())
+        rows.append(row)
         if crops:
-            from kit.review import _crop
+            groups.setdefault(item["image"], []).append(row)
+    if crops:
+        from kit.review import _crop
 
+        # Decode each image once without keeping the entire gallery in memory.
+        for group in groups.values():
             data = _checked_image(
-                originals or root, item, original=originals is not None, files=files
+                originals or root, group[0], original=originals is not None, files=files
             )
             with Image.open(BytesIO(data)) as im:
-                crop = _crop(ImageOps.exif_transpose(im), item["box"])
-            target = crops / f"{number:03}.png"
-            crop.save(target)
-            row["crop"] = str(target)
-        print(json.dumps(row, ensure_ascii=False), flush=True)
+                ImageOps.exif_transpose(im, in_place=True)
+                for row in group:
+                    target = crops / f"{row['number']:03}.png"
+                    _crop(im, row["box"]).save(target)
+                    row["crop"] = str(target)
+    return "\n".join(json.dumps(row, ensure_ascii=False) for row in rows)
+
+
+@contextmanager
+def _prepared_report(root, batch, files, crops, originals):
+    """Keep crops only if the full report and any submission snapshot succeed."""
+    folder = None
+    if crops or originals is not None:
+        dest = inbox(root)
+        if dest.is_symlink():
+            raise ValueError("Feedback folder cannot be a symlink")
+        dest.mkdir(exist_ok=True)
+        folder = Path(tempfile.mkdtemp(prefix="crops-", dir=dest))
+    try:
+        yield report(root, batch, folder, originals, files)
+    except BaseException:
+        if folder:
+            shutil.rmtree(folder, ignore_errors=True)
+        raise
 
 
 def _live(root, images):
@@ -307,7 +362,7 @@ def _latest(root, images):
         for p in dest.glob("*.json")
         if p == live or not p.name.startswith(("live-", "submitted-"))
     )
-    path = max(paths, key=lambda p: p.stat().st_mtime_ns, default=None)
+    path = max(paths, key=lambda p: p.lstat().st_mtime_ns, default=None)
     if path and path.is_symlink():
         raise ValueError("Feedback file cannot be a symlink")
     return path
@@ -329,9 +384,9 @@ def _state(root, images):
     return {"revision": revision, "comments": rows}
 
 
-def server(root, port=0, once=False, **options):
+def server(root, port=0, once=False, *, crops=False, originals=None, **options):
     """Serve a snapshot of this page and its linked assets. No directory browsing."""
-    html, files = _page(root, **options)
+    html, files = _page(root, originals=originals, **options)
     lock = threading.Lock()
     images = _registry(html)
     assets = {
@@ -416,16 +471,21 @@ def server(root, port=0, once=False, **options):
                             # Deliver exactly the saved revision the user reviewed.
                             data = {"version": 1, "comments": state["comments"]}
                     batch = validate(data, images, allow_empty=sync)
-                    _check_sources(root, images, batch, files)
-                    path = save(
-                        root,
-                        batch,
-                        live=_live(root, images) if sync else None,
-                        submitted=once and not sync,
+                    _check_sources(
+                        root, images, batch, files, None if sync else originals
                     )
-                    revision = hashlib.sha256(path.read_bytes()).hexdigest()
                     if once and not sync:
+                        # After 201 the command must not need to reopen any images.
+                        with _prepared_report(
+                            root, batch, files, crops, originals
+                        ) as output:
+                            path, revision = save(root, batch, submitted=True)
+                        httpd.output = output
                         httpd.batch = batch
+                    else:
+                        path, revision = save(
+                            root, batch, live=_live(root, images) if sync else None
+                        )
             except (ValueError, RecursionError, OverflowError):
                 return self.reply(400, b"Invalid or outdated feedback")
             except OSError:
@@ -447,7 +507,7 @@ def server(root, port=0, once=False, **options):
     host = f"127.0.0.1:{httpd.server_port}"
     httpd.batch = None
     httpd.expired = False
-    httpd.files = files
+    httpd.output = None
 
     def expire():
         with lock:
@@ -521,6 +581,8 @@ def main():
             )
             print(args.out / "index.html")
             return
+        if args.gallery.is_symlink():
+            raise ValueError("Image or gallery cannot be a symlink")
         root = args.gallery.resolve()
         dest = inbox(root)
         if dest.is_symlink():
@@ -536,6 +598,8 @@ def main():
                 root,
                 args.port,
                 args.once,
+                crops=args.crops,
+                originals=args.originals,
                 reference=args.reference,
                 previous=args.previous,
                 lang=args.lang,
@@ -558,11 +622,15 @@ def main():
                     parser.exit(
                         124, "Timed out without a submission. Drafts remain local.\n"
                     )
-                if not httpd.batch:
-                    return
-                batch, files = httpd.batch, httpd.files
+                if httpd.output is not None:
+                    print(httpd.output, flush=True)
         else:
-            html, files = _page(root, reference=args.reference, previous=args.previous)
+            html, files = _page(
+                root,
+                originals=args.originals,
+                reference=args.reference,
+                previous=args.previous,
+            )
             images = _registry(html)
             path = args.input or _latest(root, images)
             if not path:
@@ -574,12 +642,11 @@ def main():
             )
             if not batch["comments"]:
                 return
-            _check_sources(root, images, batch, files)
-        crops = None
-        if args.crops or args.originals:
-            dest.mkdir(exist_ok=True)
-            crops = Path(tempfile.mkdtemp(prefix="crops-", dir=dest))
-        report(root, batch, crops, args.originals, files)
+            _check_sources(root, images, batch, files, args.originals)
+            with _prepared_report(
+                root, batch, files, args.crops, args.originals
+            ) as output:
+                print(output, flush=True)
     except (OSError, ValueError, OverflowError) as exc:
         parser.error(str(exc))
     except KeyboardInterrupt:
