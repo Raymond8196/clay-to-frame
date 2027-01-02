@@ -95,6 +95,8 @@ Final renders use visual self-review by default. Add `review=high` to `stage=fin
 
 Use [pins, regions or whole-image feedback](docs/guide.md#image-feedback) with `python feedback.py serve render.png`. For a live agent review, have the agent run `python feedback.py serve render.png --once --crops --timeout 600` and wait. Click **Submit feedback** to return all notes and crops to that running task.
 
+Working from an existing scene? [Compare four renders](docs/retakes.md) to see how a change in material holds up under both lighting setups.
+
 [User guide and pip setup](docs/guide.md) · [Agent workflow](references/workflow.en.md) · [Field notes](references/pitfalls.en.md) · [Scene template](scenes/template.py)
 
 ## Limits
